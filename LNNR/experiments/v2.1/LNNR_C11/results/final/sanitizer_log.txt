@@ -1,0 +1,15 @@
+make clean
+make[1]: Entering directory '/mnt/data/LNNR_C11_final'
+rm -f lnnr lnnr_validate lnnr_queue
+make[1]: Leaving directory '/mnt/data/LNNR_C11_final'
+make CFLAGS='-std=c11 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Wall -Wextra -Wpedantic -Iinclude -pthread' LDFLAGS='-pthread -lm -fsanitize=address,undefined'
+make[1]: Entering directory '/mnt/data/LNNR_C11_final'
+cc -std=c11 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Wall -Wextra -Wpedantic -Iinclude -pthread src/lnnr.c src/main.c -o lnnr -pthread -lm -fsanitize=address,undefined
+cc -std=c11 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Wall -Wextra -Wpedantic -Iinclude -pthread src/lnnr.c src/validate.c -o lnnr_validate -pthread -lm -fsanitize=address,undefined
+cc -std=c11 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Wall -Wextra -Wpedantic -Iinclude -pthread src/lnnr.c src/queue.c -o lnnr_queue -pthread -lm -fsanitize=address,undefined
+make[1]: Leaving directory '/mnt/data/LNNR_C11_final'
+./lnnr test
+TEST graph=mlp arena=384 separate=448 saved=14.3% max_error=0 PASS
+TEST graph=branch arena=768 separate=1024 saved=25.0% max_error=0 PASS
+./lnnr_validate
+random_DAG_graphs=500 vectors=5000 checksum_match=PASS max_abs_err=0 graphs_reusing_memory=500

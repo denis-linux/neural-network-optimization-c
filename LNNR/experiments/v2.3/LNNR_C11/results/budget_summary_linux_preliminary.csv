@@ -1,0 +1,16 @@
+graph,budget_bytes,mode,threads,median_tps,median_p95_us,activation_bytes
+branch,768,first_fit,1,95050.835,11.127,768
+branch,1536,first_fit,2,170781.718,12.098,1536
+branch,1536,persistent,1,91182.513,10.656,1024
+branch,3072,first_fit,4,329894.328,12.078,3072
+branch,3072,persistent,3,254447.626,12.078,3072
+branch,6144,first_fit,8,318316.479,12.107,6144
+branch,6144,persistent,6,344736.903,12.078,6144
+mlp,768,first_fit,2,247337.471,8.062,768
+mlp,768,persistent,1,145103.319,6.32,448
+mlp,1536,first_fit,4,475882.563,8.072,1536
+mlp,1536,persistent,3,384658.19,8.062,1344
+mlp,3072,first_fit,8,535180.093,8.062,3072
+mlp,3072,persistent,6,542392.414,8.071,2688
+mlp,6144,first_fit,8,484890.051,8.062,3072
+mlp,6144,persistent,8,502041.626,8.071,3584

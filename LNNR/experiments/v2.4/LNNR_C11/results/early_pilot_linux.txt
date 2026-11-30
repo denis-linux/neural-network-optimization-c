@@ -1,0 +1,27 @@
+MODEL pre_dense=32x96 relu=1 trained_head=96x8 epochs=8 train_samples=2000 test_samples=1400
+VALIDATION heldout_accuracy=1.00000 exact_argmax_agreement=1400/1400 early_stop=0.87571 fallback=0
+OPERATIONS full_final_MAC=1075200 early_final_MAC=872640 saved_fraction=0.18839 bound_terms=5685120 preprocessing_MAC=4300800
+TIMING repeat=0 order=0 mode=scalar_full n=1400 elapsed_ms=0.74941 us_per_input=0.53529 checksum=6259
+TIMING repeat=0 order=1 mode=blocked_full n=1400 elapsed_ms=0.52165 us_per_input=0.37260 checksum=6259
+TIMING repeat=0 order=2 mode=early n=1400 elapsed_ms=152.37157 us_per_input=108.83683 checksum=6259
+TIMING repeat=0 order=3 mode=early n=1400 elapsed_ms=150.76188 us_per_input=107.68706 checksum=6259
+TIMING repeat=0 order=4 mode=blocked_full n=1400 elapsed_ms=0.52083 us_per_input=0.37202 checksum=6259
+TIMING repeat=0 order=5 mode=scalar_full n=1400 elapsed_ms=0.75069 us_per_input=0.53620 checksum=6259
+TIMING repeat=1 order=0 mode=early n=1400 elapsed_ms=155.14927 us_per_input=110.82090 checksum=6259
+TIMING repeat=1 order=1 mode=blocked_full n=1400 elapsed_ms=0.53405 us_per_input=0.38147 checksum=6259
+TIMING repeat=1 order=2 mode=scalar_full n=1400 elapsed_ms=0.75077 us_per_input=0.53626 checksum=6259
+TIMING repeat=1 order=3 mode=scalar_full n=1400 elapsed_ms=0.75759 us_per_input=0.54113 checksum=6259
+TIMING repeat=1 order=4 mode=blocked_full n=1400 elapsed_ms=0.54957 us_per_input=0.39255 checksum=6259
+TIMING repeat=1 order=5 mode=early n=1400 elapsed_ms=157.64247 us_per_input=112.60177 checksum=6259
+WHOLE repeat=0 order=0 mode=scalar_full n=1400 elapsed_ms=2.32241 us_per_input=1.65887 checksum=6259
+WHOLE repeat=0 order=1 mode=blocked_full n=1400 elapsed_ms=2.13167 us_per_input=1.52262 checksum=6259
+WHOLE repeat=0 order=2 mode=early n=1400 elapsed_ms=157.58233 us_per_input=112.55881 checksum=6259
+WHOLE repeat=0 order=3 mode=early n=1400 elapsed_ms=159.55086 us_per_input=113.96490 checksum=6259
+WHOLE repeat=0 order=4 mode=blocked_full n=1400 elapsed_ms=2.18359 us_per_input=1.55970 checksum=6259
+WHOLE repeat=0 order=5 mode=scalar_full n=1400 elapsed_ms=2.30180 us_per_input=1.64414 checksum=6259
+WHOLE repeat=1 order=0 mode=early n=1400 elapsed_ms=159.50118 us_per_input=113.92941 checksum=6259
+WHOLE repeat=1 order=1 mode=blocked_full n=1400 elapsed_ms=2.46361 us_per_input=1.75972 checksum=6259
+WHOLE repeat=1 order=2 mode=scalar_full n=1400 elapsed_ms=2.55716 us_per_input=1.82654 checksum=6259
+WHOLE repeat=1 order=3 mode=scalar_full n=1400 elapsed_ms=2.45635 us_per_input=1.75454 checksum=6259
+WHOLE repeat=1 order=4 mode=blocked_full n=1400 elapsed_ms=2.09464 us_per_input=1.49617 checksum=6259
+WHOLE repeat=1 order=5 mode=early n=1400 elapsed_ms=157.19843 us_per_input=112.28459 checksum=6259

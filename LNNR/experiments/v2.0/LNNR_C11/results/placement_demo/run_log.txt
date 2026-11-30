@@ -1,0 +1,6 @@
+make: 'lnnr_placement_test' is up to date.
+make: 'lnnr_placement_bench' is up to date.
+PASS graph=mlp ff=384 independent=448 relocated_plans=12
+PASS graph=branch ff=768 independent=1024 relocated_plans=16
+Results saved in results/placement_demo
+These short runs are a protocol smoke test; do not claim statistical significance.

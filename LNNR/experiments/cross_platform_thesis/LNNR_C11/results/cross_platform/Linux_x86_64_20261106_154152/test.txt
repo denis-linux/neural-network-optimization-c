@@ -1,0 +1,2 @@
+TEST graph=mlp arena=384 separate=448 saved=14.3% max_error=0 PASS
+TEST graph=branch arena=768 separate=1024 saved=25.0% max_error=0 PASS

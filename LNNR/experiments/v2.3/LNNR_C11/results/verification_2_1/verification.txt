@@ -1,0 +1,6 @@
+Linux C11 preliminary checks, 2026-11-07
+make test: PASS
+Original lnnr_validate: 500 DAG, 5000 inputs, PASS
+Varied graph sweeps: 3024 candidate combinations; 1178 executed; 1846 rejected invalid/over_budget
+ASan/UBSan: compiled, 2 short runs PASS
+No causal conclusion about placement latency.

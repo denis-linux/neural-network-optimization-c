@@ -1,0 +1,13 @@
+timestamp=2026-11-07T10:25:01+00:00
+Linux a740605c2a43 6.18.57 #1 SMP Tue Oct 20 21:56:04 UTC 2026 x86_64 GNU/Linux
+compiler=cc (Debian 14.2.0-19) 14.2.0
+flags=-std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -pthread
+cpu=0
+affinity_before=pid 10666's current affinity list: 0-4
+governor=unavailable
+cpu_quota=400000 100000
+cpuset=0-4
+model=model name	: AMD EPYC 9V74 80-Core Processor
+pairs=1 calls=20 processes=1 budget=0.25
+depths=6 widths=32 topologies=chain fork random shifts=0 128 base_shifts=0 seeds=17
+raw_csv_writes=after_timed_block

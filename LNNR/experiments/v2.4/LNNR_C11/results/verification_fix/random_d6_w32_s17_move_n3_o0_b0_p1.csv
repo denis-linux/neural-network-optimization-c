@@ -1,0 +1,5 @@
+pair,block,mode,topology,depth,width,input,branch_every,seed,node,shift,base_shift,arena_base,arena_bytes,baseline_arena_bytes,ratio,used_cpu,affinity_cpu_count,p50_us,p95_us,mean_us,elapsed_s,calls,checksum,plan_class,plan_offsets
+0,0,first_fit,random,6,32,32,4,17,3,0,0,0x558c31412b40,256,256,1.000000,0,1,2.103000000,2.113000000,2.109600000,0.000042883,20,0.000406233507,same_plan,baseline
+0,1,move,random,6,32,32,4,17,3,0,0,0x558c31412b40,256,256,1.000000,0,1,2.113000000,2.114000000,2.111150000,0.000042854,20,0.000812467013,same_plan,0;128;0;128;0;128
+0,2,move,random,6,32,32,4,17,3,0,0,0x558c31412b40,256,256,1.000000,0,1,2.103000000,2.113000000,2.106650000,0.000042763,20,0.00121870052,same_plan,0;128;0;128;0;128
+0,3,first_fit,random,6,32,32,4,17,3,0,0,0x558c31412b40,256,256,1.000000,0,1,2.104000000,2.113000000,2.107600000,0.000042783,20,0.00162493403,same_plan,baseline

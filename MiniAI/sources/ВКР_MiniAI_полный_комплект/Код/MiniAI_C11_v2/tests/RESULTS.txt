@@ -1,0 +1,5 @@
+Linux C11 build: PASS (-O2 -Wall -Wextra -Wpedantic -Werror)
+New regression suite: 91/91 PASS
+Original test suite: 10/10 PASS
+ASan/UBSan: 2000 seeded mixed inputs executed, see tests/sanitizer_stderr.txt
+These are functional tests, not statistical precision or Android benchmarks.

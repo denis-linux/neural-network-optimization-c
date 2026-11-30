@@ -1,0 +1,14 @@
+cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -pthread src/lnnr.c src/main.c -o lnnr -pthread -lm
+cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -pthread src/lnnr.c src/validate.c -o lnnr_validate -pthread -lm
+cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -pthread src/lnnr.c src/queue.c -o lnnr_queue -pthread -lm
+cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -pthread src/lnnr.c src/placement.c src/placement_test.c -o lnnr_placement_test -pthread -lm
+cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -pthread src/lnnr.c src/placement.c src/placement_bench.c -o lnnr_placement_bench -pthread -lm
+cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -pthread src/lnnr.c src/placement.c src/sensitivity.c -o lnnr_sensitivity -pthread -lm
+./lnnr test
+TEST graph=mlp arena=384 separate=448 saved=14.3% max_error=0 PASS
+TEST graph=branch arena=768 separate=1024 saved=25.0% max_error=0 PASS
+./lnnr_validate
+random_DAG_graphs=500 vectors=5000 checksum_match=PASS max_abs_err=0 graphs_reusing_memory=500
+./lnnr_placement_test
+PASS graph=mlp ff=384 independent=448 relocated_plans=12
+PASS graph=branch ff=768 independent=1024 relocated_plans=16

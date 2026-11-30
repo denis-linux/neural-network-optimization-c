@@ -1,0 +1,3 @@
+cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -pthread src/lnnr.c src/main.c -o lnnr -pthread -lm
+cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -pthread src/lnnr.c src/validate.c -o lnnr_validate -pthread -lm
+cc -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -pthread src/lnnr.c src/queue.c -o lnnr_queue -pthread -lm

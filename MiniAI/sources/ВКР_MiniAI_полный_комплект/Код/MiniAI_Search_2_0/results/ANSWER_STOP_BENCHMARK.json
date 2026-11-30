@@ -1,0 +1,87 @@
+{
+  "base_small": {
+    "full": {
+      "median_us_per_question": 41.225,
+      "samples_us": [
+        41.225,
+        43.591,
+        38.087
+      ],
+      "stats_last": {
+        "candidates": 1200,
+        "verified": 1200,
+        "early": 0
+      }
+    },
+    "stop": {
+      "median_us_per_question": 39.461,
+      "samples_us": [
+        53.444,
+        39.461,
+        39.249
+      ],
+      "stats_last": {
+        "candidates": 1200,
+        "verified": 1200,
+        "early": 1200
+      }
+    }
+  },
+  "repeated_same_answer": {
+    "full": {
+      "median_us_per_question": 1978.763,
+      "samples_us": [
+        2241.65,
+        1978.763,
+        1959.794
+      ],
+      "stats_last": {
+        "candidates": 280800,
+        "verified": 280800,
+        "early": 0
+      }
+    },
+    "stop": {
+      "median_us_per_question": 52.882,
+      "samples_us": [
+        52.767,
+        53.186,
+        52.882
+      ],
+      "stats_last": {
+        "candidates": 280800,
+        "verified": 800,
+        "early": 800
+      }
+    }
+  },
+  "conflicting_answer": {
+    "full": {
+      "median_us_per_question": 4247.77,
+      "samples_us": [
+        4390.377,
+        4247.77,
+        4223.899
+      ],
+      "stats_last": {
+        "candidates": 561600,
+        "verified": 561600,
+        "early": 0
+      }
+    },
+    "stop": {
+      "median_us_per_question": 4314.369,
+      "samples_us": [
+        4502.472,
+        4198.879,
+        4314.369
+      ],
+      "stats_last": {
+        "candidates": 561600,
+        "verified": 561600,
+        "early": 0
+      }
+    }
+  },
+  "disclaimer": "3 pilot process repeats; in-memory queries, index built once; not Android or energy measurements; no significance testing."
+}
