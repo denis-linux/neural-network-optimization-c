@@ -78,3 +78,13 @@ curl -fL --http1.1 --retry 5 https://raw.githubusercontent.com/denis-linux/neura
 ```
 
 The installer compiles C11, runs smoke tests, builds the index, benchmarks full versus early Hamming search, and opens adaptive chat. Uses independent `data/aalm/model.bin`, preserving original weights. Explicit user teaching is shared through corrections.jsonl. Inferred labels are trained on temporary checkpoints only. `/teach ANSWER` explicitly confirms or corrects a response. Similarity is not truth; numeric/negation guards and ambiguity margins reduce but do not eliminate incorrect associations. Default local adaptation budget 16384 updates, block size 4096, stops on exact target reproduction. The supplied target is known at adaptation time; reproduction does not prove generalization. Existing datasets are reused, not downloaded again. Do not run simultaneous writers. Installer readback verified; on-device tests and comparative quality remain pending.
+
+## AALM-EQ V1 — quantization utility boundary
+
+```bash
+curl -fL --http1.1 --retry 5 https://raw.githubusercontent.com/denis-linux/neural-network-optimization-c/main/Integer_LLM_V1/install_aalm_eq.sh -o /tmp/install_aalm_eq.sh && bash /tmp/install_aalm_eq.sh
+~/integer-llm-v1/eq.sh sweep --samples 50000
+~/integer-llm-v1/eq.sh play --quant int3
+```
+
+Uses one frozen AALM checkpoint (falls back to original model.bin), post-training per-tensor quantization, INT32/8/6/4/3/2, ternary and binary. INT2 uses four symmetric levels; ternary uses two physical bits per code. Actual packed files and dequantized fixed-point checkpoints are saved under data/aalm_eq. No compressed execution or memory/speed improvement is claimed: the original C11 kernel executes unpacked INT32 weights. All variants use identical sampled positions per split. Existing held-out corpus is partitioned by input token prefix for validation selection and subsequent test; this cannot establish independence from every previous experiment. Selection heuristic: retain at least 80% of INT32 accuracy improvement above training-corpus majority-token baseline and 70% of its mean target probability on validation; teacher exact reproduction is reported separately. If no compressed mode passes, report NONE. No adaptation or HDC retrieval during this baseline. The next smaller failed storage tier is an experimental compensation candidate, not an optimality claim. Source hash verified unchanged by sweep. Reports: data/aalm_eq/results.csv and report.json. Installer compiles Python source and runs packing self-tests on the target machine; full execution remains pending.
