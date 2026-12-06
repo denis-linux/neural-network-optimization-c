@@ -2,6 +2,8 @@
 set -euo pipefail
 D="$HOME/elm-memory-lab"
 mkdir -p "$D/data"; cd "$D"
+command -v python3 >/dev/null || { echo 'Python 3 required'; exit 1; }
+command -v "${CC:-cc}" >/dev/null || { echo 'C compiler required (macOS: xcode-select --install)'; exit 1; }
 cat > elm.c <<'C'
 #define _POSIX_C_SOURCE 200809L
 #include <stdint.h>
@@ -90,7 +92,7 @@ int main(int argc,char**argv){
  free(b);free(m.e);return 0;
 }
 C
-gcc -O3 -std=c11 -Wall -Wextra elm.c -lm -o elm
+"${CC:-cc}" -O3 -std=c11 -Wall -Wextra elm.c -lm -o elm
 cat > prepare.py <<'PY'
 from pathlib import Path
 import urllib.request,hashlib
@@ -116,7 +118,7 @@ for name,url in sources.items():
  print(name,url,len(text.encode()),hashlib.sha256(text.encode()).hexdigest())
 PY
 cat > run.py <<'PY'
-import os,subprocess as sp,statistics as st,random,re,csv,hashlib,time
+import os,subprocess as sp,statistics as st,random,re,csv,hashlib,time,platform,shutil
 from pathlib import Path
 os.chdir(Path(__file__).resolve().parent)
 rounds=int(os.getenv('ROUNDS','5')); limit=int(os.getenv('TRAIN_BYTES','100000'))
@@ -133,22 +135,34 @@ n=min(limit,min(int(len(x)*.8) for x in corpora.values()))
 z=min(n//10,min(len(x)-n for x in corpora.values()))
 if z<100:raise SystemExit('Corpus too small')
 out=Path('results')/time.strftime('%Y%m%d-%H%M%S');out.mkdir(parents=True)
-(out/'system.txt').write_text(sp.check_output(['lscpu'],text=True)+sp.check_output(['uname','-a'],text=True))
+darwin=platform.system()=='Darwin'
+if darwin:
+ info=sp.check_output(['sysctl','hw.model','hw.physicalcpu','hw.logicalcpu','hw.memsize','machdep.cpu.brand_string'],text=True)
+else:
+ info=sp.check_output(['lscpu'],text=True) if shutil.which('lscpu') else platform.platform()
+(out/'system.txt').write_text(info+'\n'+sp.check_output(['uname','-a'],text=True)+'\ncompiler: '+sp.check_output([os.getenv('CC','cc'),'--version'],text=True))
 for name,raw in corpora.items():
  # Use byte sequence directly; fixed lengths can split UTF-8 codepoints.
  # Test segment is disjoint; no state carries across split.
  (out/(name+'.train')).write_bytes(raw[:n]);(out/(name+'.test')).write_bytes(raw[n:n+z])
  print(name,n,z,hashlib.sha256(raw[:n]).hexdigest(),hashlib.sha256(raw[n:n+z]).hexdigest(),flush=True)
 rng=random.Random(42);rows=[]
-cpus=sorted(os.sched_getaffinity(0));cpu=cpus[0]
+prefix=['/usr/bin/time','-l'] if darwin else ['/usr/bin/time','-f','rss_kib=%M']
+if not darwin and hasattr(os,'sched_getaffinity') and shutil.which('taskset'):
+ prefix+=['taskset','-c',str(min(os.sched_getaffinity(0)))]
+print('platform',platform.system(),'single process; affinity',prefix,flush=True)
 fields=['corpus','round','mode','budget','model_bytes','order','train_bytes','test_bytes','train_s','test_s','accuracy','bpb','dropped','rss_kib']
 with (out/'raw.csv').open('w',newline='') as f:
  w=csv.DictWriter(f,fieldnames=fields);w.writeheader()
  for r in range(rounds):
   jobs=[(c,b,m) for c in names for b in budgets for m in range(3)];rng.shuffle(jobs)
   for c,b,m in jobs:
-   line=sp.check_output(['/usr/bin/time','-f','rss_kib=%M','taskset','-c',str(cpu),'./elm',str(m),str(b),'128',str(out/(c+'.train')),str(out/(c+'.test'))],stderr=sp.STDOUT,text=True,timeout=600)
+   line=sp.check_output(prefix+['./elm',str(m),str(b),'128',str(out/(c+'.train')),str(out/(c+'.test'))],stderr=sp.STDOUT,text=True,timeout=1800)
    d=dict(re.findall(r'(\w+)=([\d.]+)',line));d.update(corpus=c,round=r+1)
+   if darwin:
+    match=re.search(r'^\s*(\d+)\s+maximum resident set size',line,re.M)
+    if not match:raise RuntimeError('macOS time RSS missing: '+line)
+    d['rss_kib']=str(int(match[1])/1024)
    if int(d['model_bytes'])>b*1024:raise RuntimeError('budget exceeded')
    w.writerow(d);f.flush();rows.append(d);print(c,line.strip().replace('\n',' '),flush=True)
 lines=['corpus mode budget_KiB model_bytes accuracy_pct BPB train_MBps test_MBps RSS_KiB dropped']
