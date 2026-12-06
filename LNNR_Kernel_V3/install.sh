@@ -76,7 +76,7 @@ static long lab_ioctl(struct file *f,unsigned int cmd,unsigned long arg){
  if(cmd==LAB_COPY&&copy_to_user(u64_to_user_ptr(q.y),y,q.count*4))rc=-EFAULT;
 done:kfree(tmp);return rc;
 }
-static const struct file_operations ops={.owner=THIS_MODULE,.open=lab_open,.release=lab_release,.mmap=lab_mmap,.unlocked_ioctl=lab_ioctl,.llseek=no_llseek};
+static const struct file_operations ops={.owner=THIS_MODULE,.open=lab_open,.release=lab_release,.mmap=lab_mmap,.unlocked_ioctl=lab_ioctl};
 static struct miscdevice dev={.minor=MISC_DYNAMIC_MINOR,.name="lnnr_v3",.fops=&ops,.mode=0600};
 static int __init init_lab(void){
  if(!boot_cpu_has(X86_FEATURE_AVX2)||!boot_cpu_has(X86_FEATURE_FMA))return -ENODEV;
