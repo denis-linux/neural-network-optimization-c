@@ -34,3 +34,7 @@ bash /tmp/update_integer_llm_teach.sh
 ```
 
 Вводите вопрос User и эталонный ответ AI. `/quit` завершает режим. Веса и словарь сохраняются. `teach --steps 1024` увеличивает число обновлений на пример.
+
+## V1.2 Adaptive Play
+
+Requires the replay update. Install `update_replay.sh`, then `update_adaptive.sh`. Run `~/integer-llm-v1/start.sh adaptive --adapt-steps 4096 --general-steps 128 --top-k 1`. Training happens before generation using existing weights, general corpus and teacher replay. Exact previously taught questions receive additional supervised updates. `/teach ANSWER` adds explicit feedback, `/check` evaluates memorized examples. This is an experimental adaptation protocol, not evidence of generalization or superiority over FP32.
