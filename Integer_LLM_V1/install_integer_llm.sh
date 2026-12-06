@@ -146,15 +146,44 @@ def chat(args):
         print('AI:',''.join(vocab[int(i)-5] for i in out.split() if 5<=int(i)<len(vocab)+5))
         if args.online:train(args.online,128)
 
+def teacher(args):
+    vocab=json.loads(Path('vocab.json').read_text(encoding='utf-8'))
+    path=Path('data/corrections.jsonl')
+    if args.steps<1: raise ValueError('steps must be positive')
+    print('Teacher mode. /quit to exit.')
+    while True:
+        try:
+            q=input('User: ').strip()
+            if q=='/quit': break
+            if not q: continue
+            a=input('AI (teacher): ').strip()
+            if a=='/quit': break
+        except (EOFError,KeyboardInterrupt):
+            print(); break
+        if not a or len(q)>256 or len(a)>512:
+            print('Invalid example length'); continue
+        if any(c not in vocab for c in q+a):
+            print('Warning: characters outside vocabulary become UNK')
+        with path.open('a',encoding='utf-8') as f:
+            f.write(json.dumps({'question':q,'answer':a},ensure_ascii=False)+'\n')
+        pairs=[(r['question'],r['answer']) for r in map(json.loads,path.read_text(encoding='utf-8').splitlines())]
+        write_bin('data/teacher.bin',[(q,a)],vocab)
+        train(args.steps,128,'data/teacher.bin')
+        write_bin('data/corrections.bin',pairs,vocab)
+        train(max(1,args.steps//2),128,'data/corrections.bin')
+        print('Saved. Teacher examples:',len(pairs),flush=True)
+
 def main():
     p=argparse.ArgumentParser();sub=p.add_subparsers(dest='mode',required=True)
     a=sub.add_parser('prepare');a.add_argument('--limit',type=int,default=10000)
     a=sub.add_parser('train');a.add_argument('--steps',type=int,default=20000);a.add_argument('--lr-divisor',type=int,default=64)
     a=sub.add_parser('eval');a.add_argument('--steps',type=int,default=2000)
+    a=sub.add_parser('teach');a.add_argument('--steps',type=int,default=256)
     a=sub.add_parser('play');a.add_argument('--online',type=int,default=64);a.add_argument('--top-k',type=int,default=5);a.add_argument('--max-tokens',type=int,default=160);a.add_argument('--correction-steps',type=int,default=128)
     a=p.parse_args()
     if a.mode=='prepare':prepare(a.limit)
     elif a.mode=='train':train(a.steps,a.lr_divisor)
+    elif a.mode=='teach':teacher(a)
     elif a.mode=='eval':call('eval','model.bin','data/test.bin',a.steps,64)
     else:
         if a.online<0 or a.correction_steps<1 or a.max_tokens<1 or not 1<=a.top_k<=V: p.error('invalid play settings')
