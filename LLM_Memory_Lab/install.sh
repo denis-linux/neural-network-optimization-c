@@ -177,7 +177,7 @@ chmod +x run.sh
 python3 -m py_compile run.py
 ./ram 1 32 2 0 1
 if [ -z "${MODEL:-}" ] && [ ! -s models/qwen2.5-7b-instruct-q4_k_m.gguf ]; then
- curl -fL --retry 5 -C - 'https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/resolve/main/qwen2.5-7b-instruct-q4_k_m.gguf' -o models/qwen2.5-7b-instruct-q4_k_m.gguf.part
+ curl -fL --retry 5 -C - 'https://huggingface.co/bartowski/Qwen2.5-7B-Instruct-GGUF/resolve/main/Qwen2.5-7B-Instruct-Q4_K_M.gguf' -o models/qwen2.5-7b-instruct-q4_k_m.gguf.part
  mv models/qwen2.5-7b-instruct-q4_k_m.gguf.part models/qwen2.5-7b-instruct-q4_k_m.gguf
 fi
 ./run.sh
