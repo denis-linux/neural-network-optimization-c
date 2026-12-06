@@ -1,0 +1,24 @@
+# Integer LLM V1
+
+Экспериментальная авторегрессионная модель с обучаемым attention, целочисленным ядром C11 и обучением с учителем. CPU-only, INT32/INT64, масштаб 65536. Python используется для подготовки данных и интерфейса.
+
+## Установка
+
+```bash
+curl -fL https://raw.githubusercontent.com/denis-linux/neural-network-optimization-c/main/Integer_LLM_V1/install_integer_llm.sh -o install_integer_llm.sh
+bash install_integer_llm.sh
+```
+
+Установщик скачивает Russian Turbo Alpaca и Alpaca Cleaned и запускает первоначальное обучение. Требуются Python 3, curl и компилятор C11. Существующая установка не перезаписывается.
+
+```bash
+~/integer-llm-v1/start.sh train --steps 1000000
+~/integer-llm-v1/start.sh play --online 64 --top-k 5
+~/integer-llm-v1/start.sh eval --steps 10000
+```
+
+Команда `/teach Правильный ответ` в чате позволяет исправить предыдущий ответ. Для сравнения случайности и непрерывного обучения используются `--top-k 1` или `5` и `--online 0` или `64`.
+
+## Ограничения
+
+Малый экспериментальный прототип, не эквивалент современной большой LLM. Качество на полном корпусе, скачивание данных и производительность на MacBook Intel ещё требуют проверки. Эталонные ответы датасетов преимущественно синтетические.
