@@ -1,0 +1,167 @@
+#!/usr/bin/env bash
+set -euo pipefail
+D="$HOME/elm-v2-1"
+mkdir -p "$D"; cd "$D"
+cat > elm.c <<'C'
+#define _POSIX_C_SOURCE 200809L
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <math.h>
+#include <inttypes.h>
+#define MAXCTX 128
+#define V 256
+typedef struct {uint64_t key; uint32_t count; uint8_t used; uint8_t pad[3];} Entry;
+typedef struct {Entry *e; size_t n; uint64_t dropped; unsigned maxorder; uint32_t uni[V];} Model;
+static const unsigned orders[]={1,2,3,4,8,16,32,64,128};
+static uint64_t mix(uint64_t x){x^=x>>30;x*=UINT64_C(0xbf58476d1ce4e5b9);x^=x>>27;x*=UINT64_C(0x94d049bb133111eb);return x^(x>>31);}
+static uint64_t key(const unsigned char *p,size_t n,unsigned k,unsigned c){
+ uint64_t h=UINT64_C(0xcbf29ce484222325)^k;
+ for(unsigned j=0;j<k;j++){h^=p[n-k+j];h*=UINT64_C(1099511628211);}
+ return mix(h^((uint64_t)c<<32)^c);
+}
+static uint32_t get(Model*m,uint64_t k,int update){
+ size_t i=(size_t)(k%m->n);
+ for(unsigned j=0;j<16&&j<m->n;j++){
+  Entry *e=m->e+(i+j)%m->n;
+  if(!e->used){if(update){e->used=1;e->key=k;e->count=1;return 1;}return 0;}
+  if(e->key==k){if(update&&e->count<UINT32_MAX)e->count++;return e->count;}
+ }
+ if(update)m->dropped++;
+ return 0;
+}
+static void train(Model*m,const unsigned char*p,size_t n,int mode){
+ for(size_t i=0;i<n;i++){
+  unsigned c=p[i];if(m->uni[c]<UINT32_MAX)m->uni[c]++;
+  for(unsigned j=0;j<sizeof orders/sizeof *orders;j++){
+   unsigned k=orders[j];if(k>m->maxorder||k>i)break;
+   if(mode==0&&k>3)break;
+   get(m,key(p,i,k,c),1);
+  }
+ }
+}
+/* Exact same stored counts for adaptive and PPM-style backoff.
+ * Context hashes are 64-bit fingerprints, not full exact keys.
+ * PPM-style escape with exclusion, not a reference PPM implementation. */
+static void distribution(Model*m,const unsigned char*p,size_t i,int mode,double *prob,int opt){
+ uint32_t cnt[V];unsigned char excluded[V]={0};double rem=1;uint64_t total=0;
+ memset(prob,0,V*sizeof(*prob));
+ for(int j=(int)(sizeof orders/sizeof *orders)-1;j>=0;j--){
+  unsigned k=orders[j];if(k>i||k>m->maxorder||(mode==0&&k>3))continue;
+  unsigned distinct=0;total=0;
+  uint64_t h=UINT64_C(0xcbf29ce484222325)^k;
+  if(opt)for(unsigned q=0;q<k;q++){h^=p[i-k+q];h*=UINT64_C(1099511628211);}
+  for(unsigned c=0;c<V;c++){
+   cnt[c]=excluded[c]?0:get(m,opt?mix(h^((uint64_t)c<<32)^c):key(p,i,k,c),0);
+   if(cnt[c]){total+=cnt[c];distinct++;}
+  }
+  if(!total)continue;
+  if(mode!=2){
+   double d=(double)total+V;
+   for(unsigned c=0;c<V;c++)prob[c]=(cnt[c]+1.0)/d;
+   return;
+  }
+  double den=(double)total+distinct;
+  for(unsigned c=0;c<V;c++)if(cnt[c]){prob[c]=rem*cnt[c]/den;excluded[c]=1;}
+  rem*=distinct/den;
+ }
+ total=0;unsigned left=0;
+ for(unsigned c=0;c<V;c++)if(!excluded[c]){total+=(uint64_t)m->uni[c]+1;left++;}
+ if(left){for(unsigned c=0;c<V;c++)if(!excluded[c])prob[c]=rem*(m->uni[c]+1.0)/total;}
+ else {double sum=0;for(unsigned c=0;c<V;c++)sum+=prob[c];for(unsigned c=0;c<V;c++)prob[c]/=sum;}
+}
+static double now(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return t.tv_sec+t.tv_nsec/1e9;}
+static unsigned char *load(const char*path,size_t*n){FILE*f=fopen(path,"rb");if(!f)return NULL;if(fseek(f,0,SEEK_END)){fclose(f);return NULL;}long z=ftell(f);if(z<1||z>100000000){fclose(f);return NULL;}rewind(f);*n=z;unsigned char*b=malloc(*n);if(!b||fread(b,1,*n,f)!=*n){free(b);fclose(f);return NULL;}fclose(f);return b;}
+int main(int argc,char**argv){
+ if(argc!=7){fprintf(stderr,"usage: elm mode budget_kib maxorder train test variant(0/1/2)\n");return 2;}
+ int mode=atoi(argv[1]);unsigned long budget=strtoul(argv[2],0,10)*1024UL;unsigned order=atoi(argv[3]);
+ if(mode<0||mode>2||budget<65536||budget>8388608||order<1||order>128)return 2;
+ int variant=atoi(argv[6]);if(variant<0||variant>2)return 2;
+ Model m={0};m.maxorder=order;m.n=(budget-sizeof m)/sizeof(Entry);m.e=calloc(m.n,sizeof(Entry));if(!m.e)return 2;
+ size_t n,z;unsigned char*a=load(argv[4],&n),*b=load(argv[5],&z);if(!a||!b)return 2;
+ double t=now();train(&m,a,n,mode);double ts=now()-t;free(a);
+ size_t hit=0;double loss=0;double prob[V],ref[V];uint64_t digest=UINT64_C(14695981039346656037);t=now();
+ for(size_t i=0;i<z;i++){distribution(&m,b,i,mode,prob,variant!=0);
+  if(variant==2){distribution(&m,b,i,mode,ref,0);if(memcmp(prob,ref,sizeof prob)){fprintf(stderr,"probability mismatch at %zu\n",i);return 4;}}
+  double sum=0;unsigned best=0;
+  for(unsigned c=0;c<V;c++){sum+=prob[c];if(prob[c]>prob[best])best=c;}
+  if(fabs(sum-1)>1e-8||!(prob[b[i]]>0)){fprintf(stderr,"invalid probability at %zu\n",i);return 3;}
+  hit+=best==b[i];loss-=log2(prob[b[i]]);
+  uint64_t bits;memcpy(&bits,&prob[b[i]],sizeof bits);digest^=bits;digest*=UINT64_C(1099511628211);
+ }
+ double es=now()-t;
+ printf("mode=%d budget=%lu model_bytes=%zu order=%u train_bytes=%zu test_bytes=%zu train_s=%.9f test_s=%.9f accuracy=%.9f bpb=%.9f dropped=%" PRIu64 "\n",mode,budget,m.n*sizeof(Entry)+sizeof m,order,n,z,ts,es,(double)hit/z,loss/z,m.dropped);
+ printf("variant=%d digest=%016" PRIx64 " verified=%zu\n",variant,digest,variant==2?z:0);
+ free(b);free(m.e);return 0;
+}
+C
+"${CC:-cc}" -O3 -std=c11 -Wall -Wextra elm.c -lm -o elm
+cat > run.py <<'PY'
+import os,subprocess as sp,statistics as st,random,re,csv,hashlib,time,platform,shutil
+from pathlib import Path
+os.chdir(Path(__file__).resolve().parent)
+source=Path(os.environ.get('V1_RESULTS',str(Path.home()/'elm-memory-lab/results')))
+if not (source/'en.train').exists():
+ candidates=sorted(p for p in source.glob('*') if (p/'summary.txt').exists() and (p/'en.train').exists())
+ if not candidates:raise SystemExit('No completed V1 results; set V1_RESULTS to the original results directory')
+ source=candidates[-1]
+source=source.resolve()
+names=['en','ru','code'];budgets=[64,256,1024,2048,8192]
+rounds=int(os.getenv('ROUNDS','5'));assert 1<=rounds<=20
+out=Path('results')/time.strftime('%Y%m%d-%H%M%S');out.mkdir(parents=True)
+darwin=platform.system()=='Darwin'
+prefix=['/usr/bin/time','-l'] if darwin else ['/usr/bin/time','-f','rss_kib=%M']
+if not darwin and hasattr(os,'sched_getaffinity') and shutil.which('taskset'):prefix+=['taskset','-c',str(min(os.sched_getaffinity(0)))]
+(out/'system.txt').write_text(platform.platform()+'\n'+sp.check_output([os.getenv('CC','cc'),'--version'],text=True)+'\nsource='+str(source)+'\nprefix='+str(prefix)+'\n')
+for c in names:
+ for suffix in ['train','test']:
+  p=source/(c+'.'+suffix)
+  shutil.copyfile(p,out/p.name)
+  print(p.name,p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest(),flush=True)
+rng=random.Random(42);rows=[]
+def run(c,b,m,v):
+ line=sp.check_output(prefix+['./elm',str(m),str(b),'128',str(out/(c+'.train')),str(out/(c+'.test')),str(v)],stderr=sp.STDOUT,text=True,timeout=1800)
+ d=dict(re.findall(r'(\w+)=([0-9a-f.]+)',line))
+ if darwin:
+  match=re.search(r'^\s*(\d+)\s+maximum resident set size',line,re.M)
+  if not match:raise RuntimeError('RSS missing: '+line)
+  d['rss_kib']=str(int(match[1])/1024)
+ if int(d['model_bytes'])>b*1024:raise RuntimeError('budget exceeded')
+ return d
+jobs=[(c,b,m) for c in names for b in budgets for m in range(3)]
+checks={}
+print('Full distribution verification (all 256 probabilities at every test position)',flush=True)
+for c,b,m in jobs:
+ d=run(c,b,m,2)
+ if d['verified']!=d['test_bytes']:raise RuntimeError('verification incomplete')
+ checks[c,b,m]=tuple(d[k] for k in ['digest','accuracy','bpb','dropped','model_bytes'])
+ print('PASS',c,b,m,d['verified'],flush=True)
+fields=['corpus','round','mode','budget','model_bytes','order','train_bytes','test_bytes','train_s','test_s','accuracy','bpb','dropped','rss_kib','variant','digest','verified']
+with (out/'raw.csv').open('w',newline='') as f:
+ w=csv.DictWriter(f,fieldnames=fields);w.writeheader()
+ for r in range(rounds):
+  rng.shuffle(jobs)
+  for c,b,m in jobs:
+   variants=[0,1];rng.shuffle(variants)
+   for v in variants:
+    d=run(c,b,m,v)
+    if tuple(d[k] for k in ['digest','accuracy','bpb','dropped','model_bytes'])!=checks[c,b,m]:raise RuntimeError('timed result mismatch')
+    d.update(corpus=c,round=r+1);w.writerow(d);f.flush();rows.append(d)
+    print(c,b,m,v,'test_s='+d['test_s'],'PASS',flush=True)
+lines=['corpus budget_KiB mode accuracy_pct BPB baseline_Bps optimized_Bps paired_median_speedup baseline_RSS_KiB optimized_RSS_KiB verified_positions']
+for c,b,m in sorted(jobs):
+ g=[x for x in rows if x['corpus']==c and int(x['budget'])==b*1024 and int(x['mode'])==m]
+ a=sorted((x for x in g if x['variant']=='0'),key=lambda x:x['round']);z=sorted((x for x in g if x['variant']=='1'),key=lambda x:x['round'])
+ rate=lambda q:st.median(int(x['test_bytes'])/float(x['test_s']) for x in q)
+ rss=lambda q:st.median(float(x['rss_kib']) for x in q)
+ speed=st.median(float(x['test_s'])/float(y['test_s']) for x,y in zip(a,z))
+ lines.append(f'{c} {b} {m} {100*float(a[0]["accuracy"]):.5f} {float(a[0]["bpb"]):.8f} {rate(a):.2f} {rate(z):.2f} {speed:.5f} {rss(a):.1f} {rss(z):.1f} {a[0]["test_bytes"]}')
+(out/'summary.txt').write_text('\n'.join(lines)+'\n');print('\n'.join(lines));print(out)
+
+PY
+printf 'hello world\n%.0s' {1..100} > smoke.train
+printf 'hello there\n%.0s' {1..10} > smoke.test
+for m in 0 1 2;do ./elm "$m" 64 128 smoke.train smoke.test 2;done
+python3 -u run.py | tee report.txt
