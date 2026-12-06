@@ -51,3 +51,16 @@ curl -fL --http1.1 --retry 5 https://raw.githubusercontent.com/denis-linux/neura
 The installer compiles a C11 integer bigram matcher and runs matching self-tests before patching app.py. Python normalizes Unicode and maps a small explicit synonym dictionary; this is lexical retrieval with hand-authored synonym rules, not an embedding model. It searches human teacher examples only. General corpus and teacher replay update the persistent model. A confidently matched novel question receives local supervised adaptation on a temporary checkpoint using the retrieved target; only explicitly taught examples persist. Generated output comes from the C11 model, not direct answer lookup. Use `/teach ANSWER` to approve/correct a novel question. Ambiguous matches are skipped. Options: `--adapt-steps 4096 --general-steps 128 --top-k 1 --threshold 700 --margin 100`. Backups preserve the previous model and app. Do not run multiple training sessions on the same checkpoint simultaneously.
 
 Evaluation: compare `adaptive` and `semantic` on paraphrases from the same starting checkpoint. The greeting synonym rule is hand-authored and cannot establish general language understanding. Mac execution and generated answer quality remain to be tested.
+
+## V1.4 — supervised learned semantic matcher
+
+Requires the working V1.3 installation. Run `install_semantic_v14.sh` to compile the independent integer perceptron, run its synthetic smoke test, stream labeled ParaPhraser, MASSIVE ru-RU and Ru-HNP datasets, train and evaluate. Python 3.9+ prepares Unicode hashed features; all classifier weight updates and scoring run in C11 using integers. No GPU or PyTorch required. Same-intent MASSIVE pairs are weak similarity labels, not guaranteed paraphrases. ParaPhraser near-paraphrases are treated as negatives for strict answer transfer. Dataset download/schema failures are printed; inspect the log for actual coverage. The classifier is not a calibrated semantic probability or embedding model.
+
+```bash
+curl -fL --http1.1 --retry 5 https://raw.githubusercontent.com/denis-linux/neural-network-optimization-c/main/Integer_LLM_V1/install_semantic_v14.sh -o /tmp/install_semantic_v14.sh && bash /tmp/install_semantic_v14.sh
+~/integer-llm-v1/semantic14.sh train --epochs 20
+~/integer-llm-v1/semantic14.sh eval
+~/integer-llm-v1/semantic14.sh play
+```
+
+Original `start.sh semantic` is unchanged. V1.4 play uses the trained matcher only as a fallback to V1.3 and retains temporary-weight adaptation for inferred matches. Additional training updates `data/semantic_v14/matcher.bin`. Existing LLM weights and teacher dataset are not overwritten by installation. Dialogue generator training remains separate (`fit-teacher`, `train`, and adaptive play); this release does not import additional dialogue corpora. Synthetic smoke test runs on installation; actual dataset download and held-out accuracy require execution on the user's machine.
