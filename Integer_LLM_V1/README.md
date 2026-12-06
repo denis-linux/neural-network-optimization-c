@@ -64,3 +64,17 @@ curl -fL --http1.1 --retry 5 https://raw.githubusercontent.com/denis-linux/neura
 ```
 
 Original `start.sh semantic` is unchanged. V1.4 play uses the trained matcher only as a fallback to V1.3 and retains temporary-weight adaptation for inferred matches. Additional training updates `data/semantic_v14/matcher.bin`. Existing LLM weights and teacher dataset are not overwritten by installation. Dialogue generator training remains separate (`fit-teacher`, `train`, and adaptive play); this release does not import additional dialogue corpora. Synthetic smoke test runs on installation; actual dataset download and held-out accuracy require execution on the user's machine.
+
+## AALM — Approximate Adaptive Language Model
+
+Independent C11 implementation of binary VSA/BSC operations (XOR binding, permutation, majority bundling, Hamming distance), inspired by [TorchHD](https://www.jmlr.org/papers/v24/23-0300.html). No TorchHD/PyTorch runtime dependency or copied upstream code. Existing V1.3 installation and saved vocabulary required. Reuses supervised teacher examples and V1.5 train.jsonl if present, not the held-out test file. Exact text remains in external memory. 1024-bit addresses use nested 64-bit blocks; Hamming lower-bound pruning preserves the best two distances and winning index versus full search. Search costs include process/serialization overhead. This is not a trained semantic embedding model.
+
+```bash
+curl -fL --http1.1 --retry 5 https://raw.githubusercontent.com/denis-linux/neural-network-optimization-c/main/Integer_LLM_V1/install_aalm.sh -o /tmp/install_aalm.sh && bash /tmp/install_aalm.sh
+~/integer-llm-v1/aalm.sh play
+~/integer-llm-v1/aalm.sh teach
+~/integer-llm-v1/aalm.sh train --steps 100000
+~/integer-llm-v1/aalm.sh bench
+```
+
+The installer compiles C11, runs smoke tests, builds the index, benchmarks full versus early Hamming search, and opens adaptive chat. Uses independent `data/aalm/model.bin`, preserving original weights. Explicit user teaching is shared through corrections.jsonl. Inferred labels are trained on temporary checkpoints only. `/teach ANSWER` explicitly confirms or corrects a response. Similarity is not truth; numeric/negation guards and ambiguity margins reduce but do not eliminate incorrect associations. Default local adaptation budget 16384 updates, block size 4096, stops on exact target reproduction. The supplied target is known at adaptation time; reproduction does not prove generalization. Existing datasets are reused, not downloaded again. Do not run simultaneous writers. Installer readback verified; on-device tests and comparative quality remain pending.
