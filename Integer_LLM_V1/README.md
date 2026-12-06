@@ -22,3 +22,15 @@ bash install_integer_llm.sh
 ## Ограничения
 
 Малый экспериментальный прототип, не эквивалент современной большой LLM. Качество на полном корпусе, скачивание данных и производительность на MacBook Intel ещё требуют проверки. Эталонные ответы датасетов преимущественно синтетические.
+
+## Режим учителя
+
+Новые установки уже включают `teach`. Для существующих установок:
+
+```bash
+curl -fL https://raw.githubusercontent.com/denis-linux/neural-network-optimization-c/main/Integer_LLM_V1/update_integer_llm_teach.sh -o /tmp/update_integer_llm_teach.sh
+bash /tmp/update_integer_llm_teach.sh
+~/integer-llm-v1/start.sh teach
+```
+
+Вводите вопрос User и эталонный ответ AI. `/quit` завершает режим. Веса и словарь сохраняются. `teach --steps 1024` увеличивает число обновлений на пример.
