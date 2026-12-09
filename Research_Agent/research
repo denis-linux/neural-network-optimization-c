@@ -100,8 +100,9 @@ def parse_action(raw):
     return action, args, str(obj.get('reason',''))
 
 class Agent:
-    def __init__(self, task, client, steps):
+    def __init__(self, task, client, steps, auto=False):
         self.task, self.client, self.steps = task, client, steps
+        self.auto = auto
         self.root = Path.cwd()/('research-'+datetime.now().strftime('%Y-%m-%d_%H-%M-%S_%f'))
         self.root.mkdir(mode=0o700)
         for d in ('src','experiments','results'):
@@ -120,6 +121,10 @@ class Agent:
             raise ValueError('Путь вне исследования')
         return p
     def approve(self, desc, source=None):
+        if self.auto:
+            self.out('\n[AUTO] '+desc)
+            if source is not None: self.out('Исходник:\n'+source)
+            return True
         self.out('\nТРЕБУЕТСЯ ПОДТВЕРЖДЕНИЕ: '+desc)
         if source is not None: self.out('Код для проверки:\n'+source)
         try: return input('Разрешить? [y/N]: ').strip().lower() in ('y','yes','д','да')
@@ -280,11 +285,18 @@ def load_gigachat_key():
     return key
 
 def main():
-    if len(sys.argv)<2: sys.exit('Использование: research "задание"')
+    import argparse
+    parser = argparse.ArgumentParser(description='GigaChat Research Agent')
+    parser.add_argument('--auto', action='store_true', help='Нативное выполнение без подтверждений; НЕ песочница')
+    parser.add_argument('task', nargs='+', help='Задание исследования')
+    options = parser.parse_args()
     if sys.version_info<(3,9): sys.exit('Требуется Python 3.9+')
+    if options.auto:
+        if os.geteuid() == 0: sys.exit('Не запускайте --auto от root')
+        print('ВНИМАНИЕ: --auto запускает сгенерированный код с правами вашего пользователя без песочницы.', file=sys.stderr, flush=True)
     key=load_gigachat_key()
     steps=int(os.getenv('RESEARCH_MAX_STEPS','25'))
     if not 1<=steps<=500: sys.exit('RESEARCH_MAX_STEPS: 1–500')
-    Agent(' '.join(sys.argv[1:]),Client(key),steps).run()
+    Agent(' '.join(options.task),Client(key),steps,auto=options.auto).run()
 
 if __name__=='__main__': main()
