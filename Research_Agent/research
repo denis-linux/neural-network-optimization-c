@@ -75,7 +75,8 @@ def parse_action(raw):
                 'compile_c': ('source','output'), 'run_c': ('path',),
                 'run_python': ('path',), 'benchmark': ('path',),
                 'finish': ('summary',)}
-    optional = {'compile_c': ('opt',), 'run_c': ('args',),
+    required.update({'project_list': (), 'project_search': ('query',), 'project_read': ('path',), 'project_note': ('content',)})
+    optional = {'project_list': ('offset',), 'project_search': ('offset',), 'project_read': ('start','end'), 'compile_c': ('opt',), 'run_c': ('args',),
                 'run_python': ('args',), 'benchmark': ('args','repeats')}
     if not isinstance(action, str) or action not in required:
         raise ValueError('Неизвестный action')
@@ -99,10 +100,77 @@ def parse_action(raw):
         raise ValueError('Неизвестные аргументы')
     return action, args, str(obj.get('reason',''))
 
+
+class Project:
+    EXT = set('.c .h .cc .cpp .hpp .cxx .hxx .rs .go .py .js .ts .tsx .jsx .java .cs .swift .m .mm .asm .s .glsl .hlsl .metal .wgsl .cu .cuh .cmake .toml .md .txt .json .yaml .yml .ini .cfg .sh .bat .ps1 .lua .zig .xml .gradle .proto'.split())
+    SKIP = {'.git','node_modules','vendor','build','dist','target','__pycache__','.venv','venv'}
+    def __init__(self, root):
+        self.root = Path(root).resolve(strict=True)
+        if not self.root.is_dir() or self.root == Path.home() or self.root == Path('/'):
+            raise ValueError('Укажите конкретную директорию проекта')
+        self.files = []
+        for base, dirs, names in os.walk(self.root, followlinks=False):
+            dirs[:] = sorted(d for d in dirs if not d.startswith('.') and d not in self.SKIP and not d.startswith('research-') and not (Path(base)/d).is_symlink())
+            for name in sorted(names):
+                p = Path(base)/name
+                if name.startswith('.') or p.is_symlink() or not p.is_file():
+                    continue
+                if any(x in name.lower() for x in ('secret','credential','password','token','private_key','gigachat.key')):
+                    continue
+                if p.suffix.lower() not in self.EXT and name not in ('Makefile','CMakeLists.txt','Dockerfile','LICENSE'):
+                    continue
+                if p.stat().st_size <= 2000000:
+                    self.files.append(p.relative_to(self.root).as_posix())
+        self.allowed = set(self.files)
+        self.read_ranges = {}
+    def file(self, name):
+        if not isinstance(name,str) or name not in self.allowed:
+            raise ValueError('Файл отсутствует в индексе исходников')
+        p = self.root/name
+        if not p.resolve().is_relative_to(self.root) or p.resolve() != p or not p.is_file():
+            raise ValueError('Недопустимый путь')
+        return p
+    def read(self, name, start=1, end=160):
+        p = self.file(name)
+        lines = p.read_text(encoding='utf-8',errors='replace').splitlines()
+        start = max(1,int(start)); end = min(len(lines),int(end),start+199)
+        result = []; size = 0
+        for n in range(start,end+1):
+            line = lines[n-1]
+            if size+len(line)>18000:
+                break
+            result.append(f'{n}: {line}'); size += len(line)+12
+        if result:
+            self.read_ranges.setdefault(name,[]).append([start,start+len(result)-1])
+        return {'path':name,'total_lines':len(lines),'lines':'\n'.join(result),'next_line':start+len(result) if start+len(result)<=len(lines) else None}
+    def search(self, query, offset=0):
+        if not isinstance(query,str) or not query or len(query)>300:
+            raise ValueError('Введите непустую строку поиска')
+        matches=[]; skip=max(0,int(offset)); seen=0
+        for name in self.files:
+            try:
+                lines=self.file(name).read_text(encoding='utf-8',errors='replace').splitlines()
+            except OSError:
+                continue
+            for n,line in enumerate(lines,1):
+                if query.casefold() in line.casefold():
+                    seen+=1
+                    if seen<=skip: continue
+                    matches.append({'path':name,'line':n,'text':line[:400]})
+                    if len(matches)>=50:
+                        return {'matches':matches,'next_offset':skip+50}
+        return {'matches':matches,'next_offset':None}
+
 class Agent:
-    def __init__(self, task, client, steps, auto=False):
+    def __init__(self, task, client, steps, auto=True, project=None, mode='research'):
         self.task, self.client, self.steps = task, client, steps
         self.auto = auto
+        self.project = project
+        self.mode = mode
+        self.system = SYSTEM
+        if project:
+            self.system += '\nПроект: используй project_list, project_search, project_read, project_note. Для каждого вывода укажи реальные path:line, различай гипотезы и измерения. Не утверждай, что просмотрены непрочитанные файлы. Сохраняй промежуточные выводы через project_note. В audit нельзя выполнять код или менять проект. В fix можно создавать предложения патчей в src/, оригинал не изменяется.\nproject_list {"offset":0} — список до 150 файлов.\nproject_search {"query":"строка","offset":0} — поиск текста.\nproject_read {"path":"file.cpp","start":1,"end":160} — строки файла.\nproject_note {"content":"выводы с ссылками path:line"} — записать заметку.'
+
         self.root = Path.cwd()/('research-'+datetime.now().strftime('%Y-%m-%d_%H-%M-%S_%f'))
         self.root.mkdir(mode=0o700)
         for d in ('src','experiments','results'):
@@ -111,6 +179,8 @@ class Agent:
         self.events = []
         self.papers = []
         self.binaries = {}
+        if project:
+            (self.root/'project_index.json').write_text(json.dumps(project.files,ensure_ascii=False,indent=2),encoding='utf-8')
     def out(self, s):
         print(s,flush=True); self.log.write(s+'\n'); self.log.flush()
     def path(self, name):
@@ -150,6 +220,20 @@ class Agent:
             output.seek(0); data=output.read(1000000).decode('utf-8',errors='replace')
         return {'returncode':p.returncode,'timeout':timedout,'wall_seconds':elapsed,'output':data,'output_may_be_truncated':len(data)>=950000}
     def execute(self, action, a):
+        if action.startswith('project_'):
+            if not self.project: raise ValueError('Проект не указан')
+            if action=='project_list':
+                o=max(0,int(a.get('offset',0))); f=self.project.files
+                return {'total':len(f),'files':f[o:o+150],'next_offset':o+150 if o+150<len(f) else None}
+            if action=='project_search': return self.project.search(a['query'],a.get('offset',0))
+            if action=='project_read': return self.project.read(a['path'],a.get('start',1),a.get('end',160))
+            if action=='project_note':
+                note=a['content']
+                if not isinstance(note,str) or len(note)>20000: raise ValueError('Некорректная заметка')
+                with (self.root/'project_notes.md').open('a',encoding='utf-8') as f: f.write(note+'\n\n')
+                return {'saved_note':note}
+        if self.project and action in ('compile_c','run_c','run_python','benchmark'):
+            raise ValueError('В режиме анализа проекта выполнение кода отключено; используй отдельное исследование')
         if action=='search_papers':
             q=str(a['query'])[:500]
             params=urllib.parse.urlencode({'query':q,'rows':6,'select':'DOI,title,author,published,URL,container-title'})
@@ -205,7 +289,10 @@ class Agent:
                 recent=json.dumps(self.events[-5:],ensure_ascii=False)
                 older=json.dumps([{'step':e['step'],'action':e['action'],'reason':e['reason']} for e in self.events[:-5]],ensure_ascii=False)
                 prompt=f'ЗАДАНИЕ:\n{self.task}\nШАГ {i}/{self.steps}\nИндекс прошлых шагов:\n{older[-6000:]}\nПоследние действия и результаты (могут быть сокращены):\n{recent[-28000:]}'
-                raw=self.client.ask(prompt,SYSTEM)
+                if self.project:
+                    notes=self.root/'project_notes.md'
+                    prompt += '\nФайлов в индексе: '+str(len(self.project.files))+'; прочитано файлов: '+str(len(self.project.read_ranges))+'\nЗаметки:\n'+(notes.read_text(encoding='utf-8')[-14000:] if notes.exists() else '')
+                raw=self.client.ask(prompt,self.system)
                 self.out(f'\n=== ШАГ {i} ===\n{raw}')
                 action, reason = 'invalid', ''
                 try:
@@ -217,7 +304,7 @@ class Agent:
                             if retry == 2:
                                 raise
                             self.out('Некорректный JSON: '+str(error)+'; повтор запроса')
-                            raw = self.client.ask(prompt+'\nИсправь формат. Ошибка: '+str(error)+'\nВерни один корректный JSON-объект, с полем args, без Markdown.', SYSTEM)
+                            raw = self.client.ask(prompt+'\nИсправь формат. Ошибка: '+str(error)+'\nВерни один корректный JSON-объект, с полем args, без Markdown.', self.system)
                             self.out(raw)
                     if action=='finish':
                         status=str(args.get('summary','')); self.events.append({'step':i,'action':action,'reason':reason,'result':status}); break
@@ -243,6 +330,10 @@ class Agent:
         successful_runs = sum(1 for e in self.events if e['action'] in ('run_c','run_python','benchmark') and isinstance(e['result'],list) and any(isinstance(x,dict) and x.get('returncode')==0 and not x.get('timeout') for x in e['result']))
         written = [e['result']['written'] for e in self.events if isinstance(e['result'],dict) and 'written' in e['result']]
         evidence = 'Успешные операции записи: '+str(written)+'; успешные шаги запуска: '+str(successful_runs)
+        if self.project:
+            coverage={'indexed_files':len(self.project.files),'read_files':len(self.project.read_ranges),'read_ranges':self.project.read_ranges}
+            (self.root/'coverage.json').write_text(json.dumps(coverage,ensure_ascii=False,indent=2),encoding='utf-8')
+            evidence += '; охват: '+str(coverage['read_files'])+'/'+str(coverage['indexed_files'])+' файлов (частичное чтение возможно)'
         self.out(evidence)
         summaries=[]
         try:
@@ -287,16 +378,41 @@ def load_gigachat_key():
 def main():
     import argparse
     parser = argparse.ArgumentParser(description='GigaChat Research Agent')
-    parser.add_argument('--auto', action='store_true', help='Нативное выполнение без подтверждений; НЕ песочница')
+    parser.add_argument('--auto', dest='auto', action='store_true', default=True, help='Автоматический режим (по умолчанию)')
+    parser.add_argument('--manual', '--no-auto', dest='auto', action='store_false', help='Запрашивать подтверждения')
+    group=parser.add_mutually_exclusive_group()
+    group.add_argument('--project', help='Локальный проект')
+    group.add_argument('--repo', help='HTTPS URL GitHub проекта')
+    modes=parser.add_mutually_exclusive_group()
+    modes.add_argument('--audit', action='store_true', help='Аудит без изменения исходников')
+    modes.add_argument('--fix', action='store_true', help='Предложения исправлений в отдельной папке, без изменения оригинала')
+    modes.add_argument('--research', action='store_true', help='Эксперименты')
     parser.add_argument('task', nargs='+', help='Задание исследования')
     options = parser.parse_args()
     if sys.version_info<(3,9): sys.exit('Требуется Python 3.9+')
-    if options.auto:
+    if options.auto and not (options.project or options.repo):
         if os.geteuid() == 0: sys.exit('Не запускайте --auto от root')
         print('ВНИМАНИЕ: --auto запускает сгенерированный код с правами вашего пользователя без песочницы.', file=sys.stderr, flush=True)
     key=load_gigachat_key()
     steps=int(os.getenv('RESEARCH_MAX_STEPS','25'))
     if not 1<=steps<=500: sys.exit('RESEARCH_MAX_STEPS: 1–500')
-    Agent(' '.join(options.task),Client(key),steps,auto=options.auto).run()
+    if (options.audit or options.fix) and not (options.project or options.repo):
+        parser.error('--audit/--fix требуют --project или --repo')
+    if options.research and (options.project or options.repo):
+        parser.error('--research не совмещается с анализом проекта')
+    project=None
+    if options.repo:
+        url=urllib.parse.urlparse(options.repo)
+        if url.scheme!='https' or url.hostname!='github.com' or url.username or url.password or url.port or url.query or url.fragment:
+            parser.error('Поддерживается HTTPS URL github.com без учетных данных')
+        target=Path(tempfile.mkdtemp(prefix='research-repo-'))/'source'
+        subprocess.run(['git','-c','core.hooksPath=/dev/null','clone','--depth','1','--no-recurse-submodules','--',options.repo,str(target)],check=True,timeout=300)
+        project=Project(target)
+    elif options.project:
+        project=Project(options.project)
+    if project:
+        print('ВНИМАНИЕ: выбранные фрагменты исходников отправляются в GigaChat API.',file=sys.stderr,flush=True)
+    mode='fix' if options.fix else ('audit' if project else 'research')
+    Agent(' '.join(options.task),Client(key),steps,auto=options.auto,project=project,mode=mode).run()
 
 if __name__=='__main__': main()
