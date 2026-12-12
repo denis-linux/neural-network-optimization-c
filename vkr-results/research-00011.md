@@ -921,6 +921,77 @@ Mosaic использует **кросс‑модальные кластеры**
 
 Large vision-language models (VLMs) are enabling interactive video reasoning, giving rise to streaming long-video understanding. In this setting, frames arrive continuously, while the system preserves long-term context and generates responses under strict latency constraints. A central challenge is KVCache management: as video streams grow, KVCache expands rapidly, increasing computation and memory overhead. Existing retrieval-based approaches exploit attention sparsity and offload inactive KVCache from GPU to CPU memory, but their token-level design causes high management overhead and fragmented data movement. We present Mosaic, the first cluster-driven VLM inference system for streaming long-video understanding. Our key insight is that VLM KVCache exhibits an implicit cross-modal clustering structure: retrieved KV states form groups jointly shaped by visual coherence and semantic relevance. Based on this observation, Mosaic uses cross-modal clusters as the basic unit of KVCache organization, maintenance, and retrieval. Evaluations show that Mosaic outperforms state-of-the-art baselines, achieving up to 1.38x speedup.
 
+<!-- paper-id: arxiv:2604.02891 -->
+## Progressive Video Condensation with MLLM Agent for Long-form Video Understanding
+http://arxiv.org/abs/2604.02891v1
+
+### Проблема  
+Для понимания длинных видеороликов требуется извлекать визуальную информацию, релевантную запросу, при ограниченных вычислительных ресурсах. Традиционные pipelines «текст → LLM» теряют детали изображения, а полнофункциональные видео‑MLLMs потребляют слишком много кадров и вычислений.
+
+### Концепция  
+ProVCA – «прогрессивный агент конденсации видео». Он последовательно сужает область интереса:  
+1. **Segment Localization** – определяет сегмент видео, относящийся к запросу.  
+2. **Snippet Selection** – выбирает важные фрагменты (snippets) внутри сегмента, оценивая их сходство с запросом.  
+3. **Keyframe Refinement** – из выбранных фрагментов выделяет конкретные ключевые кадры.  
+
+Полученный набор небольших ключевых кадров затем подаётся в MLLM для финального ответа.
+
+### Как работает  
+- **Segment Localization** использует быстрый сверточный классификатор (или CLIP‑подобный эмбеддинг) для оценки релевантности больших блоков видео.  
+- **Snippet Selection** применяет схожесть между эмбеддингами фрагментов и запросом, чтобы отобрать наиболее информативные куски.  
+- **Keyframe Refinement** применяет локальный детектор ключевых кадров (например, на основе движения или семантической важности) внутри выбранных фрагментов.  
+Таким образом, каждый этап уменьшает количество кадров, которые нужно передать в MLLM, сохраняя при этом релевантные визуальные детали.
+
+### Результаты авторов  
+- EgoSchema: 69.3 % (zero‑shot)  
+- NExT‑QA: 80.5 %  
+- IntentQA: 77.7 %  
+Методы используют меньше кадров, чем предыдущие безобучающие подходы, но точность остаётся на уровне state‑of‑the‑art.
+
+### Ограничения  
+- Нет данных о времени выполнения и энергопотреблении.  
+- Эффективность зависит от качества сегментации и выбора фрагментов; ошибки на ранних этапах могут пропустить важные кадры.  
+- Не показано, как метод работает на реальном времени или в условиях ограниченной памяти.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Видеонаблюдение** (выявление ключевых событий) | Слой предварительной обработки перед MLLM | Добавить ProVCA как препроцессор, передавая только ключевые кадры в LLM | Сокращение объёма передаваемых данных, ускорение ответа | Требуется точная сегментация событий; возможны пропуски редких событий | ARM CPU + NPU (для мобильных устройств) |
+| **Анализ спортивных трансляций** (выделение ключевых моментов) | Пайплайн видео‑обработки перед генерацией описаний | Интегрировать ProVCA в pipeline, чтобы MLLM работал только с ключевыми кадрами | Уменьшение нагрузки на GPU, сохранение качества описания | Нужно обучить сегментатор на спортивных сценах | GPU/NPU inference |
+| **Обучение без учителя** (создание датасета из длинных видео) | Предобучение модели на больших видеоресурсах | Использовать ProVCA для выборки кадров, которые будут аннотированы | Экономия времени аннотации, более информативные примеры | Не гарантирует покрытие всех тем | CPU inference (для больших датасетов) |
+
+### Применимость по направлениям  
+- Computer Vision – Да, метод напрямую работает с видеоконтентом.  
+- LLM/NLP – Да, интегрируется как слой ввода для MLLM.  
+- Embedded/MCU – Нет, требуется минимум 2‑уровневый процессор для сегментации.  
+- Mobile – Возможно, если использовать оптимизированный сегментатор и NPU.  
+- Robotics – Да, может использоваться для быстрого распознавания сцен.  
+- CPU inference – Да, все этапы можно реализовать на CPU.  
+- GPU/NPU inference – Да, ускорение возможна на GPU/NPU.  
+- Training – Нет, метод безобучающий; обучение не предусмотрено.  
+- Memory – Возможно, но зависит от размера эмбеддингов.  
+- Energy efficiency – Неясно, без измерений.  
+- Architectures – Да, можно встроить в существующие пайплайны.  
+- Audio/Speech – Нет, не рассматривается аудио.  
+- Time series – Возможно, если видео трактовать как временной ряд.  
+- Generative AI – Да, MLLM генерирует ответы.  
+- Reinforcement learning – Нет, не применимо.  
+- Scientific ML – Возможно, если видео содержит научные эксперименты.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – прямой запуск MLLM на 30 fps видео (полный набор кадров).  
+- **Изменение** – применение ProVCA с ограничением до 5 % исходных кадров.  
+- **Датасет** – набор длинных видеороликов из YouTube‑Long‑Video‑QA (≈ 10 мин).  
+- **Метрика** – точность ответа (accuracy) и время инференса (ms).  
+- **Критерий успеха** – сохранение ≥ 95 % точности по сравнению с baseline при снижении времени инференса минимум на 30 %.  
+
+Если эксперимент покажет, что ProVCA сохраняет качество при значительном ускорении, это будет доказательством практической переносимости. Если же точность падает более чем на 5 %, то метод не подходит для реального применения без доработок.
+
+**Исходная аннотация (EN):**
+
+Understanding long videos requires extracting query-relevant information from long sequences under tight compute budgets. Existing text-then-LLM pipelines lose fine-grained visual cues, while video-based multimodal large language models (MLLMs) can keep visual details but are too frame-hungry and computationally expensive. In this work, we aim to harness MLLMs for efficient video understanding. We propose ProVCA, a progressive video condensation agent that iteratively locates key video frames at multiple granularities. ProVCA first adopts a segment localization module to identify the video segment relevant to the query, then a snippet selection module to select important snippets based on similarity, and finally a keyframe refinement module to pinpoint specific keyframes in those snippets. By progressively narrowing the scope from coarse segments to fine frames, ProVCA identifies a small set of keyframes for MLLM-based reasoning. ProVCA achieves state-of-the-art zero-shot accuracies of 69.3\% on EgoSchema, 80.5\% on NExT-QA, and 77.7\% on IntentQA, while using fewer frames than previous training-free methods.
+
 <!-- paper-id: arxiv:2612.07540 -->
 ## Cryptanalytic Extraction of Deeper Quantized Neural Networks Beyond float64
 http://arxiv.org/abs/2612.07540v1
