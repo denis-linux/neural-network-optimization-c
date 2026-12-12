@@ -389,6 +389,73 @@ http://arxiv.org/abs/2612.17323v1
 
 Video spatial reasoning requires models to integrate visual information across frames to understand spatial relationships. Models trained with final-answer-only supervision can exploit biases in the training distribution without learning to identify the visual evidence that supports their predictions. This motivates explicit supervision of both what spatial evidence a model should extract and how it should reason from that evidence. We present Thinking with Spatial Evidence, a framework for learning task-driven 3D evidence grounding and spatial question answering by reasoning on the same geometric evidence. Our approach decomposes spatial question answering into two stages. First, the vision-language model (VLM) predicts task-driven object instances as frame-wise oriented 3D bounding boxes. Using estimated camera poses, these predictions are aligned and fused into a shared reference coordinate frame. Second, the VLM answers the question based on both the video and the predicted 3D evidence. We supervise evidence grounding and evidence-conditioned spatial reasoning with stage-specific objectives. For evidence grounding, we combine structured-output supervision with a multi-view reprojection objective that enforces geometric consistency across views. For question answering, we distill geometric computation rules into the answering VLM through chain-of-thought (CoT) supervision, and generate response from the video, question, and boxes. Compared with a direct-answer-only baseline, our model improves performance by 13.1 points on ReVSI. By directly supervising the 3D evidence underlying spatial answers, Thinking with Spatial Evidence teaches models not only to predict the correct answer, but also to identify and reason from the spatial evidence. Our code, checkpoints will be publicly available. Project page: https://insait-institute.github.io/EvidenceThinker/
 
+<!-- paper-id: arxiv:2612.17333 -->
+## Mini-Frontier-Lab: Can Agents Automate AI Research and Train Language Models from Scratch?
+http://arxiv.org/abs/2612.17333v1
+
+### Проблема  
+Существующие тесты рекурсивного самосовершенствования (RSI) ограничены малыми моделями и узкими GPU‑ресурсами, поэтому они не отражают реальный цикл разработки frontier‑моделей. Не хватает сценариев, где агент переносит результаты из одной задачи в другую, как это происходит в реальном R&D.
+
+### Концепция  
+Mini‑Frontier‑Lab (MFL) – benchmark, состоящий из 29 долгосрочных, открытых задач, требующих больших LLM‑стеков и 8‑GPU‑узла. Ключевой элемент – *chain‑of‑environments*: агент передаёт свой «доставляемый» результат из одной задачи в следующую, имитируя полный цикл разработки модели. Для каждой задачи задаётся «frontier bar» – целевой уровень, определённый экспертами.
+
+### Как работает  
+1. **Задача** – конкретный этап (pre‑training, mid‑training, SFT, RL, RLHF).  
+2. **Agent** – автономный агент, который может генерировать код, конфигурации, гиперпараметры, обучать модели и оценивать их.  
+3. **Chain** – после завершения одной задачи агент сохраняет модель/код/данные и передаёт их в следующую задачу.  
+4. **Evaluation** – сравнение достигнутого результата с frontier bar; успех считается, если агент достигает порога в конкретной задаче.
+
+### Результаты авторов  
+- Лучший из 8 frontier‑моделей достиг баров всего в 3.4 % случаев (pass@1).  
+- Benchmark показал, что современные модели не способны полностью автоматизировать цикл разработки LLM от нуля до готового продукта.
+
+### Ограничения  
+- Требует 8‑GPU‑узла, что ограничивает доступность для большинства исследователей.  
+- Задачи ориентированы на большие LLM‑стек, не учитывают edge‑устройства.  
+- Нет открытых реализаций агентов, которые бы проходили весь цикл; результаты основаны на ручных экспериментах.
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------|--------------|--------------|------------------|-------------|
+| **Автоматизация обучения LLM** | Pre‑training → SFT → RLHF | Runtime‑pipeline (обучающий сервер) | Добавить модуль агента, который генерирует конфигурации и запускает обучение | Сокращение времени от идеи до готовой модели, уменьшение человеческого вмешательства | Требует 8‑GPU‑узла, высокая энергоёмкость |
+| **Оптимизация гиперпараметров** | Mid‑training | Слой конфигурации (HPO‑платформа) | Интегрировать агент, который пробует разные гиперпараметры и оценивает их | Улучшение качества модели без ручного подбора | Ограничено доступом к GPU, возможные колебания качества |
+| **Сценарий CI/CD для LLM** | SFT → RL → RLHF | CI‑pipeline (GitHub Actions + GPU‑runner) | Добавить шаг, где агент автоматически обновляет модель и деплоит её | Быстрое обновление моделей в продакшене | Необходима инфраструктура для постоянного обучения |
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | Benchmark ориентирован на LLM, не содержит CV‑задач. |
+| LLM/NLP | Да | Основная цель – обучение и дообучение LLM. |
+| Embedded/MCU | Нет | Требует 8‑GPU‑узла, не подходит для MCU. |
+| Mobile | Нет | Не учитывает ограниченные ресурсы мобильных устройств. |
+| Robotics | Нет | Нет задач, связанных с робототехникой. |
+| CPU inference | Возможно | Модели можно запускать на CPU, но обучение потребует GPU. |
+| GPU/NPU inference | Да | Benchmark использует GPU, но можно адаптировать под NPU. |
+| Training | Да | Цель – автоматизация обучения. |
+| Memory | Возможно | Требуется большое VRAM, но можно оптимизировать. |
+| Energy efficiency | Нет | Высокая энергопотребляемость 8‑GPU‑узла. |
+| Architectures | Да | Исследует различные архитектурные варианты LLM. |
+| Audio/Speech | Нет | Нет аудио‑задач. |
+| Time series | Нет | Нет задач, связанных с временными рядами. |
+| Generative AI | Да | Генерация текста – ключевая часть. |
+| Reinforcement learning | Да | Включены RL и RLHF задачи. |
+| Scientific ML | Нет | Нет специфических научных задач. |
+
+### Эксперимент  
+**Новый тест**: *“Chain‑of‑Fine‑Tuning”*  
+- **Baseline**: ручное fine‑tuning LLM на датасете 10 k примеров (тренинг 1 h).  
+- **Изменение**: агент автоматически генерирует 5 вариантов конфигураций (learning rate, batch size, optimizer) и запускает параллельные fine‑tuning.  
+- **Датасет**: 10 k примеров из OpenAI WebText.  
+- **Метрика**: perplexity на hold‑out 1 k примеров.  
+- **Критерий успеха**: агент достигает perplexity, лучшее из ручных конфигураций, в 80 % случаев.  
+- **Оценка**: сравнить время обучения, количество GPU‑часов и качество модели.  
+
+Если агент не сможет достичь цели, это укажет на необходимость улучшения стратегии поиска конфигураций.
+
+**Исходная аннотация (EN):**
+
+AI systems are becoming increasingly capable of building their successors, turning recursive self-improvement (RSI) from an idea into a measurable capability. However, most existing benchmarks on RSI cover only limited settings with a focus on small models and limited GPU access. We introduce Mini-Frontier-Lab (MFL), a benchmark that emulates the development loop of frontier models. Our benchmark consists of 29 long-horizon, open-ended research tasks on large-scale architectures, realistic LLM training stacks and an 8-GPU node. Key to the realism and difficulty of the benchmark is \emph{chain-of-environments}, where an agent carries its deliverable from one task into the next, an evaluation setup that mirrors the full R\&D cycle of frontier models. For instance, in the ``full-loop'' setting, we take 5 of the 29 tasks, on pre-training, mid-training, SFT, RL and RLHF, and evaluate an agent in building an LLM from scratch. We complement each open-ended task with a frontier bar: a level of performance, set by human experts, that an agent must reach to solve the task. We find our benchmark extremely difficult for current models: across 8 frontier models, the best can reach the bar at a rate of 3.4\% (pass@1). Overall, our benchmark suggests a meaningful gap between current AI capabilities and full RSI.
+
 <!-- paper-id: arxiv:2612.17326 -->
 ## Cognitive Zeitgeist: Interactive Framework to map how Tools impact Humans
 http://arxiv.org/abs/2612.17326v1
