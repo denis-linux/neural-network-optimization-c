@@ -899,6 +899,102 @@ http://arxiv.org/abs/2612.12682v1
 
 This work presents a lightweight adaptive guardrail framework that combines supervised contrastive learning with cross-entropy loss through a novel hybrid objective, enabling rapid adaptation to new threats while maintaining computational efficiency. The proposed approach leverages a small language model as a frozen feature extractor using an optimal intermediate layer, then applies Low-Rank Adaptation (LoRA) for parameter-efficient fine-tuning. The hybrid loss mechanism incorporates hardness-aware weighting that emphasizes geometrically challenging samples based on anchor-relative similarity statistics, improving both representation quality and classification performance. When new attack waves emerge and degrade baseline performance by up to 29%, the hybrid approach recovers over 95% of original performance, outperforming purely classification loss-oriented learning maximum by 2% and purely representation-oriented learning by 3.8%. Using efficient training parameters of batch size 32 and 5 epochs, the method achieves F1 scores up to 0.956 for binary and 0.652 for multiclass tasks while maintaining unchanged inference latency with less than 1% additional parameters. The framework generalizes across model families, with consistent recovery patterns on Qwen2.5-0.5B-Instruct and Llama-3.2-1B-Instruct backbones.
 
+<!-- paper-id: arxiv:2612.12439 -->
+## GuardMem: A Risk-Aware Gated Long-Term Memory System for IoT Edge Agents
+http://arxiv.org/abs/2612.12439v1
+
+### Проблема  
+Устройства IoT‑границ ограничены памятью и вычислительными ресурсами.  
+- Маленькие языковые модели (2‑4 B) вынуждены обслуживать как интерактивные запросы, так и фоновые операции по поддержанию памяти.  
+- При этом:  
+  1. Сжатые модели теряют детали и смешивают постоянные правила с временными исключениями.  
+  2. «Холодные» запросы (нечастые) тратят вычисления, но без надёжной проверки могут привести к ошибкам.  
+  3. Лёгкие инференс‑движки не могут прерываться во время префилла, поэтому фоновые задачи блокируют всплески запросов.
+
+### Концепция  
+GuardMem – система долгосрочной памяти, «риск‑сознательная» и «гейтированная».  
+- Записи добавляются в два места: неизменяемый лог и «горячий» буфер без вызовов модели.  
+- База данных с двумя временными уровнями хранит: постоянные замены, временные исключения, совместные факты и предварительные планы.  
+- При чтении выполняется «снимок» (snapshot) из логов, объединяя нужные фрагменты.  
+- В «пустые» циклы система фильтрует холодные потоки по частоте упоминаний и конфликтам времени.  
+- Коммиты состояния блокируются по порогу первой‑токенной лог‑вероятности, рассчитанному для конкретной модели.  
+- На уровне исполнения реализованы двойные слоты и целочисленные токен‑чанки, позволяющие прерывать префилл без перезапуска и без лишних вычислений.
+
+### Как работает  
+1. **Запись** – логируется строка, обновляется горячий буфер.  
+2. **Состояние** – таблица с указателями на логи хранит три вида информации:  
+   - *Постоянные* (замены),  
+   - *Временные* (исключения),  
+   - *Совместные* (факты).  
+3. **Чтение** – при запросе формируется снимок, объединяя нужные фрагменты из логов.  
+4. **Фильтрация** – в idle‑циклах отбрасываются холодные запросы, если их частота ниже порога и нет конфликтов.  
+5. **Гейты** – перед коммитом состояния проверяется, что первая токен‑вероятность превышает порог, иначе откладывается.  
+6. **Выполнение** – двойной слот позволяет прерывать префилл и переключаться на запрос без пересчёта, используя целочисленные чанки.
+
+### Результаты авторов  
+- На 1.5‑3.8 B квантованных моделях GuardMem превосходит «lossy» базelines.  
+- Улучшает точность конфликтов на 20.7–27.6 pp по сравнению с детерминированной заменой.  
+- Восстанавливает 73.8 % активных конфликтов при 25 % бюджета, при этом пропускает 4.3 % холодных запросов.  
+- Снижает TTFT P95 на Jetson AGX Orin 30 W до 637 ms (54.5–82.7 % от блокирующих баз).  
+- Пиковая память – 1.33 GiB.
+
+### Ограничения  
+- Данные о точных приростах памяти и энергии не приведены.  
+- Эффективность зависит от точной настройки порогов первой‑токенной вероятности.  
+- Не показано, как система работает с моделями > 4 B или с сильно разреженными логами.  
+- Требуется наличие достаточного объёма SSD/flash для хранения неизменяемого лога.
+
+### Практическое применение  
+1. **Edge‑NLP в умном доме** – вставить GuardMem как слой кэш‑памяти между запросом пользователя и моделью.  
+   - *Что изменить*: добавить двойной слот и лог‑таблицу.  
+   - *Ожидаемый эффект*: уменьшение задержки при всплесках запросов, сохранение контекста без потери памяти.  
+   - *Ограничения*: требуется 1–2 GiB памяти, настройка порогов.  
+
+2. **Интеллектуальный датчик (IoT‑гейтвей)** – использовать GuardMem для хранения временных правил (например, «если температура выше 30 °C, включить вентилятор»).  
+   - *Что изменить*: добавить горячий буфер и фильтр холодных запросов.  
+   - *Ожидаемый эффект*: экономия вычислений на редко возникающих событиях, защита от ложных срабатываний.  
+   - *Ограничения*: ограниченный объём памяти, необходимость обновления порогов.  
+
+3. **Мобильный ассистент** – внедрить GuardMem в runtime модели на ARM‑CPU.  
+   - *Что изменить*: использовать целочисленные чанки для префилла.  
+   - *Ожидаемый эффект*: снижение времени отклика и энергопотребления.  
+   - *Ограничения*: требуется поддержка двойного слота в инференс‑движке.
+
+### Применимость по направлениям  
+- Computer Vision – Нет (система ориентирована на текст).  
+- LLM/NLP – Да (основная цель).  
+- Embedded/MCU – Возможно (требует 1–2 GiB памяти, MCU может быть недостаточно мощным).  
+- Mobile – Да (ARM‑CPU, NPU).  
+- Robotics – Возможно (если используется NLP‑интерфейс).  
+- CPU inference – Да (поддержка CPU‑инференса).  
+- GPU/NPU inference – Да (можно использовать GPU/NPU для префилла).  
+- Training – Нет (только inference).  
+- Memory – Да (оптимизация памяти).  
+- Energy efficiency – Возможно (снижение вычислений).  
+- Architectures – Да (двойной слот, гейты).  
+- Audio/Speech – Возможно (если речь преобразуется в текст).  
+- Time series – Нет (не обрабатывает числовые серии).  
+- Generative AI – Да (LLM‑генерация).  
+- Reinforcement learning – Нет (не упоминается).  
+- Scientific ML – Нет (не применимо).
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – обычный 3 B LLM без GuardMem, работающий на Jetson AGX Orin.  
+- **Изменение** – добавить GuardMem (двойной слот + лог‑таблица).  
+- **Датасет** – набор интерактивных запросов из умного дома (долгие диалоги + редкие «холодные» команды).  
+- **Метрики** –  
+  1. Среднее время отклика (TTFT).  
+  2. Пиковая память.  
+  3. Процент успешно обработанных холодных запросов.  
+- **Критерий успеха** – TTFT снижается не менее чем на 30 % при сохранении памяти ≤ 1.5 GiB и ≥ 90 % холодных запросов.  
+
+Если эксперимент не проходит, следует проверить настройки порогов и размер горячего буфера.
+
+**Исходная аннотация (EN):**
+
+Constrained by memory, Internet of Things (IoT) edge hubs and smart home gateways typically host a single 2B-4B small language model (SLM) process for both interactive queries and background memory maintenance. This setting faces three bottlenecks: compact models drop details and conflate permanent rules with temporary exceptions during free-form rewriting; cold utterances waste scarce idle compute while unguarded misclassifications corrupt downstream answers; and lightweight inference engines cannot be interrupted mid-prefill, causing background tasks to block bursty foreground queries. We present GuardMem, a risk-aware gated long-term memory system for IoT edge agents. Online writes append immutable raw logs and a hot buffer without model calls, while a bi-temporal state table tracks permanent replacement, temporary exceptions, coexisting facts, and tentative plans via raw-log pointers and merges scoped snapshots at read time. During idle cycles, GuardMem filters cold streams using causal mention frequency and write-time conflict priors, and gates state commits via per-model calibrated first-token log-probability margins. At the execution layer, dual-slot isolation and exact integer-token chunked prefill enable kernel-free foreground yielding with zero recomputation. Across 1.5B-3.8B quantized backbones, GuardMem outperforms lossy baselines on LongMemEval-S, improves semantic conflict accuracy by 20.7-27.6 percentage points over deterministic replacement, recalls 73.8% of active conflicts at 25% budget with 4.3% cold pass-through, and reduces Jetson AGX Orin 30W foreground TTFT P95 to 637.1 ms (54.5%-82.7% lower than blocking baselines) within 1.33 GiB peak memory.
+
 <!-- paper-id: https://openalex.org/W7236341004 -->
 ## A survey of macroeconomic nowcasting applications
 https://doi.org/10.52903/wp2026374
