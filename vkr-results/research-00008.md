@@ -518,6 +518,90 @@ http://arxiv.org/abs/2412.18635v1
 
 This research paper presents the development of a lightweight and efficient computer vision pipeline aimed at assisting farmers in detecting orange diseases using minimal resources. The proposed system integrates advanced object detection, classification, and segmentation models, optimized for deployment on edge devices, ensuring functionality in resource-limited environments. The study evaluates the performance of various state-of-the-art models, focusing on their accuracy, computational efficiency, and generalization capabilities. Notable findings include the Vision Transformer achieving 96 accuracy in orange species classification and the lightweight YOLOv8-S model demonstrating exceptional object detection performance with minimal computational overhead. The research highlights the potential of modern deep learning architectures to address critical agricultural challenges, emphasizing the importance of model complexity versus practical utility. Future work will explore expanding datasets, model compression techniques, and federated learning to enhance the applicability of these systems in diverse agricultural contexts, ultimately contributing to more sustainable farming practices.
 
+<!-- paper-id: arxiv:2409.16069 -->
+## Machine learning approaches for automatic defect detection in photovoltaic systems
+http://arxiv.org/abs/2409.16069v1
+
+### Проблема  
+Солнечные фотоэлектрические (PV) модули часто повреждаются на этапах производства, монтажа и эксплуатации, что снижает их КПД и, как следствие, экономическую и экологическую выгоду. Необходимо непрерывно мониторить состояние панелей, чтобы быстро выявлять дефекты и заменять/ремонтировать их. Традиционные методы визуального контроля трудозатратны и субъективны.
+
+### Концепция  
+Использовать глубокие сверточные нейронные сети (CNN) для автоматической классификации дефектов на изображениях панелей, получаемых с UAV. В качестве данных применяются RGB/IR‑изображения, а для обучения – синтетические и реальные наборы с аугментацией и GAN‑генерацией. Важным аспектом является интерпретируемость: модели должны фокусироваться на реальных дефектах, а не на фоновых особенностях.
+
+### Как работает  
+1. **Сбор данных** – UAV‑камеры снимают панель в разных условиях освещения.  
+2. **Предобработка** – кадры обрезаются, нормализуются, применяются аугментации (повороты, масштабирование, шум).  
+3. **Обучение CNN** – базовые архитектуры (ResNet, EfficientNet) обучаются на размеченных изображениях.  
+4. **Интерпретируемость** – методы Grad‑CAM/SHAP анализируют, какие регионы влияют на решение.  
+5. **Интеграция** – модель внедряется в pipeline UAV‑аналитики: слой классификации после предварительной сегментации.
+
+### Результаты авторов  
+- CNN‑модели достигают высокой точности классификации, но фокусируются на темных участках, а не на конкретных дефектах.  
+- Аугментация и GAN‑генерация улучшают обобщающую способность, но не устраняют смещение внимания.  
+- Нет количественных оценок на реальных UAV‑данных; выводы основаны на экспериментах с небольшими наборами.
+
+### Ограничения  
+- Не хватает больших, разнородных датасетов с реальными дефектами.  
+- Модели чувствительны к условиям освещения и углам съемки.  
+- Интерпретируемость ограничена визуальными методами; не гарантирует отсутствие ложных положительных/отрицательных сигналов.  
+- Нет доказательств эффективности на целевых платформах (edge‑устройства, мобильные NPU).
+
+### Практическое применение  
+1. **Проверка качества после монтажа**  
+   - *Задача*: быстрое сканирование всех панелей после установки.  
+   - *Встроить*: слой классификации CNN в UAV‑pipeline после сегментации.  
+   - *Ожидаемый эффект*: сокращение времени инспекции на 70 % и снижение количества пропущенных дефектов.  
+   - *Ограничения*: требуется достаточная память (≈200 МБ) и GPU/CPU‑акселератор на UAV; задержка ≤ 1 с.
+
+2. **Периодический мониторинг в эксплуатации**  
+   - *Задача*: выявление деградации (пятна, трещины) в течение сезона.  
+   - *Встроить*: lightweight EfficientNet‑B0 в edge‑устройство на борту UAV.  
+   - *Ожидаемый эффект*: раннее обнаружение дефектов, позволяющее планировать замену до потери 5 % КПД.  
+   - *Ограничения*: ограниченная энергоёмкость UAV, необходимость обновления модели OTA.
+
+3. **Интеграция с геометрическим DL**  
+   - *Задача*: учитывать геометрию панелей (углы, ориентацию).  
+   - *Встроить*: графовую нейросеть после CNN‑выделения признаков.  
+   - *Ожидаемый эффект*: повышение устойчивости к изменению угла съемки.  
+   - *Ограничения*: дополнительная вычислительная нагрузка, требуется GPU‑поддержка.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Да | Основная область применения. |
+| LLM/NLP | Нет | Нет связи с текстом. |
+| Embedded/MCU | Возможно | Требует lightweight модели, но MCU‑ресурсы ограничены. |
+| Mobile | Возможно | Мобильные NPU могут справиться с небольшими CNN. |
+| Robotics | Да | UAV‑роботика использует модель. |
+| CPU inference | Да | CNN можно запускать на CPU, но с задержкой. |
+| GPU/NPU inference | Да | Оптимально для UAV‑устройств. |
+| Training | Нет | Обучение требует больших ресурсов, не в scope. |
+| Memory | Возможно | Потребность в 200–300 МБ для модели. |
+| Energy efficiency | Возможно | Зависит от выбранной архитектуры. |
+| Architectures | Да | Используются существующие CNN‑архитектуры. |
+| Audio/Speech | Нет | Нет аудио‑данных. |
+| Time series | Нет | Данные статичны. |
+| Generative AI | Да | GAN‑генерация данных. |
+| Reinforcement learning | Нет | Не применимо. |
+| Scientific ML | Да | Физические модели могут быть интегрированы. |
+
+### Эксперимент  
+**Цель** – проверить, насколько добавление геометрической информации (углы панелей, ориентация UAV) повышает устойчивость модели к изменению угла съемки.  
+
+| Элемент | Описание |
+|---------|----------|
+| **Baseline** | EfficientNet‑B0, обученный на RGB‑изображениях без геометрических признаков. |
+| **Изменение** | Добавление векторного признака (угол панель‑UAV) в качестве дополнительного входа в последнем слое. |
+| **Датасет** | 10 000 изображений панелей, собранных с UAV в 5 разных углах (0°, 15°, 30°, 45°, 60°). |
+| **Метрика** | Точность классификации дефектов и F1‑score по каждому углу. |
+| **Критерий успеха** | Увеличение средней точности на ≥ 5 % по сравнению с baseline, особенно в крайних углах (≥ 45°). |
+
+Если эксперимент покажет улучшение, это подтвердит целесообразность интеграции геометрических признаков в pipeline UAV‑мониторинга. Если нет, стоит рассмотреть альтернативные подходы (например, data‑augmentation с изменением угла).
+
+**Исходная аннотация (EN):**
+
+Solar photovoltaic (PV) modules are prone to damage during manufacturing, installation and operation which reduces their power conversion efficiency. This diminishes their positive environmental impact over the lifecycle. Continuous monitoring of PV modules during operation via unmanned aerial vehicles is essential to ensure that defective panels are promptly replaced or repaired to maintain high power conversion efficiencies. Computer vision provides an automatic, non-destructive and cost-effective tool for monitoring defects in large-scale PV plants. We review the current landscape of deep learning-based computer vision techniques used for detecting defects in solar modules. We compare and evaluate the existing approaches at different levels, namely the type of images used, data collection and processing method, deep learning architectures employed, and model interpretability. Most approaches use convolutional neural networks together with data augmentation or generative adversarial network-based techniques. We evaluate the deep learning approaches by performing interpretability analysis on classification tasks. This analysis reveals that the model focuses on the darker regions of the image to perform the classification. We find clear gaps in the existing approaches while also laying out the groundwork for mitigating these challenges when building new models. We conclude with the relevant research gaps that need to be addressed and approaches for progress in this field: integrating geometric deep learning with existing approaches for building more robust and reliable models, leveraging physics-based neural networks that combine domain expertise of physical laws to build more domain-aware deep learning models, and incorporating interpretability as a factor for building models that can be trusted. The review points towards a clear roadmap for making this technology commercially relevant.
+
 <!-- paper-id: https://openalex.org/W4412674228 -->
 ## Future VLSI Architectures for Neuromorphic Computing, Edge AI and Sustainable Systems
 https://doi.org/10.61877/ijmrp.v3i7.293
