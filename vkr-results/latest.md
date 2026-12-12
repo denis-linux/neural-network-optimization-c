@@ -1,8 +1,72 @@
 # Neural Network Research Searcher
-2026-12-12T13:22:04
+2026-12-12T13:22:42
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 39), ('pending', 90)]
+[('analyzed', 40), ('pending', 89)]
+
+## MobileRUA: An Agent Framework for Household Mobile Manipulation
+https://arxiv.org/abs/2612.14377
+
+### Проблема  
+Мобильная манипуляция в быту требует чередования поиска предметов между комнатами и двухручной манипуляции. Использование одного мультимодального LLM затруднено из‑за:  
+1. Ограниченных рабочих пространств, скрывающих достижимость в эгоцентрических видах.  
+2. Медленной инференции, не позволяющей высокочастотный контроль.  
+3. Локальных видов, лишённых контекста комнаты.
+
+### Концепция  
+MobileRUA – агент‑фреймворк, сочетающий:  
+* **Промпты пространства** – проекция масок достижимости одной руки на вид головы для выбора стойки и руки.  
+* **Оффлайн языковые приоритеты** – предварительно обученные LLM‑промпты.  
+* **Двухуровневые примитивы** – цель‑уровневые и мотор‑уровневые действия, уменьшающие количество запросов к LLM, сохраняя при этом низкоуровневый контроль.
+
+### Как работает  
+1. **SLAM** строит TSDF‑карту в реальном времени.  
+2. Маски достижимости одной руки проецируются на вид головы, определяя оптимальную стойку и руку.  
+3. Цель‑уровневый запрос к LLM формирует план, а мотор‑уровневый примитив реализует конкретные движения.  
+4. Используется GPT‑6.2‑sol без дообучения на конкретных задачах.
+
+### Результаты авторов  
+* **BEHAVIOR‑1K**: Q‑score 0.5485, 42 % успеха (сравнительно 0.4572, 26 % у RoboHarness V2).  
+* **RobotAgentBench**: средний пяти‑мерный показатель 70.5 (превосходит Codex / Astra 6.2 – 62.3).
+
+### Ограничения  
+* Нет данных о точной задержке инференции и энергопотреблении.  
+* Эффективность в условиях сильно ограниченных ресурсов (мобильных/встроенных) не подтверждена.  
+* Зависимость от качества SLAM‑карты и точности масок достижимости.
+
+### Практическое применение  
+Фреймворк подходит для автономных бытовых роботов, где требуется быстрое планирование и выполнение задач без ручного обучения.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Использует SLAM и маски достижимости. |
+| LLM/NLP | Да | Основной компонент – GPT‑6.2‑sol. |
+| Embedded/MCU | Неясно | Нет информации о требованиях к памяти/вычислениям. |
+| Mobile | Возможно | Требуется достаточная вычислительная мощность и батарея. |
+| Robotics | Да | Прямое применение в мобильной манипуляции. |
+| CPU inference | Да | GPT‑6.2‑sol может работать на CPU, но скорость не уточнена. |
+| GPU/NPU inference | Да | Для ускорения инференции. |
+| Training | Нет | Нет дообучения на конкретных задачах. |
+| Memory | Неясно | Размер модели и карты не указаны. |
+| Energy efficiency | Неясно | Нет данных о потреблении. |
+| Architectures | Да | Сочетает SLAM, маски и LLM. |
+| Audio/Speech | Нет | Не упоминается. |
+| Time series | Нет | Не рассматривается. |
+| Generative AI | Да | GPT‑модель генерирует планы. |
+| Reinforcement learning | Нет | Нет RL‑компонентов. |
+| Scientific ML | Нет | Не относится к научным задачам. |
+
+### Эксперимент  
+* **Платформа**: мобильный робот с одноплатным компьютером.  
+* **Задачи**: 100 сценариев BEHAVIOR‑1K, 37 задач RobotAgentBench.  
+* **Метрика**: Q‑score, процент успеха, пяти‑мерный средний показатель.  
+* **Сравнение**: RoboHarness V2, Codex, Astra 6.2.  
+* **Вывод**: MobileRUA демонстрирует улучшенные показатели без дообучения.
+**Исходная аннотация (EN):**
+
+Household mobile manipulation alternates between cross-room search and bimanual manipulation. Driving this loop with one multimodal large language model (M-LLM) faces three obstacles: constrained workspaces obscure reachability in egocentric views, slow inference precludes high-frequency control, and local views lose room context. We present MobileRUA, a generalist robot-use agent (RUA) framework coupling spatial prompts, offline language priors, and two-tier primitives. MobileRUA projects single-arm reachability masks onto the head view for stance and arm choice, builds a truncated signed distance field (TSDF) map online via simultaneous localization and mapping (SLAM), and pairs goal-level and motion-level primitives to reduce queries while preserving low-level control. Without per-task training or routing, MobileRUA (GPT-6.2-sol) achieves a 0.5485 Q-score and 42.00% success rate on 100 BEHAVIOR-1K tasks, exceeding RoboHarness V2 (0.4572, 26.00%), and reaches a 70.5 five-dimension average on 37 RobotAgentBench tasks, surpassing Codex / Astra 6.2 (62.3).
+
 
 ## Into the Continuum: Efficient Semi-Continuous Diffusion LLMs
 https://arxiv.org/abs/2612.16310
