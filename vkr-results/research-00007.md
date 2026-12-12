@@ -145,6 +145,75 @@ LoopDAS – обучение‑без‑обучения метод, котор�
 
 Looped language models increase their effective computational depth by repeatedly applying a shared Transformer block. Increasing recurrent depth requires multiple passes through the same linear projections for each token, which increases decoding latency. By selecting a subset of input channels for each projection, activation sparsity offers a promising way to improve inference efficiency in looped language models. However, existing training-free methods select channels independently at each step and do not fully exploit the projection weights shared across adjacent steps. To address this limitation, we propose LoopDAS, a training-free, delta-guided activation sparsity method for looped language models. LoopDAS achieves cross-step reuse through two mechanisms: Delta-Guided Cross-Loop Updates (DCU) and Cross-Loop Difference Calibration and Rotation (CDCR). DCU selects channels to update based on the difference between the current projection input and the cached effective input, which enables efficient sparse computation. CDCR fits orthogonal rotations using cross-step activation differences from dense calibration trajectories and projection weight statistics. This allows the same number of channel updates to approximate the full projection increment more accurately. On Ouro-1.4B, Ouro-2.6B, and Huginn, LoopDAS achieves lower perplexity than existing sparse baselines on both WikiText-2 and C4 at 40%, 50%, and 60% activation sparsity. At 60% sparsity, Huginn achieves 62.77% average accuracy across eight zero-shot tasks, close to the dense model's 62.80% and 1.32 percentage points above the strongest sparse baseline. On an NVIDIA A100 GPU, custom kernels deliver 1.228x to 1.457x decoding speedups over dense execution on Huginn.
 
+<!-- paper-id: arxiv:2612.12637 -->
+## Mechanism-Aware Cognitive Recalibration for Cold-Start Cognitive Diagnosis
+http://arxiv.org/abs/2612.12637v1
+
+### Проблема  
+Новые задания в системах когнитивной диагностики (CD) приходят без исторических данных, что приводит к «cold‑start» проблеме. Текущие решения используют LLM‑представления, но:  
+1) преобразование истории взаимодействий в текстовые профили стирает тонкие когнитивные сигналы студентов.  
+2) прямое применение LLM‑векторизации упражнений усиливает поверхностную схожесть, игнорируя реальные механизмы, которые влияют на ответы.
+
+### Концепция  
+Mechanism‑Aware Cognitive Recalibration (MACR) – поведенческий подход, который:  
+- **Учёт когнитивных якорей**: обучает непрерывные «студентские якоря» из логов ответов, сохраняя метрику без текстовой агрегации.  
+- **Контрастная рекабилизация**: использует семантические priors LLM, но преобразует их в измерительные переменные, согласованные с механизмами ответа.  
+- **Параллельная надёжность**: оценивает стабильность предсказаний на семантически эквивалентных вариантах задания, уменьшая влияние формулировки.
+
+### Как работает  
+1. **Формирование якорей** – из исторических ответов строится эмбеддинг‑пространство, где расстояния отражают когнитивные различия.  
+2. **Контрастная рекабилизация** – для каждого упражнения LLM‑представление сопоставляется с набором поведения (показателей ответа), а затем корректируется через контрастную потерю, чтобы усилить связь с механизмом.  
+3. **Надёжность** – для пары студент‑упражнение генерируются параллельные формы задания; предсказания сравниваются, и их дисперсия используется как метрика надёжности.
+
+### Результаты авторов  
+MACR превосходит существующие baseline‑ы в задачах zero‑shot диагностики, демонстрируя:  
+- уменьшение поверхностной схожести (surface‑similarity bias).  
+- повышение семантической устойчивости.  
+- сохранение эффективности инференса для новых упражнений.  
+(Точные числовые показатели не приведены в аннотации.)
+
+### Ограничения  
+- Требует достаточного объёма исторических ответов для обучения якорей.  
+- Зависит от качества LLM‑представлений; если модель плохо обучена, рекабилизация может не помочь.  
+- Нет данных о масштабируемости на очень большие наборы упражнений.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Персонализированное обучение** | Слой диагностики в LMS | Заменить традиционный LLM‑профиль на MACR‑якоря + контрастную рекабилизацию | Более точная оценка знаний, меньше ошибок из-за формулировки | Нужно собрать достаточный лог ответов; интеграция в существующий пайплайн может потребовать доработки API |
+| **Адаптивные задания** | Генератор вопросов | Использовать MACR‑нормализованные представления для выбора вопросов, соответствующих когнитивному уровню | Улучшение соответствия сложности задания студенту | Требует быстрый инференс; возможно ограничение на мобильных устройствах |
+| **Оценка качества вопросов** | Инструмент QA | Применить параллельную надёжность для оценки устойчивости вопросов | Выявление вопросов, чувствительных к формулировке | Необходимы параллельные варианты вопросов, которые могут отсутствовать |
+
+### Применимость по направлениям  
+- Computer Vision – Нет (требует визуальных признаков).  
+- LLM/NLP – Да (LLM‑представления используются).  
+- Embedded/MCU – Возможно (если модель упрощена, но требуется память).  
+- Mobile – Возможно (при оптимизации модели).  
+- Robotics – Нет (не связано с движением).  
+- CPU inference – Да (MACR не требует GPU).  
+- GPU/NPU inference – Да (можно ускорить).  
+- Training – Да (обучение якорей и контрастной потери).  
+- Memory – Возможно (зависит от размера якорей).  
+- Energy efficiency – Нет (не рассматривается).  
+- Architectures – Да (можно интегрировать в существующие).  
+- Audio/Speech – Нет (не применимо).  
+- Time series – Нет (не упоминается).  
+- Generative AI – Нет (не генерирует контент).  
+- Reinforcement learning – Нет (не упоминается).  
+- Scientific ML – Нет (не связано с научными данными).  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – традиционный LLM‑профиль + простая классификация.  
+- **Изменение** – MACR (якоря + контрастная рекабилизация + надёжность).  
+- **Датасет** – набор из 10 000 вопросов с параллельными формами, собранный в реальном LMS.  
+- **Метрики** – точность диагностики (AUC), коэффициент надёжности (стандартное отклонение предсказаний по параллельным формам), время инференса.  
+- **Критерий успеха** – увеличение AUC минимум на 5 % при сохранении времени инференса ≤ 50 мс на ARM Cortex‑A53.
+
+**Исходная аннотация (EN):**
+
+Cognitive Diagnosis (CD) is crucial for intelligent education, yet the continuous influx of new exercises poses a strict zero-shot exercise cold-start challenge to existing diagnostic systems. Recent methods leverage Large Language Models (LLMs) to bridge this gap, but they remain limited by two diagnostic-specific biases. Consider that each interaction involves two entities, i.e., students and exercises. On the one hand, for the student-side, prematurely converting historical interactions into textual profiles compresses fine-grained continuous cognitive evidence into coarse semantic descriptions. On the other hand, for the exercise-side, directly using LLM-derived representations may introduce surface-similarity bias, where superficial textual cues overshadow the underlying cognitive mechanisms driving student responses. To address these limitations, we propose Mechanism-Aware Cognitive Recalibration (MACR), a behavior-based framework for zero-shot cognitive diagnosis. Firstly, MACR learns continuous student anchors that are metric-preserving from historical response logs, preserving fine-grained cognitive variation without textualizing student states. Secondly, instead of employing LLMs as direct diagnosticians, our MACR leverages their semantic priors and applies behavior-based contrastive recalibration. This transforms exercise semantics into mechanism-aligned measurement variables, thereby reducing surface-similarity bias. Finally, MACR introduces parallel-form reliability inference at the student-exercise level, which estimates prediction stability across semantically equivalent variants to mitigate wording-induced instability. Experiments show that MACR consistently outperforms state-of-the-art baselines while alleviating LLM-induced bias, improving semantic robustness, and maintaining efficient inference for new exercises.
+
 <!-- paper-id: arxiv:2612.09505 -->
 ## Efficient Inference-Time Scaling for Text-to-Image Flow Models
 http://arxiv.org/abs/2612.09505v1
