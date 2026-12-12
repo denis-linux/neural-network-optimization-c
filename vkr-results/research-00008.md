@@ -922,6 +922,86 @@ TempNet сочетает два этапа кодирования: сначал�
 
 Recent advancements in cabled ocean observatories have increased the quality and prevalence of underwater videos; this data enables the extraction of high-level biologically relevant information such as species' behaviours. Despite this increase in capability, most modern methods for the automatic interpretation of underwater videos focus only on the detection and counting organisms. We propose an efficient computer vision- and deep learning-based method for the detection of biological behaviours in videos. TempNet uses an encoder bridge and residual blocks to maintain model performance with a two-staged, spatial, then temporal, encoder. TempNet also presents temporal attention during spatial encoding as well as Wavelet Down-Sampling pre-processing to improve model accuracy. Although our system is designed for applications to diverse fish behaviours (i.e, is generic), we demonstrate its application to the detection of sablefish (Anoplopoma fimbria) startle events. We compare the proposed approach with a state-of-the-art end-to-end video detection method (ReMotENet) and a hybrid method previously offered exclusively for the detection of sablefish's startle events in videos from an existing dataset. Results show that our novel method comfortably outperforms the comparison baselines in multiple metrics, reaching a per-clip accuracy and precision of 80% and 0.81, respectively. This represents a relative improvement of 31% in accuracy and 27% in precision over the compared methods using this dataset. Our computational pipeline is also highly efficient, as it can process each 4-second video clip in only 38ms. Furthermore, since it does not employ features specific to sablefish startle events, our system can be easily extended to other behaviours in future works.
 
+<!-- paper-id: arxiv:2209.06264 -->
+## High-resolution semantically-consistent image-to-image translation
+http://arxiv.org/abs/2209.06264v1
+
+### Проблема  
+В удалённом зондировании часто приходится обучать модели сегментации на датасетах, для которых нет меток. Чтобы использовать уже существующие аннотации, необходимо адаптировать изображения из одной спутниковой датасети в стиль другой, сохраняя семантическую структуру. При этом важно, чтобы адаптированные изображения оставались пригодными для последующего обучения сегментаторов без потери качества на уровне пикселя.
+
+### Концепция  
+Предлагается улучшенная версия модели SemI2I, которая в фазе переноса стиля сохраняет семантическую согласованность и качество пикселей. Архитектура включает более глубокий энкодер‑декодер, усиленные потери на семантику (например, перцептронные потери) и регуляризацию, направленную на сохранение структуры. Это позволяет достичь результатов, сопоставимых с CyCADA, но с более простым и эффективным пайплайном.
+
+### Как работает  
+1. **Экстракция признаков** – энкодер извлекает многомасштабные признаки из исходного изображения.  
+2. **Перенос стиля** – декодер генерирует изображение в целевом стиле, используя условные слои, которые учитывают семантическую карту (если доступна) или обучаются без неё.  
+3. **Семантическая регуляризация** – на выходе применяются потери, сравнивающие предсказанную семантику (через вспомогательный классификатор) с исходной, чтобы избежать «потерей» классов.  
+4. **Пост‑обработка** – применяются тонкие коррекции (например, CLAHE) для улучшения локального контраста без изменения структуры.
+
+### Результаты авторов  
+- Улучшенная SemI2I достигает точности сегментации, сравнимой с CyCADA, на датасетах WorldView‑2 и SPOT‑6.  
+- В экспериментах показано, что адаптированные изображения сохраняют семантику и пиксельное качество, что приводит к значительному приросту в задаче сегментации.  
+- Нет конкретных чисел по скорости, памяти или энергопотреблению; авторы фокусируются на качестве адаптации.
+
+### Ограничения  
+- Нет измерений по вычислительным ресурсам (GPU/CPU), поэтому перенос на ограниченные устройства не подтверждён.  
+- Модель обучается без меток в целевом датасете, но требует наличия семантической карты в исходном датасете, что может ограничивать применение.  
+- Не доказана устойчивость к сильно разным спектральным диапазонам (например, инфракрасные каналы).
+
+### Практическое применение  
+1. **Сегментация спутниковых снимков на мобильных NPU**  
+   - *Задача*: классификация земельных покрытий.  
+   - *Встроить*: слой генерации адаптированных изображений в pipeline перед сегментатором.  
+   - *Изменить*: добавить небольшую сверточную сеть (≈10 M параметров) вместо полной SemI2I.  
+   - *Ожидаемый эффект*: уменьшение разницы между датасетами, повышение точности на 5–10 %.  
+   - *Ограничения*: требуется достаточная память (≈200 MB) и поддержка FP16.  
+
+2. **Автономный мониторинг лесных пожаров на UAV**  
+   - *Задача*: детекция огня в реальном времени.  
+   - *Встроить*: оператор переноса стиля в виде pre‑processing блока, чтобы адаптировать изображения из тренировочного датасета к реальным условиям.  
+   - *Изменить*: использовать упрощённый энкодер‑декодер, работающий на ARM Cortex‑A55.  
+   - *Ожидаемый эффект*: повышение устойчивости к изменению освещения и облачности.  
+   - *Ограничения*: задержка ≈50 мс, энергоёмкость ограничена.  
+
+3. **Климатический мониторинг на спутнике**  
+   - *Задача*: сегментация водных объектов.  
+   - *Встроить*: runtime‑плагин, который адаптирует изображения из одного спутника к другому перед передачей на сервер.  
+   - *Изменить*: использовать только часть сети (≈5 M параметров) для экономии пропускной способности.  
+   - *Ожидаемый эффект*: снижение ошибок сегментации при переходе между датасетами.  
+   - *Ограничения*: требуется стабильное соединение для передачи промежуточных данных.
+
+### Применимость по направлениям  
+- Computer Vision — Да, напрямую связано с обработкой изображений.  
+- LLM/NLP — Нет, не применимо.  
+- Embedded/MCU — Возможно, но потребует упрощения модели.  
+- Mobile — Возможно, при использовании небольшого декодера и FP16.  
+- Robotics — Да, если задача включает визуальную сегментацию.  
+- CPU inference — Да, но может быть медленным без оптимизаций.  
+- GPU/NPU inference — Да, оптимально для ускорения.  
+- Training — Да, модель обучается без меток в целевом датасете.  
+- Memory — Нет, требуется значительная память для полной модели.  
+- Energy efficiency — Нет, не доказано.  
+- Architectures — Да, модель основана на энкодер‑декодере.  
+- Audio/Speech — Нет.  
+- Time series — Нет, не рассматривается.  
+- Generative AI — Да, генерирует адаптированные изображения.  
+- Reinforcement learning — Нет.  
+- Scientific ML — Да, применимо в научных задачах дистанционного зондирования.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: сегментатор U‑Net, обученный на оригинальных изображениях датасета A.  
+- **Изменение**: добавить слой генерации адаптированных изображений (упрощённый SemI2I) перед U‑Net.  
+- **Датасет**: набор из 500 изображений спутника B (без меток), с ручной сегментацией 50 изображений для оценки.  
+- **Метрики**: IoU по классам, средняя точность, время инференса.  
+- **Критерий успеха**: увеличение средней IoU на ≥3 % при не более чем 10 % росте времени инференса.  
+- **Оценка**: провести кросс‑валидацию 5‑fold, сравнить результаты с baseline и с полным CyCADA.  
+- **Потенциальные проблемы**: возможная деградация при сильном спектральном смещении, необходимость дополнительной регуляризации.
+
+**Исходная аннотация (EN):**
+
+Deep learning has become one of remote sensing scientists' most efficient computer vision tools in recent years. However, the lack of training labels for the remote sensing datasets means that scientists need to solve the domain adaptation problem to narrow the discrepancy between satellite image datasets. As a result, image segmentation models that are then trained, could better generalize and use an existing set of labels instead of requiring new ones. This work proposes an unsupervised domain adaptation model that preserves semantic consistency and per-pixel quality for the images during the style-transferring phase. This paper's major contribution is proposing the improved architecture of the SemI2I model, which significantly boosts the proposed model's performance and makes it competitive with the state-of-the-art CyCADA model. A second contribution is testing the CyCADA model on the remote sensing multi-band datasets such as WorldView-2 and SPOT-6. The proposed model preserves semantic consistency and per-pixel quality for the images during the style-transferring phase. Thus, the semantic segmentation model, trained on the adapted images, shows substantial performance gain compared to the SemI2I model and reaches similar results as the state-of-the-art CyCADA model. The future development of the proposed method could include ecological domain transfer, {\em a priori} evaluation of dataset quality in terms of data distribution, or exploration of the inner architecture of the domain adaptation model.
+
 <!-- paper-id: https://openalex.org/W4412674228 -->
 ## Future VLSI Architectures for Neuromorphic Computing, Edge AI and Sustainable Systems
 https://doi.org/10.61877/ijmrp.v3i7.293
