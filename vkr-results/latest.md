@@ -1,8 +1,60 @@
 # Neural Network Research Searcher
-2026-12-12T13:43:44
+2026-12-12T13:44:15
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 72), ('pending', 67)]
+[('analyzed', 73), ('pending', 66)]
+
+## A survey of macroeconomic nowcasting applications
+https://doi.org/10.52903/wp2026374
+
+### Проблема  
+Накорректная и своевременная оценка текущих экономических условий (nowcasting) критична для принятия решений правительствами, центральными банками и частными компаниями, но существующие модели часто страдают от ограничений данных, смещения альтернативных источников и недостаточной проверки в реальном времени.
+
+### Концепция  
+Систематический обзор публикаций по макроэкономическому nowcasting, анализируемый набор данных, выявляющий основные темы, модели и пробелы в исследовательской литературе.
+
+### Как работает  
+Авторы собрали и проанализировали набор статей, классифицируя их по целевым переменным, моделям (Dynamic Factor Models, Machine Learning и др.) и использованию альтернативных данных. Оценка охватывает период 2010‑2026 гг., сравнивая тенденции до и после COVID‑19.
+
+### Результаты авторов  
+- 74 % работ фокусируются на прогнозировании ВВП.  
+- Dynamic Factor Models применяются в 37.5 % случаев.  
+- Машинное обучение растёт после пандемии, а альтернативные данные появляются в 51.7 % публикаций (2020‑2026) против 18.6 % (2010‑2019).  
+- Проблемы: недостоверность моделей в периоды экономической турбулентности, ошибки в классификации импортов (GDPNow), недостаточное исследование ограничений альтернативных данных и нехватка исторических vintages для реального времени.
+
+### Ограничения  
+- Нет единого консенсуса о лучшем типе модели.  
+- Ограниченная проверка моделей на реальных данных без look‑ahead bias.  
+- Недостаточная оценка влияния альтернативных источников и их смещения.  
+- Недостаток данных о исторических vintages для оценки настоящего времени.
+
+### Практическое применение  
+Модели nowcasting могут использоваться для оперативного мониторинга ВВП и других макроэкономических индикаторов, но требуют тщательной валидации и учета ограничений данных.
+
+### Применимость по направлениям  
+- Computer Vision – Нет (не применимо).  
+- LLM/NLP – Возможно (если использовать текстовые данные как альтернативные источники).  
+- Embedded/MCU – Нет (требуются большие вычислительные ресурсы).  
+- Mobile – Нет (требуются большие данные и вычисления).  
+- Robotics – Нет (не относится).  
+- CPU inference – Да (модели можно запускать на CPU).  
+- GPU/NPU inference – Да (для ускорения ML‑моделей).  
+- Training – Да (требуется обучение на больших датасетах).  
+- Memory – Нет (требуется значительный объём памяти для исторических данных).  
+- Energy efficiency – Нет (не оптимизировано для энергоэффективности).  
+- Architectures – Да (подходы к архитектуре моделей).  
+- Audio/Speech – Нет (не применимо).  
+- Time series – Да (основное направление).  
+- Generative AI – Нет (не используется).  
+- Reinforcement learning – Нет (не применимо).  
+- Scientific ML – Да (научный подход к моделированию).
+
+### Эксперимент  
+В статье не приводятся конкретные экспериментальные результаты; анализ основан на обзоре литературы и статистике публикаций.
+**Исходная аннотация (EN):**
+
+Nowcasting, broadly understood as the real-time assessment of current and near-term economic conditions, is a framework of growing importance that helps inform both economic policy decision for Governments and Central banks but also shape strategies of private institutions. In this paper, a dataset of macroeconomic nowcasting application papers is compiled and analyzed to identify the main research themes and gaps in the literature. Results find that literature is rather concentrated in nowcasting aggregate economic measures, specifically GDP which appears as the target variable in 74% of the papers examined. In terms of modelling frameworks, even though there is no consensus about the best-performing type of model, Dynamic Factor Models seem to be widely preferred as they were used in 37.5% of the nowcasting applications. However, Machine Learning applications are being increasingly used after the COVID-19 pandemic, coupled by an increased reliance in the use of alternative sources of data, which feature in an average of 51.7% of annual publications between 2020-2026, compared with 18.6% during 2010–2019. Despite advances in the field, important challenges remain, as illustrated not only by the difficulties many nowcasting models faced during periods of economic turbulence but also more recently, by the Atlanta Fed’s toolkit’s “GDPNow” nowcasting undershoot associated with differences in the classification of gold imports. Further challenges arise from the insufficiently explored limitations and potential biases of alternative data sources, as well as difficulties in acquiring historical data vintages necessary for conducting true real-time nowcasting evaluations. Against this background, future research should focus on: (i) continuing on extending nowcasting applications to underexplored variables and economies, (ii) examining the predictive properties and limitations of alternative data, and (iii) examine the potential usefulness of evaluation frameworks that combine real-time predictor vintages with final revised estimates of target variables to assess predictive performance against their underlying economic movements while avoiding look-ahead bias, so as to avoid misguiding policy makers during periods of substantial data revisions.
+
 
 ## At the End of the World: A Transdisciplinary Approach to the Apocalyptic Imaginary in the Past and Present
 https://doi.org/10.1515/9783112236635
