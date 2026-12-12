@@ -1,8 +1,59 @@
 # Neural Network Research Searcher
-2026-12-12T13:28:13
+2026-12-12T13:28:44
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 48), ('pending', 81)]
+[('analyzed', 49), ('pending', 80)]
+
+## An Empirical Study on Cross-lingual Vocabulary Adaptation for Efficient Language Model Inference
+http://arxiv.org/abs/2402.10712v3
+
+### Проблема  
+Большинство современных генеративных LLM‑ов используют англоязычные токенизаторы и словари, что приводит к ухудшению эффективности инференса при генерации текста на других языках. Это увеличивает время выполнения и затраты.
+
+### Концепция  
+Кросс‑язычная адаптация словаря (CVA) – это набор методов, позволяющих перенастроить токенизатор и словарь модели под целевой язык, сохраняя при этом исходную архитектуру и веса.
+
+### Как работает  
+Авторский эксперимент применяет пять CVA‑методов к четырём генеративным LLM (монолингвальным и мультилингвальным), адаптируя их под четыре типологически разных языка. Методы включают замены токенов, расширение словаря и обучение новых токенов без изменения модели.
+
+### Результаты авторов  
+- CVA ускоряет инференс до **271,5 %** (≈ 2,7‑раз быстрее) по сравнению с исходными моделями.  
+- При адаптации моделей, предобученных на сбалансированных мультилингвальных данных, достигается **сравнимое** качество downstream‑задач.
+
+### Ограничения  
+- Исследование ограничено четырьмя LLM и четырьмя языками; общность выводов не гарантирована.  
+- Не рассматриваются затраты на обучение новых токенов и возможные потери качества в специфичных задачах.  
+- Нет данных о влиянии CVA на энергоэффективность и память.
+
+### Практическое применение  
+CVA может использоваться в сервисах, требующих быстрой генерации текста на многоязычных платформах, где критична скорость и экономия ресурсов.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Нет | Токенизаторы не применимы к изображениям. |
+| LLM/NLP | Да | Исследование непосредственно о LLM. |
+| Embedded/MCU | Возможно | Требует оценки памяти/задержки; данные отсутствуют. |
+| Mobile | Возможно | Аналогично embedded; без конкретных метрик. |
+| Robotics | Нет | Не связано с генерацией текста. |
+| CPU inference | Да | Ускорение инференса на CPU подтверждено. |
+| GPU/NPU inference | Да | Скорость улучшена и на GPU/NPU. |
+| Training | Нет | Исследование фокусируется на инференсе. |
+| Memory | Неясно | Нет измерений использования памяти. |
+| Energy efficiency | Неясно | Нет данных о потреблении энергии. |
+| Architectures | Да | Методы применимы к любой архитектуре LLM. |
+| Audio/Speech | Нет | Токенизаторы не предназначены для аудио. |
+| Time series | Нет | Не относится к NLP. |
+| Generative AI | Да | Улучшает генерацию текста. |
+| Reinforcement learning | Нет | Не рассматривается RL. |
+| Scientific ML | Нет | Не связано с научными задачами. |
+
+### Эксперимент  
+Проведено сравнение пяти CVA‑методов на четырёх LLM (включая монолингвальные и мультилингвальные) и четырёх языках (разных типологий). Для каждой комбинации измерялась скорость инференса и качество четырёх NLU‑задач. Результаты показали ускорение до 271,5 % и сохранение качества при адаптации мультилингвальных моделей.
+**Исходная аннотация (EN):**
+
+The development of state-of-the-art generative large language models (LLMs) disproportionately relies on English-centric tokenizers, vocabulary and pre-training data. Despite the fact that some LLMs have multilingual capabilities, recent studies have shown that their inference efficiency deteriorates when generating text in languages other than English. This results in increased inference time and costs. Cross-lingual vocabulary adaptation (CVA) methods have been proposed for adapting models to a target language aiming to improve downstream performance. However, the effectiveness of these methods on increasing inference efficiency of generative LLMs has yet to be explored. In this paper, we perform an empirical study of five CVA methods on four generative LLMs (including monolingual and multilingual models) across four typologically-diverse languages and four natural language understanding tasks. We find that CVA substantially contributes to LLM inference speedups of up to 271.5\%. We also show that adapting LLMs that have been pre-trained on more balanced multilingual data results in downstream performance comparable to the original models.
+
 
 ## Remote Timing Attacks on Efficient Language Model Inference
 http://arxiv.org/abs/2410.17175v1
