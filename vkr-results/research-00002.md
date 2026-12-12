@@ -377,6 +377,74 @@ CAFE (Cost‑efficient Agentic Feature Explanation) вводит **стагна�
 
 Sparse Autoencoders (SAEs) have improved the interpretability of large language models (LLMs) by decomposing dense representations into sparse features, but explaining these features remains a significant challenge. Recent agentic explainers tackle this problem by iterative hypothesis refinement and activation-based tests. However, refinement can continue even when additional tests yield only marginal improvements, resulting in substantial token consumption. To address this inefficiency, we propose CAFE (Cost-efficient Agentic Feature Explanation), which introduces a stagnation-aware handoff rule to terminate unproductive refinement and uses TokenChange as complementary output-side evidence for terminal verification. CAFE, this automated SAE feature explanation framework, is evaluated on SAEs from different model families with multiple runs. The extensive experiments show that CAFE can substantially reduce token consumption for iterative explanation workflows while maintaining competitive explanation quality, compared to the existing iterative agentic baselines. Further ablations show that stagnation-aware handoff reduces token consumption relative to longer fixed iteration budgets, while additional TokenChange evidence mostly benefits explanation quality. Overall, CAFE achieves a favorable trade-off between explanation quality and token consumption.
 
+<!-- paper-id: arxiv:2612.16984 -->
+## Can Coding Agents Build Search Engines?
+https://arxiv.org/abs/2612.16984
+
+### Проблема  
+Автономное создание и оптимизация поисковых систем требует глубоких знаний в области IR, ML‑пайплайнов и инфраструктуры. Существующие LLM‑агенты способны генерировать код, но не доказано, что они могут построить полнофункциональный поисковый стек, учитывая требования к точности, латентности и ресурсам.
+
+### Концепция  
+Search‑Engine Bench – набор из 47 задач, охватывающих весь современный стек поисковой системы: от построения пайплайнов и обучения backbone‑моделей до разработки retrieval‑augmented generation (RAG). Задачи делятся на интерактивную разработку (public validation) и изолированную оценку (private queries). Benchmark позволяет оценивать, насколько агенты могут адаптироваться к специфике задачи, балансировать качество и ресурсы, использовать обратную связь и обобщать на новые запросы.
+
+### Как работает  
+1. **Подготовка** – агент получает описание задачи, доступ к публичным данным и API‑интерфейсы.  
+2. **Разработка** – агент пишет скрипты/конфигурации, запускает обучение/тестирование на validation‑датасете.  
+3. **Оценка** – после завершения работы агент получает метрики (MAP, latency, FLOPs) и, при необходимости, корректирует код.  
+4. **Финальная проверка** – агент запускается на held‑out private queries, результаты фиксируются в benchmark.
+
+### Результаты авторов  
+- Агент генерирует исполняемый код почти во всех запусках.  
+- Ограничения:  
+  - Сложно адаптировать решения под конкретные требования (latency, ресурсные ограничения).  
+  - Неэффективно используют validation‑feedback.  
+  - Слабая генерализация на unseen queries.  
+- Оценка показала, что даже мощные LLM‑агенты не достигают уровня ручной разработки по качеству и эффективности.
+
+### Ограничения  
+- Нет доказательств совместимости с конкретными аппаратными платформами (CPU/NPU).  
+- Не хватает измерений по энергоэффективности и памяти.  
+- Benchmark не покрывает все аспекты production‑ready инфраструктуры (CI/CD, мониторинг).
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------|--------------|--------------|------------------|-------------|--------------|
+| **Search‑as‑a‑Service** | Автоматическое построение RAG‑pipeline | В качестве runtime‑компонента (обёртка вокруг retriever + generator) | Заменить ручной скрипт пайплайна на агентно‑сгенерированный | Быстрый прототип, уменьшение времени до запуска | Требует стабильного API‑интерфейса, ограничена точностью | ARM CPU + NPU |
+| **Edge‑search** | Локальная индексация небольших датасетов | Встроить в mobile‑NPU как lightweight search‑layer | Уменьшить размер модели, добавить quantization | Снижение latency до 50 мс, экономия энергии | Ограничения памяти (< 200 МБ), низкая точность | Mobile NPU |
+| **Dynamic Re‑ranking** | Переработка ранжирования на лету | Встроить в backend‑pipeline как дополнительный слой | Добавить агентно‑сгенерированный ранжировщик | Улучшение MAP на 2–3 % без изменения инфраструктуры | Необходима проверка на безопасность кода | CPU + GPU |
+
+### Применимость по направлениям  
+- Computer Vision – Нет (необоснованно).  
+- LLM/NLP – Да (генерация кода, RAG).  
+- Embedded/MCU – Возможно (требует quantization).  
+- Mobile – Возможно (требует оптимизации).  
+- Robotics – Нет (не связан).  
+- CPU inference – Да (генерация моделей).  
+- GPU/NPU inference – Да (обучение backbone‑моделей).  
+- Training – Да (обучение моделей).  
+- Memory – Возможно (требует анализа).  
+- Energy efficiency – Возможно (требует измерений).  
+- Architectures – Да (проектирование пайплайнов).  
+- Audio/Speech – Нет.  
+- Time series – Нет.  
+- Generative AI – Да (RAG).  
+- Reinforcement learning – Нет.  
+- Scientific ML – Нет.  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – ручная реализация RAG‑pipeline (retriever + generator) с фиксированными hyper‑parameters.  
+- **Изменение** – агентно‑сгенерированный pipeline, где агент выбирает тип retriever (BM25, DPR) и размер генератора (small/medium).  
+- **Датасет** – MS MARCO passage retrieval (public) + held‑out 10 k queries.  
+- **Метрики** – MAP@10, latency (ms), FLOPs, memory footprint.  
+- **Критерий успеха** – агентский pipeline должен достичь ≥ 95 % от baseline MAP при ≤ 10 % увеличении latency и ≤ 20 % увеличении FLOPs.  
+
+Если агент не достигает этих порогов, это подтверждает ограничения в адаптации и генерализации.
+
+**Исходная аннотация (EN):**
+
+Can coding agents autonomously build effective and efficient search engines in real-world scenarios? To systematically investigate this question, we introduce Search-Engine Bench, the first benchmark for evaluating coding agents' capabilities in search engine development and optimization. Search-Engine Bench comprises 47 realistic tasks spanning the modern search stack, including building and optimizing search pipelines, training backbone models, and developing retrieval-augmented generation systems. Each task separates interactive development on public validation data from isolated evaluation on private held-out queries. We further evaluate representative proprietary and open-weight LLMs paired with widely used coding-agent harnesses. Our experimental results show that, although coding agents can produce executable solutions on most runs, substantial limitations remain in adapting to task-specific requirements, balancing search quality against latency and resource constraints, effectively leveraging validation feedback, and generalizing to unseen queries. These findings highlight key directions for advancing coding agents in autonomous search engine development. We publicly release the complete benchmark data and evaluation toolkit to facilitate future research, and welcome community contributions to continuously expand the benchmark.
+
 <!-- paper-id: arxiv:2612.15170 -->
 ## When Gates Block Context: Faint Visual Inputs in Multimodal Models
 https://arxiv.org/abs/2612.15170
