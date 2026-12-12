@@ -115,7 +115,7 @@ def analyze(row):
     report()
 
 def publish():
-    if os.getenv("VKR_PUBLISH") != "1":
+    if os.getenv("VKR_PUBLISH") != "1" and "--publish" not in sys.argv:
         return
     checkout = ROOT / "publish-checkout"
     remote = "https://github.com/denis-linux/neural-network-optimization-c.git"
@@ -138,7 +138,11 @@ def publish():
         git("push","origin","HEAD:main")
         log("PUBLISHED "+rel)
     except Exception as e:
-        log("PUBLISH ERROR: "+type(e).__name__+"; local report retained")
+        detail = (getattr(e,"stderr",None) or getattr(e,"stdout",None) or str(e))
+        log("PUBLISH ERROR: "+type(e).__name__+": "+str(detail).strip()[-1500:])
+        log("Local report retained: "+str(REPORTS/"latest.md"))
+        return False
+    return True
 
 def cycle():
     log("START RESEARCH CYCLE")
@@ -168,6 +172,8 @@ def cycle():
 
 if __name__=="__main__":
     report()
+    if "--publish" in sys.argv:
+        raise SystemExit(0 if publish() else 1)
     if "--once" in sys.argv:
         cycle()
         raise SystemExit(0)
