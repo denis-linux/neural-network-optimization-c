@@ -1265,3 +1265,68 @@ http://arxiv.org/abs/2309.15223v2
 **Исходная аннотация (EN):**
 
 We propose a neural language modeling system based on low-rank adaptation (LoRA) for speech recognition output rescoring. Although pretrained language models (LMs) like BERT have shown superior performance in second-pass rescoring, the high computational cost of scaling up the pretraining stage and adapting the pretrained models to specific domains limit their practical use in rescoring. Here we present a method based on low-rank decomposition to train a rescoring BERT model and adapt it to new domains using only a fraction (0.08%) of the pretrained parameters. These inserted matrices are optimized through a discriminative training objective along with a correlation-based regularization loss. The proposed low-rank adaptation Rescore-BERT (LoRB) architecture is evaluated on LibriSpeech and internal datasets with decreased training times by factors between 5.4 and 3.6.
+
+<!-- paper-id: arxiv:2305.18281 -->
+## HyperConformer: Multi-head HyperMixer for Efficient Speech Recognition
+http://arxiv.org/abs/2305.18281v1
+
+### Проблема  
+Сложные модели ASR (Conformer) используют глобальное внимание, которое при длинных аудио‑последовательностях приводит к квадратичной сложности и высоким затратам памяти/вычислений. Это ограничивает применение таких систем на мобильных и встроенных платформах.
+
+### Концепция  
+HyperConformer заменяет механизм внимания в Conformer на **HyperMixer** – линейный, много‑головный оператор, способный моделировать глобальные взаимодействия без квадратичной сложности. Это сохраняет структуру Conformer (конволюции + позиционные энкодеры) и повышает эффективность.
+
+### Как работает  
+1. **Encoder**: каждый слой Conformer заменяется на слой HyperMixer, где глобальная часть реализуется через линейный много‑головный модулятор вместо self‑attention.  
+2. **Мульти‑головность**: несколько независимых гипер‑каналов обрабатывают вход параллельно, затем объединяются.  
+3. **Линейная сложность**: вместо матричного умножения внимания используется линейный трансформер, что снижает вычислительную нагрузку и память.
+
+### Результаты авторов  
+- **WER**: 2.9 % на Librispeech test‑clean.  
+- **Параметры**: < 8 M.  
+- **Пиковая память**: 5.7 GB (trainable на доступном железе).  
+- **Inference speed**: 38 % (средняя длина) и 56 % (длинные) быстрее Conformer.
+
+### Ограничения  
+- Нет публичных измерений на мобильных/NPU‑платформах.  
+- Эффективность HyperMixer зависит от реализации линейного модуля; возможны накладные расходы при низкоуровневой оптимизации.  
+- Показаны только результаты на Librispeech; перенос на другие языки/даты не подтверждён.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Встроенные ASR (MCU/ARM)** | Слой энкодера в pipeline | Заменить Conformer‑слой на HyperMixer‑слой | Сокращение параметров до < 8 M, уменьшение памяти, ускорение инференса | Требуется реализация линейного модуля на фиксированной точности; возможна потеря точности | MCU с DSP/ARM Cortex‑A, 32‑битный FPU |
+| **Мобильные приложения** | Runtime‑инференс | Использовать HyperConformer вместо Conformer | Уменьшение задержки до 30‑40 % и экономия энергии | Необходимо оптимизировать линейный слой под NN‑accelerator (NPU) | Android/iOS с NNAPI/NPU |
+| **Edge‑сервисы (IoT‑устройства)** | Пайплайн ASR | Встроить HyperConformer в серверный контейнер | Быстрый отклик, меньше потребления памяти, возможность обучения на устройстве | Ограничения на GPU‑акселерацию, требуется поддержка линейного слоя | ARM Cortex‑A + Mali/NPU |
+
+### Применимость по направлениям  
+- Computer Vision – Нет (модель ориентирована на аудио).  
+- LLM/NLP – Возможно (механизм линейного внимания может применяться, но не доказано).  
+- Embedded/MCU – Да (параметры и линейная сложность подходят).  
+- Mobile – Да (уменьшение задержки и памяти).  
+- Robotics – Нет (нецелевое).  
+- CPU inference – Да (линейная сложность снижает нагрузку).  
+- GPU/NPU inference – Да (может быть ускорено, но требует поддержки линейного слоя).  
+- Training – Да (пиковая память 5.7 GB).  
+- Memory – Да (меньше памяти, чем Conformer).  
+- Energy efficiency – Да (меньше вычислений).  
+- Architectures – Да (замена внимания).  
+- Audio/Speech – Да (исходная задача).  
+- Time series – Возможно (линейный механизм может применяться).  
+- Generative AI – Нет (не доказано).  
+- Reinforcement learning – Нет (нецелевое).  
+- Scientific ML – Нет (не доказано).
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: Conformer (стандартный) на LibriSpeech.  
+- **Изменение**: заменить каждый слой внимания на HyperMixer (HyperConformer).  
+- **Датасет**: LibriSpeech test‑other (сложные аудио).  
+- **Метрики**: WER, FPS (инференс), Peak RAM, FLOPs.  
+- **Критерий успеха**: WER ≤ 3.0 % и FPS ≥ 1.5× baseline при сохранении памяти ≤ 8 M параметров.  
+
+Такой эксперимент покажет, насколько перенос эффективности HyperMixer сохраняется на более сложных аудио‑данных и в реальном инференсе.
+
+**Исходная аннотация (EN):**
+
+State-of-the-art ASR systems have achieved promising results by modeling local and global interactions separately. While the former can be computed efficiently, global interactions are usually modeled via attention mechanisms, which are expensive for long input sequences. Here, we address this by extending HyperMixer, an efficient alternative to attention exhibiting linear complexity, to the Conformer architecture for speech recognition, leading to HyperConformer. In particular, multi-head HyperConformer achieves comparable or higher recognition performance while being more efficient than Conformer in terms of inference speed, memory, parameter count, and available training data. HyperConformer achieves a word error rate of 2.9% on Librispeech test-clean with less than 8M neural parameters and a peak memory during training of 5.7GB, hence trainable with accessible hardware. Encoder speed is between 38% on mid-length speech and 56% on long speech faster than an equivalent Conformer. (The HyperConformer recipe is publicly available in: https://github.com/speechbrain/speechbrain/tree/develop/recipes/LibriSpeech/ASR/transformer/)
