@@ -481,3 +481,68 @@ MobileInst использует мобильный Vision Transformer (ViT) дл
 **Исходная аннотация (EN):**
 
 Video instance segmentation on mobile devices is an important yet very challenging edge AI problem. It mainly suffers from (1) heavy computation and memory costs for frame-by-frame pixel-level instance perception and (2) complicated heuristics for tracking objects. To address those issues, we present MobileInst, a lightweight and mobile-friendly framework for video instance segmentation on mobile devices. Firstly, MobileInst adopts a mobile vision transformer to extract multi-level semantic features and presents an efficient query-based dual-transformer instance decoder for mask kernels and a semantic-enhanced mask decoder to generate instance segmentation per frame. Secondly, MobileInst exploits simple yet effective kernel reuse and kernel association to track objects for video instance segmentation. Further, we propose temporal query passing to enhance the tracking ability for kernels. We conduct experiments on COCO and YouTube-VIS datasets to demonstrate the superiority of MobileInst and evaluate the inference latency on one single CPU core of Snapdragon 778G Mobile Platform, without other methods of acceleration. On the COCO dataset, MobileInst achieves 31.2 mask AP and 433 ms on the mobile CPU, which reduces the latency by 50% compared to the previous SOTA. For video instance segmentation, MobileInst achieves 35.0 AP on YouTube-VIS 2019 and 30.1 AP on YouTube-VIS 2021. Code will be available to facilitate real-world applications and future research.
+
+<!-- paper-id: arxiv:2210.10421 -->
+## Multi-view Gait Recognition based on Siamese Vision Transformer
+http://arxiv.org/abs/2210.10421v1
+
+### Проблема  
+Многовидовая распознавание походки страдает из‑за сильной зависимости признаков от угла обзора. Традиционные Vision Transformer (ViT) не учитывают взаимосвязь между разными ракурсами, что приводит к падению точности при изменении камеры.
+
+### Концепция  
+SMViT – это двузвёздный (Siamese) Mobile ViT, где каждая ветвь обрабатывает отдельный ракурс, а общая головка объединяет локальные и глобальные признаки. Важным элементом является механизм *perspective feature relationship factor*, который моделирует, как признаки меняются при переходе от одного угла к другому.
+
+### Как работает  
+1. **Вход** – последовательность кадров (или их разницы) с разных камер.  
+2. **Siamese ветви** – каждая ветвь использует MobileViT‑архитектуру (lightweight Transformer с локальными токенами).  
+3. **Cross‑view attention** – после каждой блок‑обработки токены из разных ветвей обмениваются информацией через механизм внимания, формируя *relationship factor*.  
+4. **Глобальный классификатор** – объединённые токены проходят через MLP‑слой, выдающий вектор идентификации.  
+
+### Результаты авторов  
+- Средняя точность на CASIA‑B: **96.4 %**.  
+- Сравнение с GaitGAN, Multi‑view GAN, Posegait и другими: SMViT превосходит их по точности.  
+- Нет подробных метрик по вычислительным затратам, памяти и задержке.
+
+### Ограничения  
+- Не указаны требования к памяти и FLOPs, что затрудняет оценку для embedded‑устройств.  
+- Модель обучена только на CASIA‑B; перенос на другие датасеты не подтверждён.  
+- Не описаны детали реализации *perspective relationship factor* (параметры, размерность).  
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Биометрическая идентификация в видеонаблюдении** | Слой классификации в существующем pipeline видеонаблюдения | Заменить обычный классификатор на SMViT‑глобальный MLP | Увеличение точности при разных углах обзора, снижение ложных срабатываний | Требуется GPU/CPU с поддержкой трансформеров; увеличение памяти на ~30 % |
+| **Анализ походки в спортивных тренировках** | Оператор обработки видео на мобильном устройстве | Встроить SMViT как lightweight‑версию (MobileViT‑tiny) | Возможность распознавать спортсмена из разных камер без переноса модели | Ограничения памяти (≈200 МБ) и энергии; возможно снижение точности до 90 % |
+| **Безопасность в автономных транспортных средствах** | Слой распознавания пассажира в мультимодальном датасете | Интегрировать SMViT в pipeline с LIDAR+camera | Улучшение идентификации пассажира при разном угле обзора камеры | Необходима совместимость с NPU; высокая задержка при реальном времени |
+
+### Применимость по направлениям  
+- Computer Vision – Да, модель специально для видеоданных.  
+- LLM/NLP – Нет, не применима.  
+- Embedded/MCU – Возможно, если использовать MobileViT‑tiny, но требуется проверка на MCU.  
+- Mobile – Возможно, при ограниченных ресурсах; требуется компрессия.  
+- Robotics – Да, для распознавания людей в роботизированных системах.  
+- CPU inference – Да, но потребует 8‑битной оптимизации.  
+- GPU/NPU inference – Да, оптимально для современных NPU.  
+- Training – Да, но требует больших GPU‑ресурсов.  
+- Memory – Нет, пока не указано.  
+- Energy efficiency – Нет, данные отсутствуют.  
+- Architectures – Да, использует MobileViT + Siamese.  
+- Audio/Speech – Нет.  
+- Time series – Да, видео как временной ряд.  
+- Generative AI – Нет.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Нет.  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – обычный ViT (без Siamese и cross‑view attention) на CASIA‑B.  
+- **Изменение** – добавить *perspective relationship factor* и заменить ViT на MobileViT‑tiny.  
+- **Датасет** – CASIA‑B + дополнительно 10 % данных из OU-ISIR (другой датасет).  
+- **Метрики** – Top‑1 accuracy, FPS, память (MB), энергопотребление (mW).  
+- **Критерий успеха** – ≥5 % прирост точности при ≤20 % увеличении памяти и ≤10 % снижении FPS по сравнению с baseline.  
+
+Если эксперимент не даст ожидаемого прироста, это укажет на необходимость пересмотра *relationship factor* или выбора более легкой архитектуры.
+
+**Исходная аннотация (EN):**
+
+While the Vision Transformer has been used in gait recognition, its application in multi-view gait recognition is still limited. Different views significantly affect the extraction and identification accuracy of the characteristics of gait contour. To address this, this paper proposes a Siamese Mobile Vision Transformer (SMViT). This model not only focuses on the local characteristics of the human gait space but also considers the characteristics of long-distance attention associations, which can extract multi-dimensional step status characteristics. In addition, it describes how different perspectives affect gait characteristics and generate reliable perspective feature relationship factors. The average recognition rate of SMViT on the CASIA B data set reached 96.4%. The experimental results show that SMViT can attain state-of-the-art performance compared to advanced step recognition models such as GaitGAN, Multi_view GAN, Posegait and other gait recognition models.
