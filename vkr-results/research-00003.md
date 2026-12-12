@@ -293,6 +293,72 @@ MobileRUA – агент‑фреймворк, объединяющий:
 
 Household mobile manipulation alternates between cross-room search and bimanual manipulation. Driving this loop with one multimodal large language model (M-LLM) faces three obstacles: constrained workspaces obscure reachability in egocentric views, slow inference precludes high-frequency control, and local views lose room context. We present MobileRUA, a generalist robot-use agent (RUA) framework coupling spatial prompts, offline language priors, and two-tier primitives. MobileRUA projects single-arm reachability masks onto the head view for stance and arm choice, builds a truncated signed distance field (TSDF) map online via simultaneous localization and mapping (SLAM), and pairs goal-level and motion-level primitives to reduce queries while preserving low-level control. Without per-task training or routing, MobileRUA (GPT-6.2-sol) achieves a 0.5485 Q-score and 42.00% success rate on 100 BEHAVIOR-1K tasks, exceeding RoboHarness V2 (0.4572, 26.00%), and reaches a 70.5 five-dimension average on 37 RobotAgentBench tasks, surpassing Codex / Astra 6.2 (62.3).
 
+<!-- paper-id: arxiv:2611.32223 -->
+## Beyond Autoregression: Diffusion Language Model is All Analog In-Memory Computing Need
+http://arxiv.org/abs/2611.32223v1
+
+### Проблема  
+Аналоговые in‑memory вычисления (AIMC) экономят энергию, но шумы в матричных‑векторных умножениях (MVU) искажают выходы языковых моделей. В автогрессивных (AR) моделях ошибка одного токена сразу фиксируется в контексте и усиливается на последующих шагах, что приводит к сильному падению качества генерации.
+
+### Концепция  
+Diffusion Language Models (DLM) работают итеративно: сначала генерируется маскированная последовательность, а затем она постепенно уточняется через несколько шагов денойзинга. Такой подход позволяет «постепенно» вводить токены в контекст, а не сразу фиксировать их, что делает модель более устойчивой к шуму в весах.
+
+### Как работает  
+1. **Инициализация** – создаётся маскированная последовательность (частично заполненная токенами).  
+2. **Денойзинг‑шаги** – на каждом шаге модель применяет MVU к текущей маскированной последовательности, выдаёт обновлённые токены.  
+3. **Постепенное раскрытие** – токены «появляются» в контексте только после нескольких шагов, тем самым сглаживая влияние ошибок MVU.  
+4. **Параметр шага денойзинга** – увеличение количества шагов (budget) повышает устойчивость к шуму, но увеличивает задержку.
+
+### Результаты авторов  
+- На симуляциях с шумовой моделью, калиброванной под реальные 28 nm eFlash AIMC, DLM выдерживают 1.4–3× больший уровень шума в весах, чем эквивалентные AR‑модели.  
+- При увеличении бюджета денойзинга разница между чистой и шумной генерацией уменьшается.  
+- Эксперименты на 16‑чиповой AIMC‑кластер показали, что DLM сохраняют качество генерации при более высоких уровнях шума.
+
+### Ограничения  
+- Увеличение числа денойзинговых шагов повышает латентность и энергопотребление.  
+- Не доказано, что преимущества сохраняются на больших масштабах (модели > 10 B параметров).  
+- Требуется дополнительная работа по оптимизации архитектуры AIMC для поддержки многократных MVU‑операций без переподключения памяти.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Встраивание в NPU для генерации текста** | Слой денойзинга (после каждого MVU) | Добавить цикл денойзинга в существующий пайплайн NPU | Увеличение устойчивости к шуму, сохранение качества при низкой точности весов | Увеличенная задержка, потребность в дополнительной памяти для промежуточных токенов | ARM‑CPU + NPU (с поддержкой FP16/INT8) |
+| **Edge‑устройства с ограниченной энергией** | Runtime‑обёртка над AIMC | Ограничить количество денойзинговых шагов до 5–10 | Снижение энергопотребления, сохранение адекватного качества | Пониженное качество при малом бюджете | MCU + 28 nm eFlash AIMC |
+| **Системы генерации диалогов на сервере** | Пайплайн inference | Переключить от AR к DLM, использовать 20–30 шагов | Улучшенная устойчивость к аппаратным сбоям, возможность работы с более «шумными» кластерами | Увеличенная латентность, потребность в большем объёме памяти | GPU/NPU с поддержкой INT8 |
+
+### Применимость по направлениям  
+- Computer Vision – **Неясно** – DLM ориентированы на последовательность, но идея постепенного раскрытия может применяться в задачах сегментации.  
+- LLM/NLP – **Да** – прямое применение в генерации текста.  
+- Embedded/MCU – **Возможно** – при ограниченном бюджете денойзинга.  
+- Mobile – **Возможно** – но требуется баланс между латентностью и энергопотреблением.  
+- Robotics – **Неясно** – потенциально для генерации команд, но не доказано.  
+- CPU inference – **Да** – можно реализовать в виде дополнительного слоя.  
+- GPU/NPU inference – **Да** – поддержка многократных MVU‑операций.  
+- Training – **Нет** – DLM не предназначены для обучения.  
+- Memory – **Да** – требует хранения промежуточных токенов.  
+- Energy efficiency – **Да** – повышенная устойчивость к шуму позволяет использовать более дешёвые, энергоёмкие чипы.  
+- Architectures – **Да** – новая архитектура пайплайна.  
+- Audio/Speech – **Возможно** – идея постепенного раскрытия токенов может применяться в генерации речи.  
+- Time series – **Возможно** – для прогнозирования с шумом.  
+- Generative AI – **Да** – основной сценарий.  
+- Reinforcement learning – **Неясно** – требуется дополнительное исследование.  
+- Scientific ML – **Неясно** – потенциально для симуляций, но не подтверждено.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – AR‑модель (GPT‑2 124M) на AIMC с 0.5 % шума в весах.  
+- **Изменение** – заменить AR на DLM (Diffusion GPT‑2) с бюджетом 10 денойзинговых шагов.  
+- **Датасет** – WikiText‑103, но с дополнительной маскировкой 30 % токенов.  
+- **Метрика** – BLEU и perplexity, а также среднее время генерации на AIMC.  
+- **Критерий успеха** – BLEU не хуже baseline, но при 1.5× большем уровне шума в весах.  
+- **Оценка** – сравнить энергопотребление (W·s) и память (MB) между двумя подходами.  
+
+Если эксперимент покажет, что DLM сохраняет качество при более высоком шуме и не увеличивает энергопотребление более чем в 1.2×, это будет подтверждением практической переносимости идеи на AIMC‑платформы.
+
+**Исходная аннотация (EN):**
+
+Analog in-memory computing (AIMC) enables energy-efficient language-model inference, but hardware non-idealities perturb matrix--vector multiplications and degrade generation quality. Autoregressive (AR) models are especially vulnerable: each token is committed to the causal context at birth, so perturbation-induced errors cascade. We study diffusion language models (DLMs), which iteratively refine a masked sequence, as an alternative paradigm. Across scale-matched model pairs and open checkpoints, DLMs degrade more gracefully than AR counterparts under persistent weight perturbations. Controlled analyses rule out cross-round noise averaging and support delayed token commitment and progressive context resolution as the mechanism. A larger denoising-step budget further shrinks the clean--noisy gap, a DLM-specific latency--robustness knob. We perform large-scale simulation tests across diverse datasets and models using a noise model calibrated from real silicon measurements. Furthermore, on a 16-chip 28nm eFlash AIMC cluster, hybrid on-board measurements show DLMs tolerate $1.4$--$3\times$ larger weight noise, making diffusion-based generation a promising paradigm for noise-resilient AIMC inference.
+
 <!-- paper-id: arxiv:2609.31114 -->
 ## From Shortcut Learning to Discrete Neural Insertion Sort
 http://arxiv.org/abs/2609.31114v1
