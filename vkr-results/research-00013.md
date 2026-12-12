@@ -870,6 +870,87 @@ ReRAM‑based CIM‑системы требуют эффективного хр�
 
 Compute-In-Memory (CIM) systems, particularly those utilizing ReRAM and memristive technologies, offer a promising path toward energy-efficient neural network computation. However, conventional quantization and compression techniques often fail to fully optimize performance and efficiency in these architectures. In this work, we present a structured quantization method that combines sensitivity analysis with mixed-precision strategies to enhance weight storage and computational performance on ReRAM-based CIM systems. Our approach improves ReRAM Crossbar utilization, significantly reducing power consumption, latency, and computational load, while maintaining high accuracy. Experimental results show 86.33% accuracy at 70% compression, alongside a 40% reduction in power consumption, demonstrating the method's effectiveness for power-constrained applications.
 
+<!-- paper-id: arxiv:2508.00960 -->
+## A Parallel Alternative for Energy-Efficient Neural Network Training and Inferencing
+http://arxiv.org/abs/2508.00960v2
+
+### Проблема  
+Обучение и инференс больших нейросетей потребляют огромные ресурсы энергии, особенно при использовании традиционного тензорного (model) параллелизма, где каждый узел хранит копию модели и обменивается большими данными. Это приводит к высоким затратам энергии и пропускной способности.
+
+### Концепция  
+**Phantom parallelism** – альтернативный подход, при котором модель разбивается на «фантомные» части, которые обрабатываются параллельно, но не требуют полной копии модели на каждом узле. Это снижает объём передаваемых данных и количество операций, необходимых для прямого и обратного прохода.
+
+### Как работает  
+1. **Разделение модели** – каждый слой делится на несколько подмодулей, которые распределяются по GPU.  
+2. **Новые операторы** – реализованы кастомные autograd‑операторы для прямого и обратного прохода, которые обмениваются только необходимыми промежуточными данными.  
+3. **Пайплайн** – интегрирован в стандартный тренировочный цикл, заменяя обычные операции тензорного параллелизма.  
+4. **Снижение трафика** – благодаря тому, что каждый узел обрабатывает только свою часть модели, уменьшается общая пропускная способность и FLOP‑счёт.
+
+### Результаты авторов  
+- На до 256 GPU: **≈ 50 % экономия энергии** по сравнению с традиционным тензорным параллелизмом.  
+- Phantom‑модели достигают того же уровня потерь, но на меньшем количестве GPU, что потенциально повышает энергоэффективность.  
+- Формальные расчёты подтверждают снижение объёма данных и FLOP‑ов.
+
+### Ограничения  
+- Доказана только для feed‑forward сетей; эффективность на рекуррентных или трансформерных архитектурах не проверена.  
+- Требуется ручная реализация кастомных операторов и интеграция в существующие фреймворки.  
+- Нет данных о влиянии на латентность и стабильность обучения при больших масштабах.
+
+### Практическое применение  
+1. **Обучение больших FFN на серверных GPU**  
+   - *Встроить*: кастомные phantom‑операторы в слой обучения.  
+   - *Изменить*: заменить стандартный тензорный параллелизм.  
+   - *Ожидаемый эффект*: ~50 % экономия энергии, уменьшение затрат на охлаждение.  
+   - *Ограничения*: требуется поддержка фреймворка (PyTorch/DeepSpeed) и ручная настройка.  
+
+2. **Инференс в дата‑центрах с ограниченным энергопотреблением**  
+   - *Встроить*: phantom‑инференсный слой в pipeline.  
+   - *Изменить*: убрать дублирование модели на каждом узле.  
+   - *Ожидаемый эффект*: снижение пропускной способности сети, экономия энергии.  
+   - *Ограничения*: возможна небольшая задержка из‑за синхронизации промежуточных данных.  
+
+3. **Обучение на кластере с ограниченным бюджетом**  
+   - *Встроить*: phantom‑параллелизм в качестве альтернативы data‑parallelism.  
+   - *Изменить*: распределить модель по узлам вместо копирования.  
+   - *Ожидаемый эффект*: уменьшение потребления энергии и стоимости аренды GPU.  
+   - *Ограничения*: требуется балансировка нагрузки, чтобы избежать узких мест.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Возможно | Доказана только для FFN, но многие CV‑модели используют feed‑forward слои. |
+| LLM/NLP | Неясно | Трансформеры требуют рекуррентных/attention‑операций, не покрытых в работе. |
+| Embedded/MCU | Нет | Требует GPU‑поддержки и кастомных операторов, недоступно на MCU. |
+| Mobile | Нет | Не хватает поддержки мобильных NPU и ограничений памяти. |
+| Robotics | Возможно | Если задача основана на FFN‑сети, можно применить, но требуется интеграция. |
+| CPU inference | Возможно | Phantom‑операторы можно реализовать на CPU, но эффективность не доказана. |
+| GPU/NPU inference | Да | Показано на GPU, потенциально применимо к NPU с поддержкой кастомных операторов. |
+| Training | Да | Основная цель работы – обучение. |
+| Memory | Да | Снижается потребление памяти за счёт отсутствия копий модели. |
+| Energy efficiency | Да | Основной результат работы. |
+| Architectures | Неясно | Не проверено на других архитектурах, кроме FFN. |
+| Audio/Speech | Возможно | Если модель – FFN, можно применить, но не подтверждено. |
+| Time series | Возможно | FFN‑модели применимы к некоторым задачам, но не доказано. |
+| Generative AI | Неясно | Генеративные модели часто используют трансформеры. |
+| Reinforcement learning | Возможно | Если RL‑агент использует FFN, можно применить. |
+| Scientific ML | Возможно | Многие научные модели используют FFN, но требуется проверка. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: обучение 1 M‑параметровой FFN на 8 GPU с традиционным тензорным параллелизмом.  
+- **Изменение**: заменить на phantom‑параллелизм, сохранив тот же размер модели.  
+- **Датасет**: synthetic‑данные с фиксированным размером входа (например, 1024‑мерный вектор).  
+- **Метрики**:  
+  - Энергопотребление (kWh) измеряемое через профайлеры GPU.  
+  - Время обучения (сек).  
+  - Потребление памяти (GB).  
+- **Критерий успеха**: ≥ 30 % снижение энергопотребления при сохранении точности модели (потери ≤ 5 % от baseline).  
+- **Потенциальные проблемы**: синхронизация промежуточных данных может увеличить задержку; необходимо измерить влияние на throughput.
+
+**Исходная аннотация (EN):**
+
+Energy efficiency of training and inferencing with large neural network models is a critical challenge facing the future of sustainable large-scale machine learning workloads. This paper introduces an alternative strategy, called phantom parallelism, to minimize the net energy consumption of traditional tensor (model) parallelism, the most energy-inefficient component of large neural network training. The approach is presented in the context of feed-forward network architectures as a preliminary, but comprehensive, proof-of-principle study of the proposed methodology. We derive new forward and backward propagation operators for phantom parallelism, implement them as custom autograd operations within an end-to-end phantom parallel training pipeline and compare its parallel performance and energy-efficiency against those of conventional tensor parallel training pipelines. Formal analyses that predict lower bandwidth and FLOP counts are presented with supporting empirical results on up to 256 GPUs that corroborate these gains. Experiments are shown to deliver approximately 50% reduction in the energy consumed to train FFNs using the proposed phantom parallel approach when compared with conventional tensor parallel methods. Additionally, the proposed approach is shown to train smaller phantom models to the same model loss on smaller GPU counts as larger tensor parallel models on larger GPU counts offering the possibility for even greater energy savings.
+
 <!-- paper-id: arxiv:2606.01135 -->
 ## Spiking and Event-driven Neuromorphic Mamba Models for Efficient Speech Recognition
 http://arxiv.org/abs/2606.01135v1
