@@ -304,3 +304,81 @@ http://arxiv.org/abs/2412.18635v1
 **Исходная аннотация (EN):**
 
 This research paper presents the development of a lightweight and efficient computer vision pipeline aimed at assisting farmers in detecting orange diseases using minimal resources. The proposed system integrates advanced object detection, classification, and segmentation models, optimized for deployment on edge devices, ensuring functionality in resource-limited environments. The study evaluates the performance of various state-of-the-art models, focusing on their accuracy, computational efficiency, and generalization capabilities. Notable findings include the Vision Transformer achieving 96 accuracy in orange species classification and the lightweight YOLOv8-S model demonstrating exceptional object detection performance with minimal computational overhead. The research highlights the potential of modern deep learning architectures to address critical agricultural challenges, emphasizing the importance of model complexity versus practical utility. Future work will explore expanding datasets, model compression techniques, and federated learning to enhance the applicability of these systems in diverse agricultural contexts, ultimately contributing to more sustainable farming practices.
+
+<!-- paper-id: https://openalex.org/W4412674228 -->
+## Future VLSI Architectures for Neuromorphic Computing, Edge AI and Sustainable Systems
+https://doi.org/10.61877/ijmrp.v3i7.293
+
+### Проблема  
+Классический CMOS‑скейл достигает физического предела, а требования к энергоэффективности, низкой латентности и экологической устойчивости растут. Необходимо проектировать VLSI‑архитектуры, которые одновременно поддерживают нейроморфные сети, edge‑AI и «зелёные» материалы.
+
+### Концепция  
+Сочетание биоинспирированных нейроморфных элементов (SNN, спайковые нейроны), специализированных ускорителей для edge‑AI (Eyeriss‑тип, EdgeTPU‑тип) и энергоэффективных носителей памяти (ReRAM, PCM, in‑memory computing). Важна совместная разработка алгоритм‑hardware co‑design и оценка жизненного цикла.
+
+### Как работает  
+1. **Нейроморфный слой**: спайковые нейроны реализуются на CMOS‑схемах с низким током, используют асинхронную передачу сигналов.  
+2. **Edge‑AI ускоритель**: специализированный конвейер (MAC‑сети, буферизация, кэш‑системы) оптимизирован под конкретные модели (CNN, RNN).  
+3. **Энергоэффективная память**: ReRAM/PCM‑модули размещаются рядом с вычислительными блоками, уменьшая перемещение данных.  
+4. **Экологические материалы**: использование CNT‑транзисторов и органических полупроводников снижает потребление редких ресурсов.
+
+### Результаты авторов  
+Авторский обзор описывает существующие платформы (Loihi, True North, EdgeTPU) и материалы (ReRAM, PCM, CNT). Нет конкретных измерений производительности/энергии для объединённой архитектуры; выводы основаны на литературе.
+
+### Ограничения  
+- Масштабируемость производства: CNT и органические материалы пока не стандартизированы.  
+- Алгоритм‑hardware co‑design: требуется совместная оптимизация, отсутствует готовый набор инструментов.  
+- Оценка жизненного цикла: нет единого метрик для сравнения экологической эффективности.
+
+### Практическое применение  
+1. **Edge‑AI на мобильных устройствах**  
+   - *Задача*: ускорение инференса модели распознавания речи.  
+   - *Встроить*: слой ReRAM‑based MAC‑сети в существующий NPU.  
+   - *Ожидаемый эффект*: снижение энергопотребления на 30 % за счёт уменьшения перемещения данных.  
+   - *Ограничения*: требуется совместимость с ARM‑CPU, ограничение объёма памяти (≤ 512 MB).  
+
+2. **Нейроморфный датчик в IoT‑устройстве**  
+   - *Задача*: обнаружение аномалий в потоках датчиков.  
+   - *Встроить*: спайковый нейронный блок (Loihi‑style) в MCU‑платформу.  
+   - *Ожидаемый эффект*: работа без внешнего питания, до 24 ч автономии.  
+   - *Ограничения*: MCU‑процессор должен поддерживать асинхронные сигналы, ограничение на ток ≤ 10 mA.  
+
+3. **Системы автономного вождения**  
+   - *Задача*: ускорение сегментации изображений в реальном времени.  
+   - *Встроить*: GPU‑схема с in‑memory computing (ReRAM) в автомобильном SoC.  
+   - *Ожидаемый эффект*: уменьшение латентности до 5 мс, экономия энергии на 20 %.  
+   - *Ограничения*: высокая тепловая нагрузка, требуется эффективный охлаждающий слой.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Возможно | Сегментация может выиграть от in‑memory computing, но требуется интеграция с GPU. |
+| LLM/NLP | Нет | Спайковые сети пока не доказали эффективность для больших языковых моделей. |
+| Embedded/MCU | Возможно | Нейроморфные блоки могут работать в MCU, но ограничены током и памятью. |
+| Mobile | Да | Edge‑AI ускорители уже применяются, добавление ReRAM может снизить энергопотребление. |
+| Robotics | Возможно | Нейроморфные датчики полезны, но интеграция с контроллерами требует доработки. |
+| CPU inference | Нет | CPU‑инференс не оптимален для спайковых и in‑memory схем. |
+| GPU/NPU inference | Да | GPU/NPU могут использовать ReRAM‑based MAC‑сети для ускорения. |
+| Training | Нет | Тренировка SNN сложна, требует специализированного оборудования. |
+| Memory | Да | ReRAM/PCM уже применяются как энергоэффективная память. |
+| Energy efficiency | Да | Главная цель архитектуры. |
+| Architectures | Да | Предложена новая архитектурная концепция. |
+| Audio/Speech | Да | Нейроморфные блоки хорошо подходят для аудио‑обработки. |
+| Time series | Да | Спайковые сети эффективны для последовательных данных. |
+| Generative AI | Нет | Требует больших вычислений, пока не совместимо. |
+| Reinforcement learning | Возможно | SNN могут использоваться в RL, но доказательства ограничены. |
+| Scientific ML | Возможно | Возможна интеграция, но требуется дополнительное исследование. |
+
+### Эксперимент  
+**Новый тест**: сравнение энергоэффективности ReRAM‑based MAC‑сети и традиционного SRAM‑based ускорителя.  
+- **Baseline**: EdgeTPU‑подобный ускоритель с SRAM.  
+- **Изменение**: заменить SRAM‑память на ReRAM‑модули, добавить in‑memory computing.  
+- **Датасет**: ImageNet‑subset (10 к изображений) для инференса модели MobileNetV2.  
+- **Метрики**: энергопотребление (мВт·ч), латентность (мс), точность (Top‑1%).  
+- **Критерий успеха**: снижение энергопотребления ≥ 15 % при сохранении точности ≥ 95 % и латентности ≤ 10 мс.  
+- **Оценка**: измерения на FPGA‑платформе с программируемой ReRAM‑интерфейсом.  
+
+Если эксперимент не подтверждает гипотезу, то перенос на целевые устройства считается необоснованным.
+
+**Исходная аннотация (EN):**
+
+The future of Very Large Scale Integration (VLSI) architectures is being fundamentally reshaped by the intersecting demands of Neuromorphic computing, edge artificial intelligence (AI), and sustainable electronic systems. As traditional CMOS scaling nears its physical limitations, researchers are exploring bio-inspired Neuromorphic designs that mimic the brain's energy-efficient computing mechanisms using spiking neural networks (SNNs), as demonstrated by platforms like Intel’s Loihi and IBM’s True North (Davies et al., 2018; Merolla et al., 2014). In parallel, edge AI is driving the need for VLSI systems capable of performing high-speed, low-latency inference directly on-device, thus reducing reliance on cloud infrastructure. Hardware accelerators such as Eyeriss and Google’s EdgeTPU offer promising solutions through energy-aware architecture and domain-specific design (Chen et al., 2019; Jouppi et al., 2017). These innovations are increasingly evaluated not just on performance, but also on ecological impact. Emerging sustainable VLSI solutions include non-volatile memory technologies like ReRAM and PCM, in memory computing approaches that reduce data movement, and eco-friendly materials like carbon nanotubes and organic semiconductors (Sebastian et al., 2020; Rajendran et al., 2020). However, despite significant advancements, challenges persist in fabrication scalability, algorithm-hardware co-design, and lifecycle sustainability assessment. This paper explores the synergetic evolution of these domains and highlights the critical need for interdisciplinary collaboration to develop future VLSI architectures that are intelligent, efficient, and environmentally responsible. The convergence of Neuromorphic computing, edge AI, and green hardware marks a paradigm shift, positioning VLSI not only as a medium for computation but as a cornerstone of sustainable technological progress.
