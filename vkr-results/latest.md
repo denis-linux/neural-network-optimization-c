@@ -1,8 +1,69 @@
 # Neural Network Research Searcher
-2026-12-12T13:07:24
+2026-12-12T13:08:01
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 16), ('pending', 104)]
+[('analyzed', 17), ('pending', 103)]
+
+## MiDiVLA: Pretraining Vision-Language-Action Models with Multi-Scale Decoupled Latent Actions from Internet Videos
+https://arxiv.org/abs/2612.16918
+
+### Проблема  
+Обучение моделей Vision‑Language‑Action (VLA) требует больших наборов телепереведённых траекторий, что затрудняет масштабирование. Необходимо извлекать латентные действия из неразмеченных интернет‑видео.
+
+### Концепция  
+MiDiVLA использует многомасштабное декуплированное моделирование динамики:  
+1. **Масштаб‑свободные** действия распределяются по разным уровням квантования.  
+2. **Деградационная** (degeneration) ограничение концентрирует критические динамики на самом грубом масштабе, где компрессия подавляет визуальные детали, но сохраняет переходы.  
+3. **Тайм‑композиционный** ветвь усиливает переиспользуемость переходов, исключая кадр‑специфические артефакты.  
+
+Полученные латентные действия служат псевдо‑метками для предобучения VLA на интернет‑видео, после чего модель адаптируется к ограниченному набору роботовых данных.
+
+### Как работает  
+- Видео разбиваются на несколько уровней квантования.  
+- На каждом уровне обучается модель динамики с ограничением, чтобы на грубом уровне оставались только действия.  
+- Синтезируется временная композиция, объединяющая переходы из разных уровней.  
+- Латентные действия из финального уровня используются как метки для обучения VLA.  
+- После предобучения модель дообучается на небольших роботизированных датасетах.
+
+### Результаты авторов  
+- На LARY: конкурентоспособное качество представлений, особенно в робот‑центрических разделах.  
+- На SimplerEnv: средний успех вырос с 52.1 % до 64.6 %.  
+- На четырёх реальных задачах Franka: средний успех повысился с 38.7 % до 61.7 %.  
+
+### Ограничения  
+- Не указано, как модель масштабируется на более сложные сцены с большим числом объектов.  
+- Нет данных о времени обучения и требованиях к памяти.  
+- Эффективность на мобильных/embedded платформах не оценена.
+
+### Практическое применение  
+Предобучение VLA на больших наборах интернет‑видео позволяет быстро адаптировать модели к конкретным роботизированным задачам с ограниченным количеством телепереведённых траекторий.
+
+### Применимость по направлениям  
+| Направление | Применимость | Почему |
+|-------------|--------------|--------|
+| Computer Vision | Да | Модель обучается на видео, извлекая визуальные представления. |
+| LLM/NLP | Нет | Нет работы с текстом. |
+| Embedded/MCU | Неясно | Требования к памяти/вычислениям не указаны. |
+| Mobile | Неясно | Нет информации о задержке/энергии. |
+| Robotics | Да | Улучшает успех на роботизированных задачах. |
+| CPU inference | Возможно | Предобучение может выполняться на CPU, но детали не даны. |
+| GPU/NPU inference | Да | Обучение видео‑моделей обычно требует GPU. |
+| Training | Да | Предобучение и дообучение описаны. |
+| Memory | Неясно | Размер модели не указан. |
+| Energy efficiency | Неясно | Нет данных о потреблении энергии. |
+| Architectures | Да | Предлагается новая архитектура многомасштабного декуплирования. |
+| Audio/Speech | Нет | Нет работы с аудио. |
+| Time series | Да | Моделирование динамики по времени. |
+| Generative AI | Нет | Нет генеративных задач. |
+| Reinforcement learning | Возможно | Модель может использоваться в RL, но не доказано. |
+| Scientific ML | Нет | Нет упоминаний научных приложений. |
+
+### Эксперимент  
+Оценка проводилась на датасетах LARY, SimplerEnv и четырёх реальных задачах Franka. Для каждого набора измерялись средние показатели успеха до и после предобучения MiDiVLA. Результаты показывают прирост от 12 % до 23 % в зависимости от задачи.
+**Исходная аннотация (EN):**
+
+Vision-language-action (VLA) models are promising for general-purpose robotic manipulation, but their reliance on large-scale teleoperated trajectories limits scalability. We propose MiDiVLA, a framework for learning latent actions from unlabeled Internet videos through multi-scale decoupled dynamics modeling. The framework is motivated by two empirical observations: (1) action information is distributed across multiple quantization scales rather than confined to any individual scale, and (2) scale-specific constraints can reshape this distribution, and the coarsest scale is the only placement with no upstream path for action leakage, which yields the clearest localization. MiDiVLA therefore applies a degeneration constraint to concentrate temporally critical dynamics at the coarsest scale, where compression suppresses appearance-specific information while preserving action-relevant transitions. A temporal composition branch further promotes reusable transition dynamics over frame-specific artifacts. The resulting latent actions provide pseudo-labels for VLA pretraining on Internet videos, followed by adaptation with limited robot data. We evaluate MiDiVLA on LARY, SimplerEnv, and four real-world Franka manipulation tasks. MiDiVLA achieves competitive average representation quality on LARY, with particular strength on robot-centric splits. With EgoDex pretraining, it improves average success from 52.1\% to 64.6\% in SimplerEnv and from 38.7\% to 61.7\% on the Franka tasks.
+
 
 ## DONK: Multiplayer World Models with Generative World State
 https://arxiv.org/abs/2612.17162
