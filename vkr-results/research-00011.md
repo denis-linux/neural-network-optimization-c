@@ -1,5 +1,73 @@
 # Research archive
 
+<!-- paper-id: arxiv:2605.07321 -->
+## TREA: Low-precision Time-Multiplexed, Resource-Efficient Edge Accelerator for Object Detection and Classification
+http://arxiv.org/abs/2605.07321v1
+
+### Проблема  
+Edge‑vision устройства ограничены площадью, энергопотреблением и задержкой.  
+Традиционные ускорители используют фиксированную точность (обычно 8‑бит) и отдельные мультипликаторы, что приводит к избыточной площади и низкой эффективности при работе с небольшими весами и входами.
+
+### Концепция  
+TREA сочетает **двойную точность (4/8‑бит)**, **time‑multiplexed SIMD** и **MSDF shift‑and‑add** для реализации DQ‑MAC, а также **hardware‑aware reductive pruning (SHARP)** и **reconfigurable CORDIC‑based activation (RQ‑NAF)**.  
+Главная идея – уменьшить аппаратные ресурсы, сохраняя или повышая пропускную способность и энергоэффективность.
+
+### Как работает  
+1. **DQ‑MAC**: вместо обычного мультипликатора используется MSDF‑сдвиг‑и‑сложение, позволяющее выполнять 4×FxP4 или 1×FxP8 за один такт без дополнительного мультипликатора.  
+2. **SHARP**: структурная разреженность до ~50 % реализуется совместно с SIMD‑потоком, сохраняя полную загрузку MAC‑ов.  
+3. **RQ‑NAF**: 9‑ступенчатый CORDIC‑поток, поддерживающий Sigmoid, Tanh и ReLU, с возможностью повторного использования аппаратуры (N‑1) через time‑multiplexing.  
+4. **Архитектура**: 1‑D массив из 100 SIMD‑DQ‑MAC‑единиц, слой‑по‑слою переиспользуемый, что снижает площадь и сложность управления.
+
+### Результаты авторов  
+- Ускорение до 9× на уровне ядра (3×3 → 1 такт, 5×5 → 3 тача).  
+- Снижение латентности, повышение аппаратной эффективности и энергоэффективности по сравнению с фиксированной точностью и не‑time‑multiplexed ускорителями.  
+- Конкретные цифры (площадь, мощность, точность) не приведены в аннотации.
+
+### Ограничения  
+- Не указаны точные показатели точности модели при 4‑битной работе.  
+- Требуется дополнительная проверка совместимости с конкретными CNN‑архитектурами (например, YOLO, MobileNet).  
+- Потребность в контроллере для динамического переключения точности и конфигурации RQ‑NAF.
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Быстрая детекция объектов** (YOLO‑lite) | Слой свертки + активация | Заменить стандартный MAC‑поток на DQ‑MAC, включить SHARP, использовать RQ‑NAF для ReLU | Уменьшение латентности до 2–3×, экономия энергии 30–40 % | Нужно убедиться, что 4‑битная точность не ухудшит AP на 5 % | MCU‑CPU + NPU (ARM Cortex‑M + встроенный NPU) |
+| **Классификация на мобильном устройстве** (MobileNetV2) | Последний сверточный слой | Переключить на 4‑битный режим, применить SHARP к 1×1‑ядрам | Сокращение времени инференса до 1.5×, снижение энергопотребления 25 % | Возможные потери точности, требуется fine‑tuning | Mobile NPU (Qualcomm Hexagon, MediaTek) |
+| **Видеонаблюдение в реальном времени** (SSD‑lite) | Пайплайн свертки + активации | Интегрировать DQ‑MAC в каждый блок, использовать time‑multiplexing для RQ‑NAF | Увеличение FPS до 30+ при сохранении 80 % точности | Требуется более сложный контроллер для переключения режимов | ARM Cortex‑A + NPU (Snapdragon) |
+
+### Применимость по направлениям  
+- Computer Vision – Да, прямое применение к CNN‑м.  
+- LLM/NLP – Нет, архитектура ориентирована на свертки, не на трансформеры.  
+- Embedded/MCU – Возможно, но требуется проверка совместимости с MCU‑NPU.  
+- Mobile – Да, особенно для NPU‑поддерживаемых смартфонов.  
+- Robotics – Да, для быстрых датчиков и локального распознавания.  
+- CPU inference – Нет, ускоритель не предназначен для CPU.  
+- GPU/NPU inference – Да, может быть интегрирован в NPU как модуль.  
+- Training – Нет, не рассчитан на обучение.  
+- Memory – Да, снижает требования к памяти за счёт 4‑битной точности.  
+- Energy efficiency – Да, ключевое преимущество.  
+- Architectures – Да, подходит для edge‑AI архитектур.  
+- Audio/Speech – Нет, не оптимизирован для 1‑D сигналов.  
+- Time series – Нет, не доказано.  
+- Generative AI – Нет, не поддерживает трансформеры.  
+- Reinforcement learning – Нет, не доказано.  
+- Scientific ML – Нет, не доказано.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: MobileNetV2 на 8‑битной точности, работающий на ARM Cortex‑A55 + NPU.  
+- **Изменение**: заменить все сверточные слои на DQ‑MAC с 4‑битной точностью и SHARP (50 % разреженность).  
+- **Датасет**: ImageNet‑validation (10 000 изображений).  
+- **Метрики**: Top‑1 Accuracy, Latency (мс), Power (мВт), Area (mm²) на FPGA‑платформе.  
+- **Критерий успеха**: Accuracy не хуже 2 % по сравнению с baseline, Latency уменьшено минимум на 30 %, Power – минимум на 20 %.  
+- **Проверка**: Запустить на Xilinx ZCU102, измерить реальные показатели, сравнить с симуляцией.  
+
+Если результаты не удовлетворяют критериям, необходимо проанализировать влияние 4‑битной точности на конкретные слои и, при необходимости, применить смешанную точность (4‑бит для 1×1‑ядра, 8‑бит для 3×3‑ядра).
+
+**Исходная аннотация (EN):**
+
+This work presents TREA, a low-precision time-multiplexed and resource-efficient edge-AI accelerator for object detection and classification, targeting stringent area-power-latency constraints of edge vision platforms. The proposed architecture integrates a dual-precision (4/8-bit) SIMD multiply-accumulate (DQ-MAC) unit based on most-significant-digit-first (MSDF) shift-and-add computation with run-time bit truncation, eliminating conventional multiplier overhead and reducing accumulator bit-width. The DQ-MAC supports 4x FxP4 or 1x FxP8 operations per cycle, achieving up to 4x throughput improvement without hardware duplication. A structured hardware-aware reductive pruning (SHARP) strategy is co-designed with the SIMD datapath, enabling near 50% structured sparsity while maintaining full MAC utilization. This allows a 3x3 convolution kernel to be computed in 1 cycle in FxP4 mode compared to 9 cycles in FxP8, and a 5x5 kernel in 3 cycles versus 25 cycles, yielding up to 9x latency reduction at the kernel level. The accelerator further incorporates a reconfigurable CORDIC-based nonlinear activation function (RQ-NAF) core with a 9-stage pipeline, supporting Sigmoid, Tanh, and ReLU at one output per cycle after pipeline fill, while enabling (N-1) hardware reuse through time-multiplexing. The complete TREA architecture employs a 1D array of 100 SIMD DQ-MAC units with layer-wise hardware reuse, significantly reducing area and control complexity. Experimental results demonstrate substantial improvements in latency, hardware utilization, and energy efficiency compared to conventional fixed-precision and non-reconfigurable accelerators, validating TREA as an effective solution for real-time edge vision workloads.
+
 <!-- paper-id: arxiv:2612.07540 -->
 ## Cryptanalytic Extraction of Deeper Quantized Neural Networks Beyond float64
 http://arxiv.org/abs/2612.07540v1
