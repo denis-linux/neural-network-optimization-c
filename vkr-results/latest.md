@@ -1,8 +1,69 @@
 # Neural Network Research Searcher
-2026-12-12T13:13:15
+2026-12-12T13:13:47
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 24), ('pending', 105)]
+[('analyzed', 25), ('pending', 104)]
+
+## StruC: Structured SVG Generation via Contour Latent Flow
+https://arxiv.org/abs/2612.15910
+
+### Проблема  
+Восстановление редактируемых векторных графиков из растровых изображений требует одновременного определения форм, раскраски и порядка отрисовки, что сложно при отсутствии структурированных данных.
+
+### Концепция  
+StruC использует пространственно структурированное представление контуров:  
+- **Координаты контуров** – разрежённая карта присутствия контуров по слоям.  
+- **Локальные фрагменты** – точки на контуре с геометрическими и цветовыми атрибутами.  
+Контурная геометрия кодируется через дискретные точки, а не через параметры кривых, что упрощает обучение.
+
+### Как работает  
+1. **Обучение**:  
+   - Структурированный латентный поток (latent flow) генерирует карту контуров и локальные фрагменты.  
+   - Декодер восстанавливает геометрию и цвет из фрагментов.  
+2. **Сборка**:  
+   - Сгенерированные слои объединяются в SVG, поддерживая открытые и закрытые контуры, а также сложные заливки.  
+3. **Условие**:  
+   - Весь процесс условно на входном растровом изображении.
+
+### Результаты авторов  
+- На наборе SVG‑Stack StruC превосходит базовые методы по восстановлению структуры и редактируемости.  
+- Сохраняется высокая точность растровой репрезентации.  
+- Инференс выполняется быстро, но точные цифры (FPS, память) не указаны.
+
+### Ограничения  
+- Нет данных о точных требованиях к памяти и времени инференса.  
+- Не описаны случаи с очень сложными заливками или большим числом слоёв.  
+- Не проверено, как модель работает с изображениями, сильно отличающимися от обучающего набора.
+
+### Практическое применение  
+- Инструменты редактирования векторной графики (например, векторные редакторы, веб‑инструменты).  
+- Автоматическое преобразование сканов логотипов/иконок в SVG.  
+- Подготовка данных для дальнейшего машинного обучения векторных моделей.
+
+### Применимость по направлениям  
+- Computer Vision – Да, решение задачи восстановления векторных графиков.  
+- LLM/NLP – Нет, не связано с языковыми моделями.  
+- Embedded/MCU – Возможно, но требуется оценка памяти/вычислений.  
+- Mobile – Возможно, но без данных о задержке/энергии.  
+- Robotics – Нет, не относится к робототехнике.  
+- CPU inference – Да, инференс эффективен, но точные показатели не даны.  
+- GPU/NPU inference – Да, вероятно ускоряется на GPU/NPU, но не подтверждено.  
+- Training – Да, обучение требует GPU, но детали не раскрыты.  
+- Memory – Нет конкретных цифр, но архитектура подразумевает умеренное потребление памяти.  
+- Energy efficiency – Нет данных, оценка невозможна.  
+- Architectures – Да, использует латентный поток, интересен для исследователей.  
+- Audio/Speech – Нет.  
+- Time series – Нет.  
+- Generative AI – Да, генеративная модель контуров.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Нет, не ориентировано на научные задачи.
+
+### Эксперимент  
+Проведён на наборе SVG‑Stack: сравнение с базовыми методами по метрикам восстановления структуры и редактируемости. Результаты показывают улучшение, однако точные числовые показатели (точность, скорость, потребление памяти) не приведены.
+**Исходная аннотация (EN):**
+
+Recovering editable vector graphics from a raster image requires inferring the shapes, paint assignments, and drawing order underlying its flattened appearance. We present StruC, an image-conditioned SVG generation method that couples the learning of these properties within a spatially structured contour representation. An SVG is represented by coarse contour occupancy across ordered layers, together with local contour fragments carrying geometry and appearance attributes. We represent contour geometry through spatially sampled on-contour points, decoupling geometric learning from authored curve parameterizations. Structured latent flow models generate contour support and its associated local content, which is decoded and assembled into editable SVGs supporting open strokes, closed shapes, and compound fills. Experiments on the SVG-Stack dataset show that StruC outperforms the evaluated baselines in structural recovery and editability, while maintaining strong raster fidelity and efficient inference. Project Page: https://mingrui-zhao.github.io/StruC/
+
 
 ## Proof or Hack? Hacks are Contagious, Intelligence is Less So
 https://arxiv.org/abs/2612.15466
