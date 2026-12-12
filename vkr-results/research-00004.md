@@ -276,6 +276,86 @@ GNARL переосмысливает задачу как Марковский п
 
 Neural algorithmic reasoning (NAR) is a paradigm that trains neural networks to execute classic algorithms by supervised learning. Despite its successes, important limitations remain: inability to construct valid solutions without post-processing and to reason about multiple correct ones, poor performance on combinatorial NP-hard problems, and inapplicability to problems for which strong algorithms are not yet known. To address these limitations, we reframe the problem of learning algorithm trajectories as a Markov decision process, which imposes structure on the solution construction procedure and unlocks the powerful tools of imitation and reinforcement learning (RL). We propose the GNARL framework, encompassing the methodology to translate problem formulations from NAR to RL and a learning architecture suitable for a wide range of graph-based problems. We achieve high rates of reaching correct states on several CLRS-30 problems and performance matching or exceeding much narrower NAR approaches for NP-hard problems. Remarkably, GNARL remains applicable when no expert algorithm is available, though reward-driven learning can exhibit greater variability than direct supervision.
 
+<!-- paper-id: arxiv:2612.17062 -->
+## From Contrastive Embeddings to Generative Manifolds: Vocabulary-Free Output Heads for Small Language Models
+http://arxiv.org/abs/2612.17062v1
+
+### Проблема  
+Большие языковые модели тратят 50–94 % параметров на матрицы встраивания/вывода слов (V × d). Это приводит к огромному объёму памяти, снижает эффективность работы с редкими словами и усложняет перенос моделей на ограниченные устройства.
+
+### Концепция  
+IsoLM заменяет традиционные словарные таблицы на **замороженный семантический манипулятор**, полученный из контрастивного энкодера (embeddinggemma‑2). Для того чтобы статическая геометрия стала пригодной для генерации, применяются:
+- ZCA‑whitening + L2‑нормализация (float32);
+- обучаемый логит‑температурный коэффициент;
+- лёгкий residual‑адаптер;
+- MLP‑смещение, зависящее от embedding‑условия.
+
+Таким образом, модель получает «генеративный» выходной слой без словаря.
+
+### Как работает  
+1. **Контрастивный энкодер** выдаёт вектор‑embedding для любого токена (включая OOV).  
+2. Вектор проходит **whitening** и **нормализацию** → становится isotropic.  
+3. **Residual‑адаптер** добавляет небольшую обучаемую коррекцию.  
+4. **MLP‑смещение** преобразует embedding‑условие в bias‑вектор, который добавляется к logits.  
+5. Выходные logits формируются без прямого обращения к словарю, а через генеративный манипулятор.
+
+### Результаты авторов  
+| Датасет | Параметры | PPL (val) | Top‑1 | Rare‑PPL | Оценка |
+|---------|-----------|-----------|-------|----------|--------|
+| TinyStories (V=24 k) | 4.77 M | 5.53 | 58.25 % | 21 440.8 | 4.6× меньше параметров, 1.1 % лучше PPL |
+| WikiText‑103 (V=100 k) | 4.77 M | – | 32.67 % | 75.5× лучше | 16.9× меньше параметров |
+| Controlled 4‑layer (d=512, V=30 k) | 15.67 M | 54.37 | – | – | 2.8× меньше параметров, 1.77 PPL‑gap |
+| HybridLex32 (rank‑32) | 16.66 M | 47.14 | – | – | 31.01 % на 40 M токенах |
+
+Также показано улучшение синтаксической точности BLiMP (до 76.5 %) без переобучения.
+
+### Ограничения  
+- Необходим доступ к предварительно обученному контрастивному энкодеру.  
+- ZCA‑whitening и L2‑нормализация требуют float32, что может увеличить требования к памяти на некоторых MCU.  
+- Эффективность зависит от качества семантического пространства энкодера; плохой энкодер приведёт к деградации.  
+- Нет измерений на реальных мобильных/NPU‑устройствах.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Встраивание в мобильный NLU** | Слой вывода модели (после softmax) | Заменить словарный lookup на IsoLM‑MLP | Сокращение модели до < 5 M параметров, улучшение точности редких слов, снижение энергопотребления | Требуется float32‑поддержка, возможна небольшая задержка из‑за whitening |
+| **Обработка OOV в IoT‑устройствах** | Runtime‑интерфейс генерации | Добавить динамический OOV‑кодер (embeddinggemma‑2) | Позволяет генерировать корректные ответы на неизвестные слова без переобучения | Ограничения памяти на MCU, необходимость загрузки внешнего энкодера |
+| **Ускорение генерации на edge‑GPU** | Пайплайн генерации | Перенести IsoLM‑MLP в отдельный kernel | Уменьшение объёма памяти, ускорение вывода за счёт меньшего числа параметров | Нужно обеспечить совместимость с float32‑тензорами, возможна потеря точности при квантовании |
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | Метод ориентирован на языковые модели, не применим к CV задачам без существенных изменений |
+| LLM/NLP | Да | Прямое применение к генерации текста |
+| Embedded/MCU | Возможно | Требует float32‑поддержки и внешнего энкодера, но размер модели мал |
+| Mobile | Да | Сокращение параметров и улучшение редких слов подходит для мобильных приложений |
+| Robotics | Нет | Нет прямой связи с задачами робототехники |
+| CPU inference | Да | Модель малых размеров легко инференсится на CPU |
+| GPU/NPU inference | Да | Легкая архитектура подходит для ускорения на GPU/NPU |
+| Training | Нет | Метод не требует обучения, но может быть использован как часть обучения |
+| Memory | Да | Значительное снижение объёма памяти |
+| Energy efficiency | Да | Меньше параметров → меньше энергопотребления |
+| Architectures | Да | Предлагает новый тип выходного слоя |
+| Audio/Speech | Возможно | При наличии подходящего энкодера можно применить к ASR, но не доказано |
+| Time series | Нет | Не предназначен для временных рядов |
+| Generative AI | Да | Улучшает генерацию текста |
+| Reinforcement learning | Нет | Нет прямой связи |
+| Scientific ML | Нет | Не доказано применение |
+
+### Эксперимент  
+**Новый тест**: сравнение IsoLM с традиционным словарным выходом на задаче **генерации кода** (CodeXGLUE).  
+- **Baseline**: 2‑layer GPT‑подобная модель (4 M параметров) с обычным lookup.  
+- **Изменение**: заменить lookup на IsoLM‑MLP, используя тот же контрастивный энкодер, обученный на коде.  
+- **Датасет**: CodeXGLUE Code Completion (≈ 1 M токенов).  
+- **Метрики**: PPL, точность генерации (BLEU‑score), время инференса, потребление памяти.  
+- **Критерий успеха**: PPL не хуже baseline, BLEU‑score ≥ +2 %, уменьшение памяти ≥ 30 %.  
+
+Такой эксперимент позволит оценить переносимость IsoLM в области генеративного кода и проверить, сохраняется ли эффективность при иной семантике.
+
+**Исходная аннотация (EN):**
+
+Small Language Models (SLMs) with large word vocabularies spend 50%-94% of parameters on learned embedding and unembedding matrices (V x d), inflating footprints and starving rare tail words. We introduce IsoLM (Isotropic Language Model), replacing free lexical lookup tables with a frozen semantic manifold extracted from a contrastive encoder (google/embeddinggemma-2). Because raw contrastive vectors collapse into a narrow anisotropic cone, naive cosine prediction lags; float32 ZCA whitening with L2 hypersphere normalization, learned logit temperature, a lightweight residual adapter, and an embedding-conditioned bias MLP convert the static geometry into a generative manifold. Across TinyStories (1M-180M tokens, V=24k), a 4.77M-parameter IsoLM Pure 2L outperforms a 4.6x larger Scratch 2L baseline (22.00M) on validation PPL (5.53 vs. 5.60), top-1 accuracy (58.25% vs. 57.57%), and rare-word PPL (21,440.8 vs. 32,060,876.2; 1,495x better). On WikiText-103 (V=100k, 40M tokens), Pure IsoLM stays fixed at 4.77M params (16.9x smaller than 80.44M Scratch) while improving top-1 accuracy (32.67% vs. 31.94%) and rare PPL by 75.5x. In controlled 4-layer (d=512, V=30k) tests, InOutStruct128 (15.67M) narrows the closed test gap to 1.77 PPL (56.14 vs. 54.37) with 2.8x fewer params, while a rank-32 lexical residual (HybridLex32, 16.66M) beats Scratch (43.60M) on WikiText-103 official test (47.14 vs. 54.37 PPL; 31.01 at 40M tokens). Dynamic zero-shot OOV encoding also lifts BLiMP 6-suite syntax accuracy from 54.3% (Scratch) to 70.0% (Pure) and 76.5% (HybridLex32) without retraining.
+
 <!-- paper-id: arxiv:2612.15995 -->
 ## On the Robustness of Small Language Models for Smishing Detection Against Adversarial Text Perturbations
 http://arxiv.org/abs/2612.15995v1
