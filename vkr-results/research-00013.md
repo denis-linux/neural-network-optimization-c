@@ -644,6 +644,82 @@ BitFair – это совместный софт‑хардварный подх
 
 Extended Reality (XR) wearables require always-on perception within tight power envelopes of a few watts and motion-to-photon latency budgets below 20 ms, leaving only a few milliseconds for neural-network inference. Bit-serial computing is attractive for such energy-efficient neural network acceleration, but many existing architectures still process all bits even when ReLU sets the final output to zero. This paper presents BitFair, a software-hardware co-designed bit-serial CNN accelerator with learnable bit-level early termination and adaptive bit ordering, working under the ultra-low-power and strict latency requirements of XR applications. BitFair exploits dynamic bit-level sparsity by learning per-layer thresholds that trigger early termination when partial sums reliably predict that the final ReLU output will be zero. Furthermore, it searches for layer-wise bit orders that prioritize informative bits, maximizing early termination without sacrificing accuracy. A GlobalFoundries 12-nm FinFET implementation with a core area of 0.34 mm^2, 104 KB on-chip memory, and voltage scaling from 0.55 to 0.70 V achieves sub-millisecond latency, up to 117.0 BTOPS/W, and 0.07 pJ/SOP. On IBM DVS128 Gesture and N-MNIST, BitFair achieves 96.5% and 97.7% accuracy, respectively, while improving effective energy efficiency by 4.0-22.1x and accuracy by up to 9.2% over prior fabricated XR vision accelerators.
 
+<!-- paper-id: arxiv:2606.06527 -->
+## Characterizing the Impact of NVFP4 Quantization for Low-Power Edge AI Deployment
+http://arxiv.org/abs/2606.06527v3
+
+### Проблема  
+Низкоэнергетический inference на edge‑устройствах требует уменьшения арифметической сложности, объёма памяти и энергопотребления, но при этом нельзя сильно ухудшить точность модели.
+
+### Концепция  
+NVFP4 – это 4‑битная плавающая точка (FP4) для активаций, дополненная двухуровневой масштабировкой: FP8‑блоковый масштаб и FP32‑тензорный масштаб. Такая схема сохраняет динамический диапазон активаций, позволяя использовать очень низкую точность без потери качества.
+
+### Как работает  
+1. **Активации** кодируются в FP4.  
+2. Для каждой группы из *B* активаций вычисляется FP8‑масштаб (блок‑масштаб).  
+3. Весь тензор умножается на FP32‑масштаб (тензор‑масштаб).  
+4. Веса могут быть FP4, FP8 или FP16, но их точность оказывает меньшее влияние, чем масштабирование активаций.  
+5. При необходимости модель можно дообучить (retraining) в этом формате, чтобы компенсировать небольшие потери точности.
+
+### Результаты авторов  
+- **Блок‑размер**: B = 16 даёт оптимальный баланс точности и объёма (≈ 4.5 бит/вход).  
+- **Точность весов**: FP8/FP16 дают лишь небольшие приросты по сравнению с FP4.  
+- **Сравнение**: обычный FP4 без масштабов приводит к падению точности, NVFP4 без retraining уже восстанавливает значительную часть, а с retraining достигается лучшая точность среди всех вариантов.  
+- **Платформы**: результаты применимы к GPU, Tensor Cores, FPGA, ASIC‑акселераторам, near‑memory системам и новым edge‑архитектурам.
+
+### Ограничения  
+- Не приведены конкретные метрики энергопотребления или задержки.  
+- Эффект зависит от конкретного набора моделей; не гарантируется универсальность.  
+- Требуется дообучение для достижения максимальной точности, что может быть непрактично для некоторых приложений.
+
+### Практическое применение  
+1. **Встраивание в pipeline inference**  
+   - **Задача**: Сегментация изображений на мобильном устройстве.  
+   - **Где вставить**: После последнего сверточного слоя, перед softmax.  
+   - **Что изменить**: Заменить FP32 активации на NVFP4, добавить FP8‑блоковый масштаб и FP32‑тензорный масштаб.  
+   - **Ожидаемый эффект**: Снижение объёма памяти на 75 % и уменьшение энергопотребления, сохраняя точность на уровне 1‑2 %.  
+   - **Ограничения**: Необходима поддержка FP4/FP8 в NPU; требуется дообучение модели.
+
+2. **Оптимизация модели для FPGA‑акселератора**  
+   - **Задача**: Детекция объектов в реальном времени.  
+   - **Где вставить**: В ядро сверточного слоя, заменив FP32‑операции на NVFP4.  
+   - **Что изменить**: Реализовать блок‑масштаб в логике FPGA, использовать FP32‑масштаб в DSP‑ядрах.  
+   - **Ожидаемый эффект**: Уменьшение использования DSP‑ядров и памяти, увеличение throughput.  
+   - **Ограничения**: Требуется проектирование кастомного блока масштабирования; возможны проблемы с точностью без retraining.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Возможно | NVFP4 улучшает точность активаций, но требуется дообучение. |
+| LLM/NLP | Нет | Модели LLM сильно зависят от точности весов и активаций; FP4 не подходит. |
+| Embedded/MCU | Возможно | Низкая точность снижает энергию, но MCU может не поддерживать FP8/FP32 масштаб. |
+| Mobile | Да | Мобильные NPU часто поддерживают FP8/FP32, можно интегрировать NVFP4. |
+| Robotics | Возможно | Требуется баланс между точностью и задержкой; дообучение возможно. |
+| CPU inference | Нет | CPU обычно не оптимизированы под FP4/FP8, затраты на масштабирование могут превысить выгоду. |
+| GPU/NPU inference | Да | GPU/Tensor Cores поддерживают FP8/FP32, NVFP4 легко вписать. |
+| Training | Нет | Тренировка в FP4 неэффективна, требуется FP32/FP16. |
+| Memory | Да | Сокращает размер весов и активаций. |
+| Energy efficiency | Да | Уменьшает арифметическую нагрузку и память. |
+| Architectures | Да | Можно добавить в ASIC‑архитектуру как новый тип данных. |
+| Audio/Speech | Возможно | Зависит от чувствительности модели к точности. |
+| Time series | Возможно | Требуется дообучение, но потенциально экономия памяти. |
+| Generative AI | Нет | Генеративные модели требуют высокой точности. |
+| Reinforcement learning | Нет | RL часто чувствителен к точности. |
+| Scientific ML | Возможно | Некоторые модели допускают низкую точность, но требуется проверка. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: Тестовая модель (например, MobileNetV2) в FP32.  
+- **Изменение**: Переключить активации на NVFP4 с B = 16, без retraining.  
+- **Датасет**: ImageNet‑validation.  
+- **Метрики**: Top‑1/Top‑5 accuracy, средний размер модели, энергопотребление (измерено на целевом NPU).  
+- **Критерий успеха**: Сохранение точности на уровне ≥ 95 % от FP32 и снижение энергопотребления ≥ 30 %.  
+- **Дополнительно**: Сравнить с FP4 без масштабов и с FP8/FP16 весами, чтобы подтвердить доминирование масштабирования.
+
+**Исходная аннотация (EN):**
+
+Energy-efficient neural-network inference at the edge requires reducing arithmetic cost, memory traffic, computation energy, and storage overhead while maintaining acceptable accuracy. This paper presents an ablation-focused study of NVFP4 quantization for edge-efficient neural networks, with emphasis on the relationship between activation precision, weight precision, block-size scaling, retraining, and model accuracy. NVFP4 activations are represented using 4-bit FP4 data, an FP8 block scale, and an FP32 tensor scale, enabling ultra-low precision inference while preserving activation dynamic range. A block-size ablation over six edge-efficient models shows that block size B = 16 provides a practical accuracy/storage trade-off, requiring only 4.5078 bits per input for N = 4096. A weight precision ablation further shows that FP8 and FP16 weights provide only modest gains over FP4 weights under the same NVFP4 activation path, suggesting that activation quantization and scaling dominate much of the accuracy behavior. To isolate the benefit of the NVFP4 data type, this work compares conventional unscaled FP4 activation inference and NVFP4 activation inference with and without retraining. The results show that conventional FP4 inference collapses accuracy for most compact models, while NVFP4 without retraining already recovers substantial accuracy by restoring activation dynamic range through FP8 block scaling and FP32 tensor scaling. When combined with retraining, NVFP4 achieves the best accuracy across the evaluated models, demonstrating the effectiveness of scaling-aware FP4 (NVFP4) inference. These findings provide general design guidance for hardware-software co-design of low power edge inference across a broad range of accelerator platforms, including GPUs, Tensor Cores, FPGAs, domain-specific AI accelerators, near-memory computing systems, and emerging edge-computing architectures.
+
 <!-- paper-id: arxiv:2605.08785 -->
 ## A Reconfigurable Multiplier Architecture for Error-Resilient Applications in RISC-V Core
 http://arxiv.org/abs/2605.08785v1
