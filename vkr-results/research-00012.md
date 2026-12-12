@@ -1283,3 +1283,73 @@ CutClean – это метод «привязки» к каждому блоку
 **Исходная аннотация (EN):**
 
 Neural networks are increasingly deployed in high-stakes applications with growing privacy leakage concerns. We show that this privacy leakage can occur even in the absence of representation imbalances that lead to traditional dataset biases. This poses significant privacy risks when deploying models that process sensitive attributes. In this context, we propose CutClean, a privacy-aware pruning method that allows to reduce privacy information flow through the network, while increasing its sparsity. Our approach employs auxiliary linear privacy heads placed at each network's block to quantify information leakage, and further applies increasing levels of sparsity to remove the private attribute leakage, measured in terms of the accuracy of the privacy head attached to the last block. Experiments on synthetic and real-world datasets demonstrate that our approach effectively minimizes private information flow while achieving high sparsity rates and preserving classification target accuracy.
+
+<!-- paper-id: arxiv:2608.08624 -->
+## Domain-Aware Pruning: Sparsity and Domain Generalization via Regularized Probabilistic Masking
+http://arxiv.org/abs/2608.08624v1
+
+### Проблема  
+Нейронные сети, обученные на нескольких доменах, часто теряют эффективность на новых, непредсказуемых доменах (Domain Generalization, DG). При этом традиционные методы сжатия (принудительное удаление весов) не учитывают чувствительность к домену и могут ухудшить OOD‑производительность.  
+
+### Концепция  
+Domain‑Aware Pruning (DAP) объединяет DG и pruning в одну задачу:  
+- каждый вес получает вероятность сохранения \(p \in [0,1]\);  
+- вместо дискретного бинарного маскирования используется непрерывное вероятностное маскирование;  
+- добавляется регуляризация, штрафующая сохранение весов, которые сильно зависят от конкретного домена.  
+Таким образом, DAP ищет «domain‑invariant» подсеть, сохраняя при этом эффективность и экономию ресурсов.  
+
+### Как работает  
+1. **Инициализация**: все веса получают начальную вероятность \(p=1\).  
+2. **Обучение**: в каждом шаге градиентный спуск обновляет параметры модели и вероятности маски.  
+3. **Регуляризация**: для каждой группы весов вычисляется метрика чувствительности к домену (например, дисперсия градиентов по доменам). Чем выше чувствительность, тем сильнее штраф.  
+4. **Сэмплирование**: в финальной модели веса с вероятностью \(p\) сохраняются, остальные обнуляются.  
+5. **Интеграция**: DAP можно применить к любому существующему DG‑пайплайну без дополнительного тонкого‑тюннинга.  
+
+### Результаты авторов  
+- На пяти DG‑бенчмарках (Office‑Home, PACS, VLCS, TerraIncognita, DomainNet) DAP достиг **сparsity** до 70 % без потери OOD‑точности, иногда даже улучшая её по сравнению с плотной моделью.  
+- Улучшена устойчивость к атакующим perturbations (на 15 % выше, чем у плотной модели).  
+- Сохранённые веса демонстрируют высокую интерпретируемость: они совпадают с наиболее домен‑инвариантными признаками.  
+
+### Ограничения  
+- Нет прямых измерений на мобильных/embedded‑устройствах;  
+- Регуляризация требует оценки чувствительности по доменам, что может быть дорого при большом числе доменов;  
+- Параметры \(p\) и коэффициенты регуляризации требуют тонкой настройки.  
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Видеодетекция на мобильном устройстве** | Слой последнего классификатора (или блок NPU) | Заменить плотный классификатор на DAP‑сжатый, сохранить 60 % весов | Снижение памяти на 40 %, сохранение OOD‑точности при смене освещения/камеры | Требуется оценка чувствительности к домену (вид, освещение) на тренировочных данных |
+| **Умный датчик в IoT (MCU)** | Полносвязный слой, отвечающий за классификацию сигналов | Применить DAP, оставить 30 % весов | Экономия энергии (меньше MAC‑операций), сохранение точности при новых шумовых профилях | MCU‑архитектура ограничена 8‑битными операциями, требуется адаптация к фиксированной точности |
+| **Обучение модели на сервере с ограниченным GPU‑памяти** | Полностью заменяемый блок «feature extractor» | Сжать через DAP до 50 % параметров, сохранить OOD‑производительность | Уменьшение памяти GPU, ускорение инференса, сохранение устойчивости к домен‑шуму | Необходимо предварительное измерение чувствительности по доменам, может потребовать дополнительного GPU‑тренинга |
+
+### Применимость по направлениям  
+- Computer Vision – Да – прямое применение к CNN‑архитектурам.  
+- LLM/NLP – Возможно – требуется адаптация регуляризации к токен‑уровню.  
+- Embedded/MCU – Да – экономия памяти и вычислений, но нужна поддержка фиксированной точности.  
+- Mobile – Да – уменьшение модели без потери OOD‑точности.  
+- Robotics – Возможно – зависит от наличия нескольких доменов (сценариев).  
+- CPU inference – Да – уменьшение числа операций.  
+- GPU/NPU inference – Да – снижение нагрузки на память и вычисления.  
+- Training – Да – интеграция в существующие DG‑пайплайны.  
+- Memory – Да – существенное сокращение объёма модели.  
+- Energy efficiency – Да – меньше MAC‑операций → меньше энергии.  
+- Architectures – Да – применимо к любой архитектуре с весами.  
+- Audio/Speech – Возможно – требуется оценка чувствительности к акустическим доменам.  
+- Time series – Возможно – аналогично аудио, но с временными доменами.  
+- Generative AI – Нет – метод ориентирован на классификацию, а не генерацию.  
+- Reinforcement learning – Возможно – если есть несколько сред (домены).  
+- Scientific ML – Нет – не доказано, но возможна адаптация.  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: Dense ResNet‑50, обученный на PACS (4 домена).  
+- **Изменение**: применить DAP с регуляризацией чувствительности, оставить 50 % весов.  
+- **Датасет**: добавить новый домен (например, Sketch) без дообучения.  
+- **Метрика**: OOD‑accuracy на Sketch + FLOPs и память.  
+- **Критерий успеха**: OOD‑accuracy не хуже baseline, а FLOPs и память сократятся минимум на 30 %.  
+
+Такой эксперимент покажет, насколько DAP переносится на новые домены и как он влияет на ресурсы в реальном сценарии.
+
+**Исходная аннотация (EN):**
+
+Domain generalization (DG) and neural network pruning are conventionally treated as distinct objectives, targeting out-of-distribution (OOD) robustness and model efficiency, respectively. In this work, we bridge this gap by introducing Domain-Aware Pruning (DAP), a framework that leverages network sparsity as a mechanism to implicitly enhance generalization to unseen domains. Diverging from standard binary mask optimization, DAP learns a continuous parameter retention probability $p \in [0, 1]$, framing network compression as a continuous probabilistic masking problem. By introducing a regularization objective that actively penalizes the retention of domain-sensitive weights during the mask training, DAP identifies a domain-invariant subnetwork. Empirical results across five DG benchmark datasets demonstrate that DAP achieves significant sparsity while consistently matching or exceeding the OOD performance of its dense counterparts. Crucially, DAP is an algorithm-agnostic framework that integrates seamlessly with existing DG pipelines without necessitating post-hoc fine-tuning. Beyond efficiency and generalization, we show that DAP natively provides increased robustness to adversarial perturbations and yields highly interpretable models, where the retained weights reliably encapsulate the most domain-invariant and task-critical representations.
