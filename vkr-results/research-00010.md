@@ -1218,6 +1218,73 @@ Edge AI increasingly relies on specialized accelerators for low-latency inferenc
   We present CHARMING, a heterogeneous edge AI architecture that uses accuracy- and quantization-aware partitioning to distribute and concurrently execute inference workloads across tensor processing and in-memory computation. CHARMING partitions attention heads between an AIE array and an in-DRAM compute unit, balancing execution according to model architecture, sequence length, and precision while selecting heads to minimize accuracy degradation. CHARMING also integrates quantization into the AIE projection stage to further reduce data movement. We validate CHARMING end-to-end in hardware on AMD Versal VCK5000 and Alveo U200 platforms and evaluate LLM and video-generation models across multiple precisions using measured hardware results and simulation of the latest in-memory compute hardware.
   CHARMING improves prefill performance by up to 23.6 percent and decode performance by up to 44 percent over AIE-only acceleration. With int4 x int4 fixed-point in-memory computation, CHARMING reduces per-layer energy by up to 7.6 percent and improves energy-delay product by up to 24.7 percent, while maintaining accuracy similar to a 32-bit floating-point baseline.
 
+<!-- paper-id: arxiv:2608.25321 -->
+## LLMscope: Extracting LLM Assets from Edge AI Chips via Optical Probing
+http://arxiv.org/abs/2608.25321v1
+
+### Проблема  
+Перенос больших языковых моделей (LLM) на edge‑AI ускорители открывает новые физические уязвимости. Во время инференса параметры модели и промежуточные состояния постоянно загружаются в локальные памяти и вычислительные блоки, что делает их доступными для физического side‑channel‑атаки.  
+
+### Концепция  
+Используется лазерное измерение напряжения (laser voltage imaging, LVI) для визуализации электрических сигналов на кристалле ускорителя. С помощью LVI можно «читать» значения, которые находятся в памяти и в вычислительных подсистемах, включая эмбеддинги, внимание, веса MLP, активации и другие состояния.  
+
+### Как работает  
+1. **Сканирование кристалла** – лазер сканирует поверхность ускорителя, фиксируя напряжение в каждой точке.  
+2. **Калибровка** – сопоставление измеренных сигналов с известными тестовыми данными (например, известными весами).  
+3. **Восстановление** – из полученных сигналов извлекаются числовые значения, используя модель зависимости напряжения от токов/напряжений.  
+4. **Постобработка** – если часть битов недоступна, применяются методы восстановления (например, статистический аппроксимации).  
+
+### Результаты авторов  
+- Полное восстановление целевых значений (эмбеддинги, внимание, веса MLP) на FPGA‑акселераторе.  
+- Методика восстановления при частичном недоступном доступе к битам.  
+- Выведены нижние пределы, связывающие усилие измерения с размером целевого актива.  
+- Доказано, что прямое восстановление линейно зависит от размера целевого актива.  
+
+### Ограничения  
+- Требуется доступ к поверхности кристалла и специализированное оборудование (лазерный сканер).  
+- Непрямой доступ к скрытым модулям (например, в ASIC‑ах с покрытием) затруднен.  
+- Время измерения может быть значительным, особенно для больших моделей.  
+- Не рассматривается защита (например, шум, шифрование памяти).  
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Обнаружение утечек данных** | Runtime‑проверка на edge‑NPU | Добавить модуль LVI‑мониторинга, который периодически сканирует память | Своевременное выявление несанкционированного чтения/записи | Требует дополнительного лазерного оборудования, повышает энергопотребление | Лазерный сканер, контроллер для обработки сигналов |
+| **Проверка целостности модели** | Периодический аудит после инференса | Сравнивать восстановленные веса/активации с эталонными | Убедиться, что модель не была модифицирована злоумышленником | Нужен доступ к кристаллу, возможно, только в лабораторных условиях | Лазерный сканер, FPGA/ASIC для хранения эталона |
+| **Разработка защищённых ускорителей** | Архитектурный уровень | Внедрить шумовые схемы, скрытые модули, шифрование памяти | Сложнее для LVI‑атаки, повышает безопасность | Увеличивает сложность и стоимость | Никакого дополнительного оборудования, но требует новых схем |
+
+### Применимость по направлениям  
+- Computer Vision – **Возможно** (LVI может применяться к CNN‑акселераторам, но требуется адаптация к другим типам памяти).  
+- LLM/NLP – **Да** (исходная работа).  
+- Embedded/MCU – **Неясно** (многие MCU не имеют достаточной памяти/вычислительных блоков для LLM).  
+- Mobile – **Возможно** (мобильные NPU могут быть сканируемыми, но покрытие и доступность ограничены).  
+- Robotics – **Возможно** (если используется edge‑AI ускоритель).  
+- CPU inference – **Нет** (CPU обычно не доступны для LVI).  
+- GPU/NPU inference – **Да** (GPU/NPU часто имеют открытые модули памяти).  
+- Training – **Нет** (тренировка обычно на сервере, а не на edge).  
+- Memory – **Да** (LVI напрямую читает память).  
+- Energy efficiency – **Нет** (LVI повышает энергопотребление).  
+- Architectures – **Да** (может влиять на дизайн).  
+- Audio/Speech – **Возможно** (если используется edge‑AI для аудио).  
+- Time series – **Возможно** (если применяются edge‑AI ускорители).  
+- Generative AI – **Да** (LLM‑генерация).  
+- Reinforcement learning – **Нет** (обычно серверный).  
+- Scientific ML – **Возможно** (если используется edge‑AI).  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – инференс LLM на FPGA‑акселераторе без LVI, измерить точность модели (BLEU, perplexity).  
+- **Изменение** – включить LVI‑мониторинг, сканировать память только в течение 10 % времени инференса.  
+- **Датасет** – небольшая часть WikiText‑103 (10 к токенов).  
+- **Метрики** – (1) точность модели, (2) количество восстановленных битов, (3) время/энергия измерения.  
+- **Критерий успеха** – восстановление ≥ 90 % битов целевых актива без существенного падения точности (< 1 % ухудшения).  
+
+Если эксперимент покажет, что LVI может восстанавливать данные без заметного влияния на производительность, это подтвердит практическую применимость метода в реальных edge‑AI системах.
+
+**Исходная аннотация (EN):**
+
+The move of LLM inference to edge AI accelerators introduces new physical vulnerabilities. During execution, model parameters and intermediate inference states are repeatedly loaded into and processed on the chip, making them suscep- tible to physical side-channel attacks. In this work, by deploying laser voltage imaging, we show that one can extract LLM assets during inference, namely embeddings, attention, and quantized MLP weights, activations, and other inference states, from localized memories and compute subcircuits. To validate our claims, we perform an attack on an FPGA-based LLM accelerator. Since such accelerators reuse the same buffers and compute subcircuits across addresses, tiles, modules, and layers, reading asset values comes down to probing different memories during inference. We demonstrate full recovery of the targeted values; however, we also establish a methodology to recover asset values even if some weights or bits remain unread. We further derive lower bounds that relate imaging effort to asset dimensions and show that even direct recovery scales linearly with the size of the targeted asset
+
 <!-- paper-id: arxiv:2609.17556 -->
 ## WARD: Runtime Workload-Adaptive Vision TRansformer Framework for Dependable Edge AI
 http://arxiv.org/abs/2609.17556v1
