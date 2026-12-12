@@ -583,3 +583,68 @@ DARB (Density‑Aware Regular‑Block Pruning) использует анализ
 
 The rapidly growing parameter volume of deep neural networks (DNNs) hinders the artificial intelligence applications on resource constrained devices, such as mobile and wearable devices. Neural network pruning, as one of the mainstream model compression techniques, is under extensive study to reduce the number of parameters and computations. In contrast to irregular pruning that incurs high index storage and decoding overhead, structured pruning techniques have been proposed as the promising solutions. However, prior studies on structured pruning tackle the problem mainly from the perspective of facilitating hardware implementation, without analyzing the characteristics of sparse neural networks. The neglect on the study of sparse neural networks causes inefficient trade-off between regularity and pruning ratio. Consequently, the potential of structurally pruning neural networks is not sufficiently mined.
   In this work, we examine the structural characteristics of the irregularly pruned weight matrices, such as the diverse redundancy of different rows, the sensitivity of different rows to pruning, and the positional characteristics of retained weights. By leveraging the gained insights as a guidance, we first propose the novel block-max weight masking (BMWM) method, which can effectively retain the salient weights while imposing high regularity to the weight matrix. As a further optimization, we propose a density-adaptive regular-block (DARB) pruning that outperforms prior structured pruning work with high pruning ratio and decoding efficiency. Our experimental results show that DARB can achieve 13$\times$ to 25$\times$ pruning ratio, which are 2.8$\times$ to 4.3$\times$ improvements than the state-of-the-art counterparts on multiple neural network models and tasks. Moreover, DARB can achieve 14.3$\times$ decoding efficiency than block pruning with higher pruning ratio.
+
+<!-- paper-id: arxiv:2611.22852 -->
+## Technical Report of Mobile Manipulator Robot for Industrial Environments
+http://arxiv.org/abs/2611.22852v1
+
+### Проблема  
+В промышленной автоматизации требуется мобильный робот, способный выполнять повторяющиеся и опасные задачи, сочетая автономную навигацию, точное манипулирование и быструю реакцию на изменяющиеся условия среды.
+
+### Концепция  
+@Work Robot – мобильный манипулятор с 4‑колесным Mecanum‑драйвом и 5‑осевым манипулятором, управляемый ESP32‑ми и NVIDIA Jetson Orin NX. Встроены модули Hector SLAM, A* и YOLO для SLAM‑локализации, планирования пути и детекции объектов.
+
+### Как работает  
+1. **Сенсорный слой** – LIDAR/IMU/камеры собирают данные, передаются на Jetson.  
+2. **SLAM** – Hector SLAM строит карту и локализует робота.  
+3. **Планирование** – A* генерирует траекторию к целевой точке.  
+4. **Обнаружение** – YOLO выделяет объекты, которые нужно захватить.  
+5. **Контроль** – ESP32 управляет приводами, синхронизируя движение и захват.  
+6. **Манипуляция** – 5‑осевой манипулятор с 3D‑принт‑гриппером захватывает объекты и перемещает их.
+
+### Результаты авторов  
+- Демонстрация автономной навигации и захвата предметов в промышленной среде.  
+- Консистентная работа без сбоев в тестовых сценариях.  
+- Нет количественных метрик (точность SLAM, скорость планирования, время реакции).
+
+### Ограничения  
+- Нет измерений задержки и энергопотребления.  
+- Используется дорогой Jetson Orin NX, что ограничивает мобильность и стоимость.  
+- Не указана устойчивость к динамическим препятствиям или сложным объектам.
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Перемещение и размещение деталей** | Слой планирования (A*) | Добавить эвристики для ускорения расчётов | Быстрее маршрутизация в плотных складах | Ограничения памяти ESP32 | ESP32 + Jetson |
+| **Автономный сборка** | Оператор захвата (YOLO + контроллер) | Интегрировать датчики силы в гриппер | Улучшенная точность захвата | Неизвестно, как работает на Jetson | Jetson + ESP32 |
+| **Безопасное перемещение в зоне с людьми** | Слой локализации (Hector SLAM) | Добавить динамическое обновление карты | Снижение столкновений | Требует дополнительной LIDAR‑памяти | Jetson + LIDAR |
+
+### Применимость по направлениям  
+- Computer Vision – Да, YOLO реализован.  
+- LLM/NLP – Нет, не используется.  
+- Embedded/MCU – Да, ESP32 управляет приводами.  
+- Mobile – Да, мобильный робот.  
+- Robotics – Да, полный робот.  
+- CPU inference – Да, Jetson использует CPU.  
+- GPU/NPU inference – Да, Jetson Orin NX.  
+- Training – Нет, модель не обучалась на платформе.  
+- Memory – Неясно, нет данных.  
+- Energy efficiency – Неясно, нет измерений.  
+- Architectures – Да, комбинация MCU+GPU.  
+- Audio/Speech – Нет.  
+- Time series – Нет.  
+- Generative AI – Нет.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Нет.
+
+### Эксперимент  
+**Новый тест**: оценка времени реакции на динамическое препятствие.  
+- **Baseline**: текущий @Work Robot без изменений.  
+- **Изменение**: добавить модуль быстрых обновлений карты (RRT‑based) и ускоренный планировщик.  
+- **Датасет**: симуляция с 10 случайно расположенными движущимися препятствиями в реальном времени.  
+- **Метрики**: среднее время реакции (с), среднее расстояние до столкновения (м).  
+- **Критерий успеха**: уменьшить время реакции на ≥30 % и расстояние до столкновения на ≥20 %.
+
+**Исходная аннотация (EN):**
+
+This paper presents the design and implementation of Auriga Robotics' mobile manipulator robot, developed at the Robotics and Intelligent Automation Laboratory, Department of Electrical Engineering, Shahid Beheshti University. Hereafter, this platform is referred to as the @Work Robot. The robot targets industrial tasks, with an emphasis on improving efficiency in repetitive or hazardous work environments. It uses a 4-wheel Mecanum drive for omnidirectional movement and a 5-degree-of-freedom manipulator arm with a 3D-printed gripper for object handling and navigation. The electronics consist of custom PCB boards built around ESP32 microcontrollers, together with an NVIDIA Jetson Orin NX that handles high-level processing and real-time system control. On the software side, Hector SLAM provides mapping and localization, A* handles path planning, and YOLO performs real-time object detection. These modules draw on fused sensor data to deliver robust navigation and reliable collision avoidance. Overall, the system shows effective hardware-software integration, with consistent performance in autonomous navigation, object handling, and task execution in industrial-like settings.
