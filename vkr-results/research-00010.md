@@ -1143,6 +1143,81 @@ Separable Self‑Attention (SSA) заменяет матричное умнож�
 Mobile vision transformers (MobileViT) can achieve state-of-the-art performance across several mobile vision tasks, including classification and detection. Though these models have fewer parameters, they have high latency as compared to convolutional neural network-based models. The main efficiency bottleneck in MobileViT is the multi-headed self-attention (MHA) in transformers, which requires $O(k^2)$ time complexity with respect to the number of tokens (or patches) $k$. Moreover, MHA requires costly operations (e.g., batch-wise matrix multiplication) for computing self-attention, impacting latency on resource-constrained devices. This paper introduces a separable self-attention method with linear complexity, i.e. $O(k)$. A simple yet effective characteristic of the proposed method is that it uses element-wise operations for computing self-attention, making it a good choice for resource-constrained devices. The improved model, MobileViTv2, is state-of-the-art on several mobile vision tasks, including ImageNet object classification and MS-COCO object detection. With about three million parameters, MobileViTv2 achieves a top-1 accuracy of 75.6% on the ImageNet dataset, outperforming MobileViT by about 1% while running $3.2\times$ faster on a mobile device.
   Our source code is available at: \url{https://github.com/apple/ml-cvnets}
 
+<!-- paper-id: arxiv:2611.17785 -->
+## CHARMING: Parallel Edge AI Acceleration Across Tensor Processing and In-Memory Computation
+http://arxiv.org/abs/2611.17785v1
+
+### Проблема  
+Edge‑AI ускорители сталкиваются с узким местом «движения данных» – перемещение весов и активаций между памятью и процессором приводит к высоким задержкам и энергопотреблению.  
+
+### Концепция  
+CHARMING объединяет два параллельных ускорителя:  
+1. **AIE‑array** (tensor‑processing) – традиционный ускоритель для матричных операций.  
+2. **In‑DRAM compute unit** – вычисления, выполняемые прямо в памяти, устраняют часть перемещения данных.  
+
+Партитирование модели осуществляется по «attention heads» в трансформерах: часть голов обрабатывается на AIE, часть – в памяти. Выбор голов основан на оценке влияния на точность (accuracy‑aware) и на требованиях к квантованию.  
+
+### Как работает  
+* **Partitioning** – модель разбивается на головы; для каждой головы оценивается влияние на точность при заданном квантовании.  
+* **Scheduling** – AIE и in‑DRAM работают синхронно, распределяя нагрузку в зависимости от длины последовательности и точности.  
+* **Quantization** – в AIE‑projection добавляется фиксированное квантование (int4×int4), что снижает объём передаваемых данных.  
+
+### Результаты авторов  
+* Prefill: +23.6 % ускорения.  
+* Decode: +44 % ускорения.  
+* Энергия на слой: до 7.6 % экономии.  
+* Energy‑delay product: +24.7 %.  
+* Точность: сопоставима с 32‑битным FP baseline.  
+
+### Ограничения  
+* Доказан только на платформах AMD Versal VCK5000 и Alveo U200.  
+* Партитирование ограничено трансформерными моделями (attention heads).  
+* Не рассматривается обучение, только inference.  
+* Требуется наличие совместимого in‑DRAM compute hardware.  
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **LLM inference на edge‑устройстве** | Слой attention‑projection в runtime | Перенести часть голов в in‑DRAM, добавить int4 квантование | Уменьшение задержки на 20–40 %, экономия энергии 5–10 % | Необходима поддержка in‑DRAM compute, ограничение по количеству голов | ARM‑CPU + NPU + in‑DRAM compute |
+| **Видео‑генерация на мобильном сервере** | Пайплайн генерации кадров | Партитировать heads между AIE и DRAM, использовать int4×int4 | Снижение энергопотребления на 7 % и ускорение 25 % | Требует специализированного AIE‑array, ограничение по памяти | Mobile NPU + in‑DRAM compute |
+| **Инференс LLM в IoT‑gateway** | Runtime inference engine | Интегрировать CHARMING‑scheduler, использовать int4 квантование | Снижение энергопотребления до 10 % при сохранении точности | Ограничения по объёму памяти и вычислительной мощности | MCU + небольшая AIE‑array + in‑DRAM compute |
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Возможно | Партитирование по attention heads не напрямую применимо к CNN, но можно адаптировать к self‑attention в Vision‑Transformer. |
+| LLM/NLP | Да | Исходная цель – трансформеры. |
+| Embedded/MCU | Возможно | Требует небольшого AIE‑array и in‑DRAM compute, но MCU может быть ограничен по памяти. |
+| Mobile | Возможно | Нужна поддержка in‑DRAM compute, но мобильные NPUs могут интегрировать схожий подход. |
+| Robotics | Неясно | Зависит от наличия специализированного оборудования. |
+| CPU inference | Нет | Архитектура ориентирована на ускорители, а не на CPU. |
+| GPU/NPU inference | Возможно | Можно использовать NPU как AIE‑array, но in‑DRAM compute не всегда доступен. |
+| Training | Нет | Метод рассчитан на inference, нет доказательств для обучения. |
+| Memory | Да | Использует in‑DRAM compute, снижая перемещение данных. |
+| Energy efficiency | Да | Демонстрирует экономию энергии. |
+| Architectures | Да | Предлагает новую гетерогенную архитектуру. |
+| Audio/Speech | Возможно | Если модель использует трансформер, можно применить. |
+| Time series | Возможно | Трансформеры применимы к временным рядам. |
+| Generative AI | Да | Применяется к LLM и видео‑генерации. |
+| Reinforcement learning | Неясно | Требует интеграции с RL‑потоками, пока не доказано. |
+| Scientific ML | Возможно | Если задачи используют трансформерные модели. |
+
+### Эксперимент  
+**Новый тест**:  
+* **Baseline** – inference на чистом AIE‑array (без in‑DRAM).  
+* **Изменение** – включить CHARMING‑partitioning с int4×int4 квантованием.  
+* **Датасет** – набор LLM‑запросов (ChatGPT‑style) и видео‑генерация (Stable Diffusion‑style) с разной длиной последовательности.  
+* **Метрики** – latency, energy per token/frame, accuracy (BLEU, FID).  
+* **Критерий успеха** – ≥15 % ускорения и ≤5 % падения точности по сравнению с baseline.  
+
+Тест позволит оценить переносимость метода на другие платформы и модели, а также выявить пороги, при которых partitioning перестаёт быть выгодным.
+
+**Исходная аннотация (EN):**
+
+Edge AI increasingly relies on specialized accelerators for low-latency inference under tight resource and energy constraints, yet their efficiency remains limited by data movement. Prior work, CHARM, mitigates this overhead by overlapping data movement with computation. We observe that in-memory computing can further supplement tensor processing as a parallel accelerator while eliminating certain data movements entirely.
+  We present CHARMING, a heterogeneous edge AI architecture that uses accuracy- and quantization-aware partitioning to distribute and concurrently execute inference workloads across tensor processing and in-memory computation. CHARMING partitions attention heads between an AIE array and an in-DRAM compute unit, balancing execution according to model architecture, sequence length, and precision while selecting heads to minimize accuracy degradation. CHARMING also integrates quantization into the AIE projection stage to further reduce data movement. We validate CHARMING end-to-end in hardware on AMD Versal VCK5000 and Alveo U200 platforms and evaluate LLM and video-generation models across multiple precisions using measured hardware results and simulation of the latest in-memory compute hardware.
+  CHARMING improves prefill performance by up to 23.6 percent and decode performance by up to 44 percent over AIE-only acceleration. With int4 x int4 fixed-point in-memory computation, CHARMING reduces per-layer energy by up to 7.6 percent and improves energy-delay product by up to 24.7 percent, while maintaining accuracy similar to a 32-bit floating-point baseline.
+
 <!-- paper-id: arxiv:2609.17556 -->
 ## WARD: Runtime Workload-Adaptive Vision TRansformer Framework for Dependable Edge AI
 http://arxiv.org/abs/2609.17556v1
