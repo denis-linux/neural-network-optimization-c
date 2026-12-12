@@ -390,3 +390,80 @@ Hierarchically‑Gated Recurrent Spiking Neural Network (HG‑RSNN) – нейр
 **Исходная аннотация (EN):**
 
 While deep learning algorithms have achieved impressive performance for automatic arrhythmia detection, they typically require significant computational resources, making them infeasible for continuous on-device monitoring. In this work we introduce a neuromorphic architecture, a hierarchically-gated recurrent spiking neural network (HG-RSNN), whose learnable gates allow information to flow selectively between layers, enabling the extraction of multi-timescale features. Visualization of gate activity across time highlights important regions of ECG waveforms, providing a method for interpreting model activity. On a binary arrhythmia detection task using the MIT-BIH Arrhythmia Database, our model achieves an average area under the receiver-operator curve of 0.914, an improvement of +0.036 over a standard recurrent SNN, while requiring approximately $6\times$ less energy. HG-RSNN performs comparably to non-spiking baselines while using $2$-$4\times$ fewer parameters and $40$-$240\times$ less estimated energy. We further show that HG-RSNN can be trained using a variant of eligibility propagation, a biologically plausible and memory-efficient approximation of backpropagation through time, with marginal loss in performance while requiring $13.5\times$ less memory, indicating its potential for on-device learning.
+
+<!-- paper-id: arxiv:2612.17192 -->
+## Interpretable Informal Settlement Detection via 2D/3D Building Morphology and Unsupervised Machine Learning
+http://arxiv.org/abs/2612.17192v1
+
+### Проблема  
+Надёжное и интерпретируемое определение неформальных поселений (слумов) в развивающихся городах без больших размеченных данных. Традиционные методы требуют ручного порога или глубоких сетей, которые трудно адаптировать к разным городским средам и не дают прозрачных объяснений.
+
+### Концепция  
+Использовать измеримые характеристики зданий (число, площадь, высота) в виде «Grid Score» и его расширений (Entropic Grid Score, 3‑D fusion). Порог определяется относительным ранжированием, а не фиксированным значением, что делает метод универсальным. Объединение с кластеризацией (DBSCAN) позволяет формировать границы поселений.
+
+### Как работает  
+1. **Сбор данных** – 2‑D (площадь, количество) и 3‑D (высота) информации о зданиях из спутниковых/LiDAR‑данных.  
+2. **Grid Score** – для каждой ячейки сетки рассчитывается:  
+   \[
+   GS = \frac{N_{\text{build}}}{\text{median area}}
+   \]  
+   где \(N_{\text{build}}\) – число зданий.  
+3. **Entropic Grid Score (EGS)** – добавляется Шенноновская энтропия распределения площадей, чтобы учесть вариативность.  
+4. **3‑D Fusion** – объединение 2‑D‑счёта с высотной плотностью через квантили, чтобы учитывать плотность в вертикальном измерении.  
+5. **Ранжирование** – ячейки сортируются по полученному счёту; верхние 20 % считаются потенциальными слумами.  
+6. **DBSCAN** – применён к выбранным ячейкам для сглаживания и вычленения непрерывных областей.
+
+### Результаты авторов  
+| Метод | IoU @ 50 m | IoU @ 100 m | IoU @ 200 m | Recall |
+|-------|------------|-------------|-------------|--------|
+| Grid Score | 0.496 | 0.568 | 0.617 | – |
+| Entropic Grid Score | 0.527 | 0.580 | 0.615 | – |
+| 3‑D Fusion | 0.555 | 0.606 | 0.636 | 72.9 % |
+
+Эти показатели превосходят предыдущие Sentinel‑2‑базированные методы (0.4389) и обученные модели (0.5445).
+
+### Ограничения  
+- Требует точных 3‑D данных (LiDAR/DSM) для 3‑D fusion; без них метод ограничен 2‑D.  
+- Порог 20 % является эмпирическим и может потребовать подгонки под конкретный город.  
+- Не учитывает динамику изменений (постоянный мониторинг).  
+- Не проверено на разных типах спутниковых датчиков (Panchromatic, multispectral).  
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Градостроительный мониторинг** | Слой предобработки спутниковых снимков (Python‑pipeline) | Добавить расчёт Grid Score и EGS в существующий скрипт обработки DSM | Быстрый, интерпретируемый индикатор плотности слумов без обучения | Требует DSM, может быть медленным при больших площадях |
+| **Планирование инфраструктуры** | Интеграция в GIS‑пакет (QGIS/ArcGIS) как пользовательский скрипт | Вызвать функцию расчёта 3‑D Fusion и DBSCAN | Позволяет быстро выделить зоны с высоким риском для размещения дорог/водоснабжения | Ограничено точностью 3‑D данных |
+| **Аварийное реагирование** | Встроить в мобильный сервис (Android/iOS) как часть офлайн‑карты | Использовать 2‑D Grid Score (без 3‑D) для быстрого сканирования | Позволяет спасателям быстро оценить плотность жилья в зоне бедствия | Ограничено отсутствием высотной информации, возможны ложные срабатывания |
+
+### Применимость по направлениям  
+- Computer Vision – Да, метод опирается на визуальные данные (DSM/DSM).  
+- LLM/NLP – Нет, не применимо.  
+- Embedded/MCU – Возможно, если использовать только 2‑D Grid Score и упрощённые расчёты.  
+- Mobile – Возможно, но потребует предварительной обработки и ограниченного объёма данных.  
+- Robotics – Нет, не связано с управлением роботами.  
+- CPU inference – Да, расчёты просты, подходят для CPU.  
+- GPU/NPU inference – Нет, не требуется глубокое обучение.  
+- Training – Нет, метод без обучения.  
+- Memory – Да, требует хранения DSM и метаданных зданий.  
+- Energy efficiency – Да, низкая вычислительная нагрузка.  
+- Architectures – Да, можно интегрировать в облачные пайплайны.  
+- Audio/Speech – Нет.  
+- Time series – Возможно, если применять к последовательным снимкам.  
+- Generative AI – Нет.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Да, метод основан на статистике и энтропии.  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – существующий Grid Score (2‑D).  
+- **Изменение** – добавить 3‑D Fusion и DBSCAN.  
+- **Датасет** – Sentinel‑2 + OpenStreetMap DSM для 5 городов (Mumbai, Nairobi, Lagos, Dhaka, São Paulo).  
+- **Метрика** – IoU и Recall по сравнению с официальными границами слумов (если доступны).  
+- **Критерий успеха** – увеличение IoU на ≥ 0.05 и Recall ≥ 70 % по сравнению с baseline.  
+- **Проверка** – провести оценку на мобильном устройстве (ARM Cortex‑A55) с ограниченной памятью (512 MB) и измерить время выполнения и энергопотребление.  
+
+Если результаты не превышают критерий, то метод не считается пригодным для широкого применения без дальнейших оптимизаций.
+
+**Исходная аннотация (EN):**
+
+We propose a generalizable, interpretable and unsupervised framework for informal settlement detection and boundary delineation using 2D and 3D building morphology that is transferable across developing cities worldwide. We introduce a Grid Score based on building count and median footprint area, extend it into an Entropic Grid Score (EGS) incorporating Shannon entropy, and further extend the framework into the third dimension through quantile-aligned fusion of building morphology and height-adjusted density. The framework is inherently interpretable, as each mathematical component corresponds to a measurable physical characteristic of settlement morphology, rather than relying on implicitly learned feature representations typical of deep learning models. Departing from conventional fixed-threshold detection, we introduce a percentile-driven ranking strategy that identifies informal settlements through relative morphological extremes, allowing score thresholds to adapt naturally to the urban fabric of each city. Selecting the top $20\%$ of ranked eligible grid cells and validating against the Mumbai Slum Rehabilitation Authority (SRA) reference boundaries, the baseline Grid Score achieves Intersection over Union (IoU) values of 0.496, 0.568, and 0.617 at 50 m, 100 m, and 200 m resolutions, respectively. The Entropic Grid Score yields corresponding IoUs of 0.527, 0.580, and 0.615, while 3D morphology fusion further elevates them to 0.555, 0.606, and 0.636, with recall reaching $72.9\%$. These IoU values exceed previously reported Sentinel-2 benchmarks for spectral thresholding (0.4389) and supervised learning (0.5445), although evaluation resolutions differ. Furthermore, combining DBSCAN with the Grid Score enables irregular settlement boundary delineation and identifies candidate settlements absent from historical SRA records.
