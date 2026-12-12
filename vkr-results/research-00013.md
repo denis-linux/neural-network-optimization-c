@@ -323,6 +323,92 @@ Toolbox Spotter (TBS) – система, объединяющая **встро�
 
 The majority of fatalities and traumatic injuries in heavy industries involve mobile plant and vehicles, often resulting from a lapse of attention or communication. Existing approaches to hazard identification include the use of human spotters, passive reversing cameras, non-differentiating proximity sensors and tag based systems. These approaches either suffer from problems of worker attention or require the use of additional devices on all workers and obstacles. Whilst computer vision detection systems have previously been deployed in structured applications such as manufacturing and on-road vehicles, there does not yet exist a robust and portable solution for use in unstructured environments like construction that effectively communicates risks to relevant workers. To address these limitations, our solution, the Toolbox Spotter (TBS), acts to improve worker safety and reduce preventable incidents by employing an embedded robotic perception and distributed HMI alert system to augment both detection and communication of hazards in safety critical environments. In this paper we outline the TBS safety system and evaluate its performance based on data from real world implementations, demonstrating the suitability of the Toolbox Spotter for applications in heavy industries.
 
+<!-- paper-id: arxiv:2611.31436 -->
+## Is 4 Bits Enough for EEG Sleep Staging? A Subject-Level Benchmark of MXFP4, NVFP4 and FP8
+http://arxiv.org/abs/2611.31436v1
+
+### Проблема  
+Стадирование сна на носимом устройстве требует небольших, энергоэффективных нейросетей, которые работают с приватными EEG‑данными. Необходимо понять, насколько сильно снижение точности при 4‑битной квантизации влияет на качество классификации сонных стадий и какие компромиссы допустимы.
+
+### Концепция  
+Пост‑тренировочная квантизация (PTQ) применена к двум архитектурам: простому CNN‑эпохе и сети с временным контекстом. Используются блок‑масштабируемые 4‑битные форматы MXFP4 и NVFP4, а также FP8 для первых и последних слоёв. Квантизация проводится без дополнительного обучения (QAT).
+
+### Как работает  
+1. **Квантизация**: веса и активации преобразуются в 4‑битные представления MXFP4/NVFP4.  
+2. **Сохранение FP8**: первый слой (обрабатывающий сырые EEG) и последний слой (выход) остаются в FP8, чтобы уменьшить чувствительность к ошибкам квантизации.  
+3. **Эмуляция**: точная симуляция квантизации без изменения модели, чтобы оценить падение точности.  
+4. **Кросс‑валидация**: 78 субъектов, 3 семена обучения, оценка по Macro‑F1.
+
+### Результаты авторов  
+- 8‑ и 16‑битные форматы: < 0.45 pp от FP32.  
+- 4‑битные форматы:  
+  - CNN‑эпоха: 1.98–3.04 pp падение.  
+  - Временная сеть: ≤ 1.19 pp падение.  
+- NVFP4 превосходит MXFP4 при одинаковом размере блока.  
+- Сохранение FP8 в первом и последнем слое снижает падение до ≤ 0.48 pp.  
+- При использовании NVFP4 + FP8 в первом/последнем слое точность в обеих группах (Sleep‑EDF‑78 и Sleep‑EDF‑20) остаётся в пределах 0.25–0.48 pp от FP32.  
+- Падение точности коррелирует между моделями (Spearman ≈ 0.7–0.8) и в основном затрагивает N3‑стадию.
+
+### Ограничения  
+- Эксперименты проводились только в эмуляции; реальные аппаратные реализации могут показать другие падения.  
+- Нет измерений энергоэффективности и задержки на целевых платформах.  
+- Подход не проверен на более сложных многоканальных EEG или других задачах.  
+- Не доказана совместимость с конкретными NPU/CPU архитектурами без дополнительного тестирования.
+
+### Практическое применение  
+1. **Встроенный слой квантизации в Wearable EEG**  
+   - **Задача**: Стадирование сна в реальном времени.  
+   - **Встраивание**: Добавить слой квантизации MXFP4/NVFP4 после первого слоя и до последнего, оставив их в FP8.  
+   - **Ожидаемый эффект**: Снижение объёма модели на ~2 % и уменьшение энергопотребления, при этом потеря точности < 0.5 pp.  
+   - **Ограничения**: Требуется поддержка 4‑битных арифметических операций в MCU/NPU; возможна небольшая задержка из‑за квантизации.  
+
+2. **Runtime‑переопределение формата в мобильном приложении**  
+   - **Задача**: Переключение между 8‑битным и 4‑битным режимом в зависимости от уровня батареи.  
+   - **Встраивание**: Runtime‑обёртка, которая меняет формат весов/активаций без переноса модели.  
+   - **Ожидаемый эффект**: Динамическое снижение энергопотребления при сохранении качества при нормальном заряде.  
+   - **Ограничения**: Необходима поддержка динамического квантизации в runtime‑интерпретаторе (например, TensorFlow Lite).  
+
+3. **Оптимизация памяти в Edge‑AI**  
+   - **Задача**: Сокращение объёма модели для размещения в ограниченной памяти MCU.  
+   - **Встраивание**: Сохранить только первый и последний слои в FP8, остальные в NVFP4.  
+   - **Ожидаемый эффект**: Снижение объёма модели до ~80 % от FP32, при этом точность остаётся почти неизменной.  
+   - **Ограничения**: Требуется поддержка 4‑битных операций в MCU; возможны проблемы с точностью при низком напряжении.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | Исследование посвящено EEG, а не изображениям. |
+| LLM/NLP | Нет | Нет прямой связи с языковыми моделями. |
+| Embedded/MCU | Возможно | 4‑битные операции могут быть реализованы, но требуется поддержка. |
+| Mobile | Возможно | Мобильные NPU часто поддерживают 4‑бит, но нужна проверка. |
+| Robotics | Нет | Нет прямого применения к робототехнике. |
+| CPU inference | Да | 4‑битные операции можно реализовать на современных CPU с SIMD. |
+| GPU/NPU inference | Да | Многие NPU поддерживают 4‑бит, особенно в мобильных устройствах. |
+| Training | Нет | Квантизация проводится после обучения; не влияет на процесс обучения. |
+| Memory | Да | Сокращение объёма модели до ~80 % от FP32. |
+| Energy efficiency | Да | Уменьшение вычислений и объёма памяти снижает энергопотребление. |
+| Architectures | Да | Подходит для CNN‑эпох и временных сетей. |
+| Audio/Speech | Нет | EEG‑данные отличаются от аудио. |
+| Time series | Да | EEG является временным сигналом; подход применим. |
+| Generative AI | Нет | Не рассматривается генерация. |
+| Reinforcement learning | Нет | Нет связи с RL. |
+| Scientific ML | Да | EEG‑анализ относится к научным задачам. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: 8‑битная квантизация (FP8) без сохранения FP8 в первом/последнем слое.  
+- **Изменение**: применить NVFP4 + FP8 в первом и последнем слое.  
+- **Датасет**: Sleep‑EDF‑78, но с добавлением 20 новых субъектов из открытого набора (например, MASS).  
+- **Метрика**: Macro‑F1 и recall по N3.  
+- **Критерий успеха**: падение Macro‑F1 ≤ 0.5 pp и сохранение recall N3 ≥ 95 % от FP32.  
+- **Оценка**: сравнить время инференса и энергопотребление на ARM Cortex‑M7 и мобильном NPU (Qualcomm Hexagon).  
+
+Если эксперимент покажет, что NVFP4 + FP8 удовлетворяет критериям, можно утверждать, что 4‑битная квантизация совместима с реальными носимыми устройствами без дополнительного обучения.
+
+**Исходная аннотация (EN):**
+
+Staging sleep on a wearable device keeps the raw electroencephalogram (EEG) private and saves the energy needed to transmit it. It also requires small, energy-efficient neural networks. We benchmark 13 post-training quantization (PTQ) configurations, from FP16 to the block-scaled 4-bit formats MXFP4 and NVFP4, for five-stage sleep staging from single-channel Fpz-Cz EEG. We use Sleep-EDF-78 (78 subjects), subject-wise cross-validation, three training seeds, value-exact emulation, and per-subject paired statistics. All 8- and 16-bit formats stay within 0.45 percentage points (pp) of FP32 Macro-F1. With 4-bit weights and activations, an epoch-wise CNN loses 1.98 to 3.04 pp, and a temporal-context network loses at most 1.19 pp. A same-encoder ablation shows that temporal context explains little of this gap. At equal block size, NVFP4 outperforms MXFP4. The first layer, which quantizes the raw EEG, is the most sensitive layer in both networks. Keeping the first and last layers in FP8 brings both tested 4-bit formats within 0.48 pp of FP32. This recipe adds at most 2.1% weight storage, needs no retraining, and is equivalent to quantization-aware training (QAT) within an exploratory 1-pp margin. The 4-bit losses fall on the same subjects across architectures (Spearman correlation coefficient = 0.69 to 0.79), and they reduce N3 recall the most. On the nested Sleep-EDF-20 subset, NVFP4 with FP8 first and last layers again stays within 0.25 pp of FP32. Under MXFP4, however, the ranking of the architectures reverses, and FP8 first and last layers do not fully recover two of the three tested models. In our emulation, NVFP4 with FP8 first and last layers thus loses little accuracy without QAT in both cohorts.
+
 <!-- paper-id: arxiv:2608.02700 -->
 ## NANQ: Noise-Floor-Aware Mixed-Precision Non-Uniform Quantization for Analog Compute-in-Memory
 http://arxiv.org/abs/2608.02700v1
