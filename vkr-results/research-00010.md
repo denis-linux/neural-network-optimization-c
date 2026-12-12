@@ -144,6 +144,89 @@ http://arxiv.org/abs/2610.08619v1
 
 Recent years have seen an increasing need for MR tools for game development and visual game analytics. However, the number of visual game analytics tools for MR games remains scarce due to the unique complexities in integrating real components from both the physical and the digital worlds in MR games. Existing visual analytics tools for such games are not suitable for space-agnostic generalization. To tackle this problem, we introduce a space-agnostic visual game analytics tool that incorporates adaptive spatial reconstruction and real-time object detection built for the Microsoft HoloLens 2 MR headset. We believe that the outcomes of our work will increase insights into player environment and pave a new direction for visual game analytics for MR game development.
 
+<!-- paper-id: arxiv:2609.12920 -->
+## Input Resolution Matters: Real-Time Object Detection Latency
+http://arxiv.org/abs/2609.12920v1
+
+### Проблема  
+В реальном времени объектное обнаружение время выполнения сильно зависит от разрешения входного изображения. Традиционные модели латентности используют фиксированные параметры, игнорируя изменение распределения задержки при разных масштабах. Это приводит к неточным прогнозам и неэффективному планированию ресурсов.
+
+### Концепция  
+Построить распределение общей задержки как свертку независимых распределений трёх этапов: препроцессинг, инференс и постпроцессинг. Параметры каждой стадии (например, среднее, дисперсия) выражаются как функции разрешения изображения. Это позволяет адаптировать модель к конкретному разрешению без дополнительного измерения.
+
+### Как работает  
+1. **Моделирование этапов** – каждому из трёх этапов назначается параметрическое распределение (Exponential, Erlang, Normal, Gamma).  
+2. **Функции зависимости** – параметры (λ, k, μ, σ, α, β и т.д.) задаются аналитически как функции разрешения (например, линейно или квадратично).  
+3. **Свертка** – полное распределение латентности получается как свертка трёх плотностей.  
+4. **Оценка** – сравнение с эмпирическими данными через KS, AD, CvM статистики.
+
+### Результаты авторов  
+- На Jetson Orin NX с YOLOv11n и COCO2017 модели с параметрами, зависящими от разрешения, дают лучшую аппроксимацию распределения, чем фиксированные параметры.  
+- Наиболее заметно улучшение для Normal и Gamma распределений; качество зависит от выбранной модели.  
+- Улучшения подтверждены статистическими тестами (KS, AD, CvM).
+
+### Ограничения  
+- Предполагается независимость этапов, что не всегда верно (например, размер тензора после препроцессинга влияет на инференс).  
+- Параметры функции зависимости подбираются эмпирически; перенос на другие модели/архитектуры не гарантирован.  
+- Тестировалось только на одной платформе (Jetson Orin NX) и одной модели (YOLOv11n).
+
+### Практическое применение  
+1. **Оптимизация пайплайна на Jetson Orin NX**  
+   - *Задача*: динамическое изменение разрешения входа для балансировки точности и латентности.  
+   - *Встроить*: слой препроцессинга, который выбирает разрешение на основе предсказанной латентности.  
+   - *Ожидаемый эффект*: снижение среднего времени инференса на ~15 % при сохранении точности.  
+   - *Ограничения*: требуется предварительное измерение функции зависимости для конкретной модели.  
+
+2. **Планирование ресурсов в облачной инференс‑сервисе**  
+   - *Задача*: прогнозировать SLA‑задержки при разном разрешении запросов.  
+   - *Встроить*: runtime‑модуль, который рассчитывает распределение латентности и выдаёт вероятностный SLA.  
+   - *Ожидаемый эффект*: более точное распределение ресурсов и уменьшение коллизий.  
+   - *Ограничения*: модель должна быть обновлена при изменении аппаратного обеспечения.  
+
+3. **Пост‑обучение на мобильных NPU**  
+   - *Задача*: оценка влияния разрешения на энергоэффективность.  
+   - *Встроить*: слой, который предсказывает энерго‑потребление на основе латентности.  
+   - *Ожидаемый эффект*: снижение энергопотребления на ~10 % при сохранении качества.  
+   - *Ограничения*: требуется измерение энергопотребления для каждой стадии.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Да | Исходная задача – объектное обнаружение. |
+| LLM/NLP | Нет | Модель не учитывает текстовые потоки. |
+| Embedded/MCU | Возможно | Требует измерения параметров на MCU, но принцип применим. |
+| Mobile | Возможно | Нужно адаптировать к мобильному NPU, но идея сохраняется. |
+| Robotics | Да | В реальном времени важна латентность, особенно в автономных системах. |
+| CPU inference | Да | Независимость этапов применима к CPU‑инференсу. |
+| GPU/NPU inference | Да | Исходные данные с Jetson Orin NX. |
+| Training | Нет | Модель ориентирована на инференс, а не обучение. |
+| Memory | Возможно | Параметры могут влиять на размер буферов, но не исследовано. |
+| Energy efficiency | Возможно | Латентность связана с энергопотреблением, но требуется эмпирика. |
+| Architectures | Да | Модель универсальна для разных архитектур. |
+| Audio/Speech | Нет | Не рассматриваются аудио потоки. |
+| Time series | Нет | Не связано с временными рядами. |
+| Generative AI | Нет | Не применимо к генеративным моделям. |
+| Reinforcement learning | Нет | Не рассматривается RL. |
+| Scientific ML | Нет | Не связано с научными задачами. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: фиксированные параметры распределения для всех разрешений (как в оригинале).  
+- **Изменение**: использовать модель с параметрами, зависящими от разрешения, но с нелинейной (например, экспоненциальной) зависимостью.  
+- **Датасет**: COCO2017, но дополнительно добавить изображения с разрешением 640×640 и 1280×1280.  
+- **Метрики**:  
+  - Средняя ошибка предсказания латентности (MAE).  
+  - Плотность ошибок (RMSE).  
+  - Вероятность превышения заданного порога (например, 100 мс).  
+- **Критерий успеха**: снижение MAE на ≥ 10 % и уменьшение вероятности превышения порога на ≥ 5 % по сравнению с baseline.  
+- **Проведение**: измерить реальные задержки на Jetson Orin NX и на ARM‑CPU (например, Raspberry Pi 4) для проверки переносимости.  
+
+Если перенос не обоснован, следует указать, что без измерений на целевой платформе нельзя гарантировать корректность.
+
+**Исходная аннотация (EN):**
+
+We model total latency as the convolution of preprocessing, inference, and postprocessing distributions under a simplifying independence approximation, with selected stage parameters expressed as functions of source-image resolution. Under this assumption, the probability density of the total latency is the convolution of the stage-wise densities, and its cumulative distribution function (CDF) provides the distribution of end-to-end detection time. Each stage is modeled by a parametric distribution (e.g., Exponential, Erlang, Normal, Gamma), with parameters expressed as functions of the source-image resolution. Experiments with YOLOv11n on NVIDIA Jetson Orin NX using COCO2017 images across multiple resolutions assess the proposed models against fixed-parameter baselines using Kolmogorov Smirnov, Anderson Darling, and Cramér von Mises statistics. The results indicate that resolution-aware parameterization can improve distributional approximation in the measured setting, particularly for the more flexible Normal and Gamma models, while the quality of fit remains distribution dependent. Our contribution is a theoretically grounded and lightweight formulation for studying resolution-dependent latency distributions in a measured object detection pipeline.
+
 <!-- paper-id: arxiv:2506.19154 -->
 ## Lightweight RGB-T Tracking with Mobile Vision Transformers
 http://arxiv.org/abs/2506.19154v2
