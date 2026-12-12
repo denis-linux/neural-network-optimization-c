@@ -1,5 +1,68 @@
 # Research archive
 
+<!-- paper-id: arxiv:2612.17347 -->
+## MI-MMSearch: Multi-Image Vision Centric Benchmark for Multimodal Agentic Search
+http://arxiv.org/abs/2612.17347v1
+
+### Проблема  
+Мультимодальные большие языковые модели (MLLM) используют внешние поисковые инструменты для визуального QA, но их рассуждения остаются поверхностными. Большинство существующих систем опираются на один снимок, после чего дальнейшая обработка ведёт себя как в текстовом режиме. Это приводит к нехватке возможностей для агрегации доказательств из нескольких изображений, визуальной размытости и распределённого контекста.
+
+### Концепция  
+MI‑MMSearch – это benchmark, состоящий из 339 вопросов, разбитых на 1‑, 2‑ и 3‑изображения. Задачи требуют одновременного использования визуальной и текстовой информации, а также внешних знаний, чтобы не полагаться на односторонние «шорткат» (только текст или только одно изображение).
+
+### Как работает  
+- **Вход**: набор изображений (1–3) + текстовый вопрос + доступ к внешним источникам (API, поисковый движок).  
+- **Обработка**: MLLM сначала извлекает визуальные признаки, затем планирует последовательность запросов к внешним инструментам, объединяет ответы и формирует финальный ответ.  
+- **Оценка**: сравнение с эталонным ответом по точности и полноте.
+
+### Результаты авторов  
+- При увеличении количества изображений точность моделей падает заметно.  
+- Наибольшие потери наблюдаются в задачах, требующих кросс‑изображенческого привязки и планирования инструментов.  
+- Текущие MLLM не используют визуальные доказательства глубоко, а полагаются на текстовые подсказки.
+
+### Ограничения  
+- Benchmark ограничен 339 вопросами, что может не покрывать все типы визуальных взаимосвязей.  
+- Оценка основана только на точности, без анализа латентных задержек и энергопотребления.  
+- Нет подробных метрик по эффективности использования внешних инструментов.
+
+### Практическое применение  
+| Сценарий | Задача | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения / оборудование |
+|----------|--------|--------------|--------------|------------------|---------------------------|
+| **Видеонаблюдение** | Распознавание событий на нескольких камерах | Слой агрегации визуальных признаков перед LLM | Добавить модуль кросс‑изображенческого внимания | Улучшение точности распознавания сложных событий | Требует GPU/NPU, 10–20 ms задержка |
+| **Интеллектуальный ассистент** | Ответы на вопросы о продукте, где нужны изображения разных углов | Runtime‑плагин для планирования запросов к внешним API | Интегрировать MI‑MMSearch‑планировщик | Снижение количества неверных ответов | CPU inference, 50 ms, 200 MB RAM |
+| **Робототехника** | Навигация с использованием карт и визуальных маркеров | Оператор агрегации визуальных и текстовых данных в пайплайне | Встроить модуль кросс‑изображенческого grounding | Более надёжное ориентирование в сложных средах | Embedded MCU, 5 ms, 10 MB RAM |
+
+### Применимость по направлениям  
+- Computer Vision – Да, benchmark напрямую связан с визуальными задачами.  
+- LLM/NLP – Да, использует большие языковые модели.  
+- Embedded/MCU – Нет, требуются ресурсы для обработки нескольких изображений и внешних запросов.  
+- Mobile – Возможно, если использовать оптимизированный NPU и компрессированные модели; ограничено памятью и энергопотреблением.  
+- Robotics – Да, особенно для задач, где требуется объединение визуальных и текстовых данных.  
+- CPU inference – Да, но с высокой задержкой при больших изображениях.  
+- GPU/NPU inference – Да, оптимально для параллельной обработки изображений.  
+- Training – Нет, benchmark предназначен для оценки, а не обучения.  
+- Memory – Возможно, но требует аккуратного управления буферами.  
+- Energy efficiency – Нет, пока не исследовано.  
+- Architectures – Да, можно использовать как слой в архитектуре MLLM.  
+- Audio/Speech – Нет, не затрагивает аудио.  
+- Time series – Нет, не связано с временными рядами.  
+- Generative AI – Возможно, если генерировать ответы, но не основной фокус.  
+- Reinforcement learning – Нет, benchmark не предусматривает RL.  
+- Scientific ML – Нет, не ориентирован на научные данные.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: существующая MLLM без кросс‑изображенческого внимания (например, BLIP‑2).  
+- **Изменение**: добавить модуль «Cross‑Image Attention» (C‑IA) перед LLM, который агрегирует признаки всех изображений в единую репрезентацию.  
+- **Датасет**: взять подмножество MI‑MMSearch (50 вопросов на 3‑изображения).  
+- **Метрики**: точность ответа, время инференса, потребление памяти.  
+- **Критерий успеха**: увеличение точности не менее 5 % при росте времени инференса не более 20 %.  
+- **Оценка**: сравнить с baseline по всем метрикам, провести статистический тест (t‑test) для проверки значимости.
+
+**Исходная аннотация (EN):**
+
+Multimodal large language models (MLLMs) are now capable of leveraging external search tools for visual question answering. However, existing multimodal deep research systems still exhibit shallow multimodal reasoning. Current benchmarks typically rely on a single image, after which retrieval and reasoning proceed largely in the textual domain. Likewise, most data generation pipelines remain text-centric, using images primarily as retrieval cues rather than integral components of reasoning. This setup fails to capture challenges such as cross-image evidence aggregation, visual disambiguation, and reasoning over distributed visual context. To quantify these limitations, we introduce MI-MMSearch, a benchmark of 339 questions spanning 1-image, 2-image, and 3-image settings. Our tasks require joint reasoning over interconnected visual and textual evidence distributed across multiple images and external knowledge sources, preventing reliance on single-image or text-only shortcuts. The evaluations of state-of-the-art multimodal search agents on our benchmark reveals significant performance degradation as image cardinality increases, exposing failures in cross-image grounding, planning, and multimodal tool use. These findings highlight the need for deeper integration of visual evidence in future MLLM-based research agents.
+
 <!-- paper-id: arxiv:2612.17326 -->
 ## Cognitive Zeitgeist: Interactive Framework to map how Tools impact Humans
 http://arxiv.org/abs/2612.17326v1
