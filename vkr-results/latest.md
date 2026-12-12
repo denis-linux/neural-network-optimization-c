@@ -1,8 +1,72 @@
 # Neural Network Research Searcher
-2026-12-12T13:34:44
+2026-12-12T13:35:34
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 59), ('pending', 70)]
+[('analyzed', 60), ('pending', 69)]
+
+## From Contrastive Embeddings to Generative Manifolds: Vocabulary-Free Output Heads for Small Language Models
+http://arxiv.org/abs/2612.17062v1
+
+### Проблема  
+Большие словари небольших языковых моделей (SLM) занимают от 50 % до 94 % параметров в матрицах встраивания/вывода (V × d), что увеличивает размер модели и ухудшает представление редких слов.
+
+### Концепция  
+IsoLM заменяет свободные таблицы встраивания на замороженный семантический манипулей, полученный из контрастного энкодера (google/embeddinggemma‑2). Для приведения статической геометрии к генеративной манипуляции применяются ZCA‑whitening, L2‑нормализация, обучаемый логит‑температурный коэффициент, легкий адаптер‑резидуал и MLP‑смещение, зависящее от встраивания.
+
+### Как работает  
+1. **Контрастный энкодер** выдаёт векторы, которые после ZCA‑whitening и нормализации находятся на гиперсфере.  
+2. **Логит‑температура** и **адаптер‑резидуал** корректируют масштаб и смещение.  
+3. **MLP‑смещение** добавляет условие на встраивание, превращая статический геометрию в генеративный манипулей.  
+4. Модель генерирует токены, используя только эти преобразования, без обучаемых таблиц словаря.
+
+### Результаты авторов  
+| Датасет | Параметры IsoLM | Параметры Scratch | PPL (validation) | Top‑1 Accuracy | Rare‑word PPL | Улучшение |
+|---------|-----------------|-------------------|------------------|----------------|---------------|-----------|
+| TinyStories (V=24 k) | 4.77 M | 22.00 M | 5.53 vs. 5.60 | 58.25 % vs. 57.57 % | 21 440.8 vs. 32 060 876.2 | 1.5× (PPL), 1.3× (acc), 1 495× (rare) |
+| WikiText‑103 (V=100 k) | 4.77 M | 80.44 M | – | 32.67 % vs. 31.94 % | – | 75.5× (rare) |
+| 4‑layer (d=512, V=30 k) | InOutStruct128 (15.67 M) | – | 56.14 vs. 54.37 | – | – | 1.77 PPL, 2.8× меньше параметров |
+| WikiText‑103 (official test) | HybridLex32 (16.66 M) | Scratch (43.60 M) | 47.14 vs. 54.37 | – | – | 31.01 % (PPL) |
+
+BLiMP 6‑suite: синтаксическая точность 54.3 % (Scratch) → 70.0 % (Pure) → 76.5 % (HybridLex32) без переобучения.
+
+### Ограничения  
+* Не приведены данные о скорости генерации и энергопотреблении.  
+* Эффективность зависит от качества предварительно обученного контрастного энкодера.  
+* Показаны только результаты на текстовых корпусах; перенос на другие типы данных не подтверждён.
+
+### Практическое применение  
+Модели IsoLM подходят для задач, где критичен размер модели и поддержка редких слов: чат‑боты, генерация текста на ограниченных ресурсах, офлайн‑инференс на edge‑устройствах.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Нет | Модель ориентирована на текст, без визуальных входов. |
+| LLM/NLP | Да | Улучшает генерацию и поддержку редких слов. |
+| Embedded/MCU | Возможно | Параметры малы, но требуется оценка памяти и вычислений. |
+| Mobile | Возможно | Меньший размер, но нужна проверка задержки и энергии. |
+| Robotics | Нет | Не предназначено для робототехнических задач. |
+| CPU inference | Да | Легкая архитектура, подходит для CPU. |
+| GPU/NPU inference | Да | Модель может использовать GPU/NPU, но не проверено. |
+| Training | Нет | Модель не обучается, только инференс. |
+| Memory | Да | Значительно меньше памяти, чем у Scratch. |
+| Energy efficiency | Неясно | Нет данных о потреблении энергии. |
+| Architectures | Да | Предлагает новую архитектуру без словарей. |
+| Audio/Speech | Нет | Не предназначено для аудио. |
+| Time series | Нет | Не тестировалось на временных рядах. |
+| Generative AI | Да | Улучшает генерацию текста. |
+| Reinforcement learning | Нет | Не применимо напрямую. |
+| Scientific ML | Нет | Не проверено на научных данных. |
+
+### Эксперимент  
+* **Датасеты**: TinyStories (1 M–180 M токенов, V=24 k), WikiText‑103 (V=100 k, 40 M токенов).  
+* **Архитектура**: 2‑слойный трансформер (IsoLM Pure 2L) и 4‑слойный (d=512, V=30 k).  
+* **Сравнение**: IsoLM против Scratch‑моделей с обучаемыми таблицами.  
+* **Метрики**: perplexity, top‑1 accuracy, rare‑word perplexity, BLiMP синтаксическая точность.  
+* **Результаты**: IsoLM демонстрирует улучшения в PPL, точности и поддержку редких слов при 4‑6× меньшем количестве параметров.
+**Исходная аннотация (EN):**
+
+Small Language Models (SLMs) with large word vocabularies spend 50%-94% of parameters on learned embedding and unembedding matrices (V x d), inflating footprints and starving rare tail words. We introduce IsoLM (Isotropic Language Model), replacing free lexical lookup tables with a frozen semantic manifold extracted from a contrastive encoder (google/embeddinggemma-2). Because raw contrastive vectors collapse into a narrow anisotropic cone, naive cosine prediction lags; float32 ZCA whitening with L2 hypersphere normalization, learned logit temperature, a lightweight residual adapter, and an embedding-conditioned bias MLP convert the static geometry into a generative manifold. Across TinyStories (1M-180M tokens, V=24k), a 4.77M-parameter IsoLM Pure 2L outperforms a 4.6x larger Scratch 2L baseline (22.00M) on validation PPL (5.53 vs. 5.60), top-1 accuracy (58.25% vs. 57.57%), and rare-word PPL (21,440.8 vs. 32,060,876.2; 1,495x better). On WikiText-103 (V=100k, 40M tokens), Pure IsoLM stays fixed at 4.77M params (16.9x smaller than 80.44M Scratch) while improving top-1 accuracy (32.67% vs. 31.94%) and rare PPL by 75.5x. In controlled 4-layer (d=512, V=30k) tests, InOutStruct128 (15.67M) narrows the closed test gap to 1.77 PPL (56.14 vs. 54.37) with 2.8x fewer params, while a rank-32 lexical residual (HybridLex32, 16.66M) beats Scratch (43.60M) on WikiText-103 official test (47.14 vs. 54.37 PPL; 31.01 at 40M tokens). Dynamic zero-shot OOV encoding also lifts BLiMP 6-suite syntax accuracy from 54.3% (Scratch) to 70.0% (Pure) and 76.5% (HybridLex32) without retraining.
+
 
 ## Tackling GNARLy Problems: Graph Neural Algorithmic Reasoning Reimagined through Reinforcement Learning
 http://arxiv.org/abs/2509.18930v4
