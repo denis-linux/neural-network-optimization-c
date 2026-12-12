@@ -1,8 +1,66 @@
 # Neural Network Research Searcher
-2026-12-12T13:36:47
+2026-12-12T13:37:22
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 61), ('pending', 78)]
+[('analyzed', 62), ('pending', 77)]
+
+## Early Hallucination Detection in Small Language Models via Confidence Trajectories
+http://arxiv.org/abs/2612.16213v1
+
+### Проблема  
+Малые языковые модели (меньше 7 млрд параметров) быстро генерируют ответы, но часто содержат **фактические галлюцинации**. Для приложений с низкой задержкой необходимо обнаруживать такие ошибки **до завершения ответа** и при ограниченных ресурсах.
+
+### Концепция  
+Использовать **токен‑уровневую траекторию уверенности** модели (энтропия, максимальная вероятность и изменение энтропии) как компактный сигнал для раннего обнаружения галлюцинаций. Метод называется **TrajECT**.
+
+### Как работает  
+1. Для каждого токена вычисляются три признака:  
+   - энтропия распределения вероятностей  
+   - максимальная вероятность  
+   - изменение энтропии по сравнению с предыдущим токеном.  
+2. Полученная последовательность признаков подаётся в небольшую одностороннюю рекуррентную сеть, которая в каждом шаге обновляет оценку вероятности галлюцинации.  
+3. Оценка обновляется **константным временем** на токен, что позволяет использовать её в режиме реального времени.
+
+### Результаты авторов  
+- На шести датасетах вопросов‑ответов (closed‑book) AUROC в режиме leave‑one‑dataset‑out сопоставим с более сложными детекторами.  
+- В двух типах ошибок галлюцинаций TrajECT демонстрирует высокую переносимость (cross‑failure‑mode transfer).  
+- Эффективность достигается при небольшом объёме параметров и низкой вычислительной нагрузке.
+
+### Ограничения  
+- Оценка основана только на токен‑уровневой уверенности; не учитывает контекст более широкого уровня.  
+- Нет данных о работе в реальных приложениях с ограниченной памятью/энергией.  
+- Метод не проверен на больших языковых моделях (>7 B параметров).
+
+### Практическое применение  
+- Интеграция в сервисы, где требуется мгновенная проверка ответов (чат‑боты, голосовые ассистенты).  
+- Использование как предварительный фильтр перед более дорогими детекторами.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Нет | Метод ориентирован на языковые модели. |
+| LLM/NLP | Да | Прямое применение к небольшим языковым моделям. |
+| Embedded/MCU | Возможно | Требуется оценка памяти и вычислений; пока нет данных. |
+| Mobile | Возможно | Потребность в низкой задержке, но не подтверждена. |
+| Robotics | Нет | Не связано с обработкой текста. |
+| CPU inference | Да | Небольшой рекуррентный слой легко выполнять на CPU. |
+| GPU/NPU inference | Да | Легко параллелизовать, но не критично. |
+| Training | Нет | Метод предназначен для инференса, а не обучения. |
+| Memory | Возможно | Потребность в небольшом буфере, но детали не указаны. |
+| Energy efficiency | Возможно | Низкая вычислительная нагрузка, но нет измерений. |
+| Architectures | Да | Универсален для любых SLM. |
+| Audio/Speech | Нет | Не обрабатывает аудио. |
+| Time series | Нет | Не предназначен для временных рядов. |
+| Generative AI | Да | Применим к генеративным задачам. |
+| Reinforcement learning | Нет | Нет связи с RL. |
+| Scientific ML | Нет | Не ориентирован на научные модели. |
+
+### Эксперимент  
+Проведено сравнение на шести датасетах вопросов‑ответов (closed‑book). Для каждого датасета обучался TrajECT, а затем оценивался AUROC в режиме leave‑one‑dataset‑out. Также протестирована переносимость между двумя типами ошибок галлюцинаций. Детали: размер модели, параметры обучения и точные метрики не раскрыты в аннотации.
+**Исходная аннотация (EN):**
+
+Small Language Models (SLMs) under 7 billion parameters are attractive for low-latency and cost-sensitive applications. However, their tendency towards hallucinations presents itself as a downside. This makes hallucination detection for SLMs important, and because these models usually operate in low-latency settings, detectors must operate under the same constraints. We study whether the model's token-level confidence trajectory can provide a compact signal for detecting factual hallucinations, including before a response is complete. We also present Trajectory of Evolution of Confidence across Tokens (TrajECT), a method that uses a compact feature set, can score partial responses efficiently, and remains competitive with richer hallucination detection methods. TrajECT represents each response as the token-wise evolution of entropy, maximum probability, and entropy change, then scores the sequence with a small recurrent model to predict whether the response contains a factual hallucination. Across closed-book responses from six question-answering datasets, its leave-one-dataset-out area under the receiver operating characteristic curve (AUROC) is competitive with feature-rich white-box hallucination detectors. Across two hallucination failure modes, TrajECT is also a top performer in cross-failure-mode transfer among learned detectors. Because its recurrent encoder is unidirectional, TrajECT updates its score in constant time per generated token. These results identify confidence trajectories as a compact, cross-dataset signal for early factual hallucination detection in small language models.
+
 
 ## Small Language Models for Verified OpenQASM State Preparation
 http://arxiv.org/abs/2612.16559v1
