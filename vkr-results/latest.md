@@ -1,8 +1,69 @@
 # Neural Network Research Searcher
-2026-12-12T13:37:22
+2026-12-12T13:38:07
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 62), ('pending', 77)]
+[('analyzed', 63), ('pending', 76)]
+
+## On the Robustness of Small Language Models for Smishing Detection Against Adversarial Text Perturbations
+http://arxiv.org/abs/2612.15995v1
+
+### Проблема  
+Smishing‑детекторы, работающие на небольших языковых моделях (SLM), часто применяются на устройствах, но их устойчивость к реальным текстовым искажениям (adversarial perturbations) не изучена. Это критично, поскольку злоумышленники могут легко модифицировать SMS, чтобы обойти систему.
+
+### Концепция  
+Проведено сравнение шести открытых SLM (3–10 B параметров) на корпусе из 2 107 SMS. Оценка проводилась с помощью черного‑коробочного фреймворка, который генерирует варианты сообщений с различными уровнями искажения (символьный, словесный, предложный, многоуровневый) и отбрасывает те, что не сохраняют семантическую схожесть. Для каждой модели использовались четыре конфигурации подсказок (role framing и output mode).
+
+### Как работает  
+1. **Генерация искажений** – применяются случайные перестановки, замены, вставки и перефразировки.  
+2. **Фильтрация** – сохраняются только варианты, сходные по смыслу с оригиналом.  
+3. **Тестирование** – каждая модель классифицирует чистые и искажённые сообщения, а также генерирует объяснения (rationales).  
+4. **Анализ** – измеряется процент успешных обходов, влияние подсказок на метки и объяснения.
+
+### Результаты авторов  
+- **Успех обхода**: наибольший процент – при предложном перефразировании; при символьных искажениях чаще ложные срабатывания (правильные сообщения помечаются как smishing).  
+- **Стабильность**: метки в целом устойчивы к разным подсказкам, но добавление объяснений или экспертного фрейминга может менять результат, иногда в противоположном направлении.  
+- **Объяснения**: для корректных пар (чистый–искажённый) объяснения более похожи, чем для несвязанных сообщений с одинаковой меткой, что указывает на сохранение контекстной информации.  
+- **Разнообразие моделей**: существенные различия в устойчивости между моделями.
+
+### Ограничения  
+- Оценка ограничена только шестью моделями и одним корпусом SMS.  
+- Не исследованы динамические атаки (например, последовательные изменения).  
+- Нет анализа влияния размера модели на энергоэффективность и задержку.  
+
+### Практическое применение  
+Результаты показывают, что небольшие языковые модели могут использоваться для smishing‑детекции на устройстве, но необходимо учитывать тип искажения и конфигурацию подсказки. Для практики рекомендуется выбирать модели с наименьшим процентом ложных срабатываний при символьных искажениях и использовать подсказки, которые минимально влияют на метки.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Нет | Модель обучена на текст, не обрабатывает изображения. |
+| LLM/NLP | Да | Языковые модели специально для текста. |
+| Embedded/MCU | Возможно | Требуется оценка памяти/вычислений/энергии; модели 3–10 B могут быть слишком тяжёлыми. |
+| Mobile | Возможно | Аналогично embedded; возможна оптимизация, но без данных о задержке. |
+| Robotics | Нет | Не связано с обработкой текста. |
+| CPU inference | Да | Модели можно запускать на CPU, но с высокой нагрузкой. |
+| GPU/NPU inference | Да | Для ускорения инференса подходят GPU/NPU. |
+| Training | Нет | Исследование только инференса, не обучающего процесса. |
+| Memory | Нет | Нет конкретных цифр по потреблению памяти. |
+| Energy efficiency | Нет | Нет измерений энергопотребления. |
+| Architectures | Да | Описаны шесть разных архитектур SLM. |
+| Audio/Speech | Нет | Модели работают только с текстом. |
+| Time series | Нет | Не рассматривается временной аспект. |
+| Generative AI | Да | Модели генерируют объяснения. |
+| Reinforcement learning | Нет | Не использовался RL. |
+| Scientific ML | Нет | Не относится к научным задачам. |
+
+### Эксперимент  
+- **Данные**: 2 107 SMS (приблизительно сбалансированная выборка).  
+- **Модели**: шесть открытых SLM (3–10 B параметров).  
+- **Искажения**: символьные, словесные, предложные, многоуровневые; фильтрация по семантической схожести.  
+- **Подсказки**: четыре конфигурации (разные role framing и output mode).  
+- **Метрики**: процент успешных обходов, процент ложных срабатываний, стабильность меток, сходство объяснений.  
+- **Результаты**: предложные перефразировки дают наибольший evasion rate; символьные искажения приводят к ложным срабатываниям; влияние подсказок варьируется по моделям.
+**Исходная аннотация (EN):**
+
+Small language models (SLMs) are promising for on-device smishing (SMS phishing) detection, yet their robustness to realistic text perturbations remains understudied. We evaluate six open-weight, instruction-tuned SLMs (3-10B parameters) on a near-balanced corpus of 2,107 SMS messages, examining prediction robustness, prompt-configuration sensitivity, and explanation reliability. Our black-box framework applies character-, word-, sentence-, and multi-level perturbations, retaining only variants that satisfy a semantic-similarity threshold. We evaluate each model under four prompt configurations varying role framing and output mode. Our results reveal attack-specific failure modes. Among retained variants, sentence-level paraphrasing yields the highest observed evasion rate, whereas character-level perturbations primarily cause legitimate messages to be misclassified as smishing, which is a failure mode not captured by attack success rate alone. Predictions are generally stable across prompt configurations, but requesting explanations or adding expert framing can alter labels, with model-dependent and sometimes opposing effects. For one model, rationale generation itself depends on prompt framing. When both clean and perturbed predictions are correct, rationales for true clean-perturbed pairs are more similar than rationales for unrelated clean messages with the same predicted label, indicating that explanations retain message-specific information. Overall, the robustness of SLM-based smishing detection depends on both perturbation type and prompt configuration, with substantial variation across models. We release our perturbation pipeline, prompt templates, and evaluation code to support reproducibility.
+
 
 ## Early Hallucination Detection in Small Language Models via Confidence Trajectories
 http://arxiv.org/abs/2612.16213v1
