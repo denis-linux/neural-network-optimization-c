@@ -1,8 +1,83 @@
 # Neural Network Research Searcher
-2026-12-12T13:09:19
+2026-12-12T13:10:02
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 19), ('pending', 101)]
+[('analyzed', 20), ('pending', 100)]
+
+## EfficientStream: Towards Real-Time Streaming Video Understanding on Mobile Devices
+https://arxiv.org/abs/2612.17232
+
+### Проблема  
+Модели потоковой обработки видео на мобильных устройствах не успевают одновременно:  
+1. Следить за текущим кадром в реальном времени.  
+2. Хранить контекст событий из прошлого.  
+3. Отвечать только при наступлении события, не выдавая лишних ответов.  
+
+Текущие LLM‑подходы либо перестраивают контекст на каждом шаге, либо забывают прошлое, либо отвечают преждевременно и продолжают отвечать после события.
+
+### Концепция  
+EfficientStream – потоковый видео‑LLM, который  
+- **Кэширует** каждый сегмент (chunk) один раз и хранит его в памяти/диске.  
+- **Эвакуирует** старые ключи/значения только из слоёв внимания, а не из всего контекста.  
+- **Тренируется** на «одно‑разовое» ответе на событие, используя коррекцию времени и переобучение на собственных ошибках.  
+
+Таким образом устраняется избыточная работа и повышается точность.
+
+### Как работает  
+1. **Кэширование**: при первом проходе сегмент кодируется и сохраняется.  
+2. **Эвакуация**: при необходимости старые ключи/значения выгружаются в диск, но остаются доступными для восстановления.  
+3. **Восстановление**: при запросе о прошлом событии кэш загружается без повторного кодирования.  
+4. **Тренировка**:  
+   - Стримы заканчиваются на моменте ответа, чтобы модель не видела ошибки.  
+   - Время отклика корректируется, чтобы модель училась отвечать только после события.  
+   - Ошибочные ответы переобучаются, повышая OVO‑Timing F1 на 7.8 %.  
+
+### Результаты авторов  
+| Показатель | Значение |
+|------------|----------|
+| Скорость (GPU) | 2.6× быстрее, чем перестройка контекста |
+| Точность | Comparable accuracy с существующими моделями |
+| Энергопотребление (iPhone 17 Pro) | 8 % батареи за час живого видео |
+| Время до первого токена | 0.12 с |
+
+### Ограничения  
+- Данные о точных ресурсных затратах на разных мобильных платформах не приведены.  
+- Показатели памяти и задержки ограничены только iPhone 17 Pro; перенос на другие устройства не гарантирован.  
+- Не описаны детали реализации дискового кэша и его влияния на энергоэффективность.  
+
+### Практическое применение  
+- Мобильные ассистенты (смарт‑очки, телефоны) с потоковой обработкой видео.  
+- Системы мониторинга, где требуется реагировать только на события.  
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Модель обрабатывает видео в реальном времени. |
+| LLM/NLP | Да | Использует LLM для генерации ответов. |
+| Embedded/MCU | Неясно | Требуется оценка памяти/вычислений/энергии на MCU. |
+| Mobile | Да | Демонстрировано на iPhone 17 Pro. |
+| Robotics | Возможно | Может применяться, но не проверено. |
+| CPU inference | Возможно | Скорость не указана, но кэширование может помочь. |
+| GPU/NPU inference | Да | Быстрее на GPU, кэширование совместимо с NPU. |
+| Training | Да | Предлагается методика обучения. |
+| Memory | Да | Кэширование снижает повторное кодирование, но требует дискового пространства. |
+| Energy efficiency | Да | 8 % батареи за час – хороший показатель. |
+| Architectures | Да | Архитектура кэширования и эвакуации ключей/значений. |
+| Audio/Speech | Нет | Не рассматривается аудио. |
+| Time series | Да | Видео как временной ряд, но фокус на события. |
+| Generative AI | Да | Генерация ответов на события. |
+| Reinforcement learning | Нет | Не упоминается RL. |
+| Scientific ML | Нет | Не применимо напрямую. |
+
+### Эксперимент  
+Авторы провели сравнение на GPU и iPhone 17 Pro.  
+- На GPU сравнивали EfficientStream‑0.8B с моделью, перестраивающей контекст, измеряя время и точность.  
+- На iPhone 17 Pro оценивали энергопотребление, время до первого токена и продолжительность работы в режиме живого видео.  
+- Для обучения использовали потоковые видео‑стримы, корректируя время ответа и переобучая модель на ошибочных ответах, что улучшило OVO‑Timing F1 на 7.8 %.
+**Исходная аннотация (EN):**
+
+A video assistant on a phone or smart glasses must keep pace with the camera, retrieve events from long ago, and speak only when it should. Current streaming video LLMs miss at least one of these needs. Rebuilding the context at every step is slower than real time, keeping only recent frames forgets the past, and most models answer before the awaited event and keep answering after it. The fix for all three is to avoid redundant work, which a video assistant pays for at every chunk. We present EfficientStream, a streaming video LLM that does not rebuild its context at every step, stores each chunk once, and is trained to answer once per event. It caches the context and, in hybrid models, evicts old chunks only from the attention layers. Evicted keys and values go to disk, and a question about the past places them back without re-encoding any frame. We trace early and redundant answers to training streams that end at the answer and do not show the model its mistakes. Timing correction extends these streams past the answer and trains on the model's rollouts, relabeling only its wrong answers, which raises OVO-Timing F1 by 7.8%. By avoiding redundant work, EfficientStream sets a new accuracy-latency frontier among streaming video LLMs. On a GPU, caching makes EfficientStream-0.8B 2.6x faster than rebuilding its context, at comparable accuracy. On an iPhone 17 Pro, EfficientStream-0.8B streams live video for an hour on 8% of the battery, with a time to first token of 0.12 s. Code and models will be released. Code: https://github.com/ahmedheakl/EfficientStream
+
 
 ## Unlocking Compositional Visual Generation via Reinforcement Learning
 https://arxiv.org/abs/2612.16496
