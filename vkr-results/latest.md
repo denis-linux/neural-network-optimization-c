@@ -1,8 +1,74 @@
 # Neural Network Research Searcher
-2026-12-12T12:59:36
+2026-12-12T13:00:19
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 4), ('pending', 116)]
+[('analyzed', 5), ('pending', 115)]
+
+## GoodCodeBench: Evaluating Repository-Level Maintainability Agents from Real Code Reviews
+https://arxiv.org/abs/2612.07307
+
+### Проблема  
+Большинство существующих бенчмарков LLM‑моделей оценивают только прохождение тестов, игнорируя важный аспект — поддерживаемость кода. В реальных pull‑requests ревьюеры требуют улучшения модульности, API, упрощения логики и устранения дублирования, даже когда тесты уже проходят.
+
+### Концепция  
+GoodCodeBench создаёт набор из 100 задач по реальным обзорам кода, собранных из 91 репозитория GitHub, 13 языков и 7 Docker‑окружений. Задачи охватывают модульность, дизайн API, дублирование, сложность, тестируемость и читаемость. Модели редактируют код в изолированных контейнерах, а результаты оцениваются тремя LLM‑жюри и статическими проверками.
+
+### Как работает  
+1. **Подготовка**: В контейнере загружается ветка без истории Git.  
+2. **Редактирование**: Модель применяет патч, чтобы удовлетворить требования ревью.  
+3. **Проверка**: Патч компилируется и проходит существующие тесты.  
+4. **Оценка**: Три независимых LLM‑жюри (разные семейства) оценивают полноту исправления, а статические инструменты проверяют сложность и дублирование.  
+5. **Результат**: Патч считается успешным, если компилируется, тесты проходят и получает одобрение всех жюри.
+
+### Результаты авторов  
+- 90.2 % патчей компилируются и сохраняют прохождение тестов.  
+- 51.5 % из них не удовлетворяют требованиям поддерживаемости (частичные миграции, тонкие обёртки, скрытые ошибки).  
+- 43.8 % получили одобрение всех трёх жюри.  
+- Лучшие модели: Claude Fable 5.2 (72 %), GPT‑6.1 Terra (71 %).  
+- Открытые модели: Kimi‑K3 (38 %).  
+- Модели, которые почти всегда сохраняют тесты, могут иметь низкую оценку поддерживаемости (до 26 %).
+
+### Ограничения  
+- Оценка основана на LLM‑жюри, что может вводить субъективность.  
+- Патчи проверяются только в изолированных контейнерах без истории Git, что не отражает реальную интеграцию.  
+- Нет данных о влиянии изменений на производительность или безопасность.  
+- Ограниченный набор языков и задач (13 языков, 100 задач).
+
+### Практическое применение  
+GoodCodeBench может использоваться для:  
+- Тестирования и сравнения LLM‑агентов, способных улучшать поддерживаемость кода.  
+- Обучения моделей на реальных задачах ревью.  
+- Разработки инструментов CI/CD, автоматически предлагающих улучшения кода.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Нет | Тесты не связаны с изображениями. |
+| LLM/NLP | Да | Основная цель – генерация кода и оценка. |
+| Embedded/MCU | Неясно | Нет данных о памяти/энергии. |
+| Mobile | Неясно | Нет информации о мобильных ограничениях. |
+| Robotics | Нет | Не рассматриваются роботы. |
+| CPU inference | Да | Модели запускаются на CPU в Docker. |
+| GPU/NPU inference | Возможно | Возможна GPU‑ускоренная версия, но не проверено. |
+| Training | Нет | Тестируется только inference. |
+| Memory | Неясно | Нет метрик использования памяти. |
+| Energy efficiency | Неясно | Нет измерений энергопотребления. |
+| Architectures | Да | Оцениваются различные архитектуры LLM. |
+| Audio/Speech | Нет | Не применимо. |
+| Time series | Нет | Не рассматриваются временные ряды. |
+| Generative AI | Да | Генерация кода – генеративная задача. |
+| Reinforcement learning | Нет | Нет RL‑компонента. |
+| Scientific ML | Нет | Не связано с научными моделями. |
+
+### Эксперимент  
+- **Подготовка**: 100 задач из 91 репозитория, 13 языков, 7 Docker‑окружений.  
+- **Модели**: 13 LLM‑семейств, 1 300 запусков.  
+- **Метрика**: Компиляция + прохождение тестов + одобрение 3 жюри.  
+- **Результаты**: 90.2 % компилируются, 43.8 % одобрены всеми жюри. Лучшие модели — Claude Fable 5.2 и GPT‑6.1 Terra.
+**Исходная аннотация (EN):**
+
+LLMs increasingly write production code, yet most benchmarks only check expected test outputs. Selected on test pass rates, models grow strong at passing tests while code maintainability goes unmeasured. In real pull requests, reviewers ask authors to decouple modules, clean up APIs, simplify logic, or remove duplicate code on branches where tests already pass. We present GoodCodeBench, a benchmark of 100 code-review tasks across 91 GitHub repositories, 13 languages, and 7 offline Docker lanes spanning modularity, API design, duplication, complexity, testability, and readability. In offline containers without later Git history, agents edit code to address the review. Patches that compile and pass existing tests are graded by three LLM judges from distinct model families (given downstream callers and the human merged fix to check completeness while allowing alternative designs) and static complexity and duplication checks. Across 13 models (1,300 runs), 90.2% of patches compile and keep existing tests passing. Yet keeping tests green does not resolve the review: 51.5% of test-passing patches fail maintainability review due to partial migrations, thin wrappers, or silent bugs on untested paths. Only 43.8% of runs earn unanimous three-judge approval, led by Claude Fable 5.2 (72%) and GPT-6.1 Terra (71%), while open-weight Kimi-K3 hits 38% and models keeping tests green on over 95% of tasks score as low as 26%.
+
 
 ## B-MEM: Belief-Grounded Procedural Knowledge Use for LLM Agents
 https://arxiv.org/abs/2612.16400
