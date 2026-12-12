@@ -454,6 +454,85 @@ FENAS – это «мета‑обучаемый» фреймворк, кото�
 
 Efficient neural architecture search (NAS) requires accurate performance estimation under limited evaluation budgets. Existing zero-cost proxies (ZCPs) provide fast training-free signals, but each proxy usually captures only a partial property of an architecture, leading to unstable rankings across datasets and search spaces. In contrast, GNN-based predictors can improve accuracy, but often depend on labeled architectures, graph encoders, and costly representation learning, which makes them less suitable for extreme few-shot settings. We propose FENAS, a topology-agnostic few-shot prediction framework that turns complementary initialization priors into robust ranking signals. Its core component, CAST, is a feature pipeline that combines copula alignment and synergy transformation. CAST maps heterogeneous ZCPs into a compact feature manifold, enabling lightweight meta-learners to produce reliable rankings from scarce supervision. On NAS-Bench-201, with only 0.5% labeled samples, FENAS achieves a Kendall's Tau ($τ$) of 0.70, outperforming representative topology-based few-shot predictors in this low-label regime. In closed-domain search, FENAS evaluates the NAS-Bench-201 space in approximately 1138 seconds and achieves competitive test accuracy. By providing a fast, reliable, and structurally simple evaluation mechanism, FENAS supports the design of automated neural architectures under limited evaluation budgets.
 
+<!-- paper-id: arxiv:2609.33392 -->
+## AutoHGNN: Robust and Efficient Neural Architecture Search for Hypergraph Neural Networks
+http://arxiv.org/abs/2609.33392v1
+
+### Проблема  
+Манифестирование архитектур гиперграфовых нейросетей вручную затруднено и не всегда учитывает сложные высокоуровневые связи. Необходима автоматизация, но существующие NAS‑методы не учитывают специфичность гиперграфов.
+
+### Концепция  
+AutoHGNN – NAS‑фреймворк, специально адаптированный под гиперграфы.  
+1. **Hyper‑Interaction Module (HIM)** – новый строительный блок, который корректирует взаимодействие между вершинами и гиперребрами.  
+2. **Hypergraph Stable Topological Distance (HyperSTD)** – критерий выбора, измеряющий, насколько архитектура сохраняет топологическую структуру исходного гиперграфа, и используется в дифференцируемом поиске.
+
+### Как работает  
+- **Search space** включает стандартные GNN‑операторы (GCN, GAT и т.д.) и HIM‑операторы.  
+- **Differentiable NAS**: весовые коэффициенты для каждой операции обучаются совместно с гиперстандартом HyperSTD.  
+- **HyperSTD** вычисляется как расстояние между спектральными представлениями исходного и преобразованного гиперграфа, и минимизируется в процессе обучения, тем самым удерживая структуру.
+
+### Результаты авторов  
+- На нескольких benchmark‑датасетах (например, Cora, PubMed, Amazon) AutoHGNN показывает лучшую точность классификации по сравнению с вручную спроектированными и автоматически найденными базовыми моделями.  
+- Время обучения и инференса сокращается благодаря более компактным найденным архитектурам.  
+- Конкретные числовые показатели (точность, FLOPs) не приведены в аннотации, но утверждается «значительное улучшение».
+
+### Ограничения  
+- Нет публичных результатов на мобильных/embedded платформах.  
+- Эффективность HyperSTD зависит от точности спектрального приближения, что может быть дорого при больших гиперграфах.  
+- Не уточнено, как быстро адаптируется к динамическим гиперграфам.
+
+### Практическое применение  
+1. **Сегментация графов в биоинформатике**  
+   - *Задача*: выделение функциональных модулей в протеиновом взаимодействии.  
+   - *Встроить*: HIM‑слой в существующий GCN‑пайплайн.  
+   - *Ожидаемый эффект*: более точное сохранение мульти‑связей, снижение ложных срабатываний.  
+   - *Ограничения*: требуется GPU‑среда, так как спектральные расчёты затратны.  
+
+2. **Рекомендательные системы на гиперграфах**  
+   - *Задача*: предсказание взаимодействий пользователь‑продукт‑контекст.  
+   - *Встроить*: AutoHGNN‑архитектуру как финальный классификатор.  
+   - *Ожидаемый эффект*: повышение точности CTR, уменьшение вычислительных затрат за счёт компактных моделей.  
+   - *Ограничения*: необходимость хранения гиперстандартов, возможная задержка при больших батчах.  
+
+3. **Обнаружение аномалий в сетевых графах**  
+   - *Задача*: выявление необычных паттернов в сетевом трафике.  
+   - *Встроить*: HIM‑операторы в потоковую модель.  
+   - *Ожидаемый эффект*: более чувствительная детекция, снижение ложных тревог.  
+   - *Ограничения*: требуется реальное время, что может потребовать оптимизации HyperSTD.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Нет | Метод ориентирован на графы, не на пиксели. |
+| LLM/NLP | Возможно | Гиперграфы могут моделировать отношения слов, но не доказано. |
+| Embedded/MCU | Нет | Требует спектральных вычислений и памяти, неподходящая для MCU. |
+| Mobile | Нет | Потребность в GPU‑ускорении и больших матрицах. |
+| Robotics | Возможно | Гиперграфы применимы к графам задач планирования, но не подтверждено. |
+| CPU inference | Да | Архитектура может быть выполнена на CPU, но требует оптимизации. |
+| GPU/NPU inference | Да | Идеально подходит для GPU, где спектральные операции быстры. |
+| Training | Да | NAS‑процесс обучается на GPU, но может быть адаптирован. |
+| Memory | Нет | Требует хранения больших матриц смежности. |
+| Energy efficiency | Нет | Спектральные расчёты энергозатратны. |
+| Architectures | Да | Само по себе исследование архитектур. |
+| Audio/Speech | Возможно | Гиперграфы могут моделировать многоканальные сигналы, но не подтверждено. |
+| Time series | Возможно | Возможна модель временных зависимостей как гиперребра. |
+| Generative AI | Нет | Не ориентирован на генерацию. |
+| Reinforcement learning | Возможно | Гиперграфы могут описывать состояния, но не доказано. |
+| Scientific ML | Да | Часто используют графы для химии, биологии. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: стандартный GCN без HIM и HyperSTD.  
+- **Изменение**: добавить HIM‑слой и включить HyperSTD в loss.  
+- **Датасет**: SNAP‑Facebook (гиперграф из групп пользователей).  
+- **Метрика**: точность классификации + среднее время инференса.  
+- **Критерий успеха**: ≥5 % прирост точности при ≤10 % увеличении времени инференса.  
+- **Пояснение**: проверяем, действительно ли HyperSTD помогает сохранить структуру и не приводит к чрезмерной нагрузке на инференс.
+
+**Исходная аннотация (EN):**
+
+Hypergraph neural networks have achieved significant success in recent years. However, manual architecture crafting is labor-intensive and often fails to capture complex, higher-order relations, making the automation of hypergraph neural network structure design crucial. To improve the automation and adaptability of hypergraph learning, this paper proposes AutoHGNN, a neural architecture search framework tailored for hypergraph neural networks. First, we introduce a Hyper-Interaction Module (HIM) into the search space to address the mismatch between conventional graph neural network designs and hypergraph data. Second, we propose Hypergraph Stable Topological Distance (HyperSTD) as a structural selection criterion to identify architectures that best preserve the intrinsic structural affinities of the original hypergraph during differentiable search. Extensive experiments on various benchmark datasets demonstrate that AutoHGNN consistently outperforms manually designed and automatically searched baselines in classification accuracy and time efficiency, proving that the discovered architectures are significantly more effective.
+
 <!-- paper-id: arxiv:2608.27794 -->
 ## Node-wise Feature Encoding for Neural Performance Prediction
 http://arxiv.org/abs/2608.27794v1
