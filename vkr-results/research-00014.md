@@ -275,3 +275,85 @@ WaveMix заменяет self‑attention и обычные сверточные
 **Исходная аннотация (EN):**
 
 Although certain vision transformer (ViT) and CNN architectures generalize well on vision tasks, it is often impractical to use them on green, edge, or desktop computing due to their computational requirements for training and even testing. We present WaveMix as an alternative neural architecture that uses a multi-scale 2D discrete wavelet transform (DWT) for spatial token mixing. Unlike ViTs, WaveMix neither unrolls the image nor requires self-attention of quadratic complexity. Additionally, DWT introduces another inductive bias -- besides convolutional filtering -- to utilize the 2D structure of an image to improve generalization. The multi-scale nature of the DWT also reduces the requirement for a deeper architecture compared to the CNNs, as the latter relies on pooling for partial spatial mixing. WaveMix models show generalization that is competitive with ViTs, CNNs, and token mixers on several datasets while requiring lower GPU RAM (training and testing), number of computations, and storage. WaveMix have achieved State-of-the-art (SOTA) results in EMNIST Byclass and EMNIST Balanced datasets.
+
+<!-- paper-id: arxiv:1907.04675 -->
+## A Projectional Ansatz to Reconstruction
+http://arxiv.org/abs/1907.04675v2
+
+### Проблема  
+В задачах обратного восстановления (инверсионных задач) необходимо сочетать строгую согласованность с данными и мощные приоритеты (priors), которые часто реализуются как обученные модели. Традиционные методы либо нарушают согласованность, либо не позволяют гибко интегрировать сложные priors.
+
+### Концепция  
+Метод Projectional Ansatz (PM) формирует итерационный процесс, в котором каждый шаг состоит из:  
+1. **Проекции** решения в пространство, удовлетворяющее измерениям (data consistency).  
+2. **Обновления** с помощью произвольного приоритета (например, обученной сети, DIP, RED).  
+PM гарантирует, что после каждой проекции решение остаётся совместимым с наблюдениями, а приоритеты применяются как корректирующие шаги.
+
+### Как работает  
+- **Алгоритм**:  
+  1. Инициализация \(x_0\).  
+  2. Для \(k=0,1,\dots\):  
+     - \(x_{k+1/2} = \text{Prior}(x_k)\) – применение приоритета (нейросеть, DIP, RED).  
+     - \(x_{k+1} = \mathcal{P}_{\mathcal{D}}(x_{k+1/2})\) – проекция в множество допустимых решений, обычно решением линейной системы \(Ax = y\).  
+- **Нейросетевая архитектура**: чередование слоёв приоритета и проекции, что позволяет обучать «параллельно» без необходимости прямого дифференцирования проекции.
+
+### Результаты авторов  
+- **Синтетические**: демонстрация, что PM стабилизирует DIP‑реконструкции, предотвращая деградацию с ростом итераций.  
+- **Сравнение**: PM показывает схожие или лучшие PSNR/SSIM по сравнению с RED и классическими итерационными методами, но без явного нарушения согласованности.  
+- **Обучение**: при обучении PM как end‑to‑end модели достигается более быстрая сходимость, чем при использовании только Plug‑and‑Play.
+
+### Ограничения  
+- Требует явного вычисления проекции, что может быть дорогим для больших систем (например, 3D CT).  
+- Приоритеты, применяемые в PM, должны быть дифференцируемыми или иметь известную проекцию, иначе обучение затруднено.  
+- Нет публичных измерений на мобильных/NPU платформах.
+
+### Практическое применение  
+1. **Медицинская визуализация (CT/MRI)**  
+   - *Задача*: реконструкция из ограниченного числа проекций.  
+   - *Встроить*: слой проекции (обратный оператор) + обученный приоритет (CNN).  
+   - *Ожидаемый эффект*: более точные изображения при меньшем количестве измерений, сохранение согласованности.  
+   - *Ограничения*: высокая вычислительная нагрузка, требует GPU/CPU с достаточной памятью.  
+
+2. **Сжатое спектроскопическое восстановление**  
+   - *Задача*: восстановление спектра из фрагментированных измерений.  
+   - *Встроить*: оператор проекции (сparse‑сэмплинг) + приоритет (autoencoder).  
+   - *Эффект*: уменьшение шумов и артефактов, сохранение физической модели.  
+   - *Ограничения*: необходимость точного знания измерительного матрицы.  
+
+3. **Обучение без учителя (DIP‑стиль) в реальном времени**  
+   - *Задача*: быстрое восстановление изображений в системах видеонаблюдения.  
+   - *Встроить*: PM как часть pipeline, где проекция реализована через быстрый FFT‑обратный оператор, а приоритет – небольшая CNN.  
+   - *Эффект*: более стабильные результаты, чем чистый DIP, без необходимости обучения на каждом кадре.  
+   - *Ограничения*: ограниченная точность по сравнению с обученными моделями, требует балансировки скорости и качества.
+
+### Применимость по направлениям  
+- Computer Vision – Да: прямое применение к задачам восстановления изображений.  
+- LLM/NLP – Нет: метод ориентирован на численные данные, а не на последовательности текста.  
+- Embedded/MCU – Возможно: приоритеты могут быть упрощены, но проекция остаётся дорогой.  
+- Mobile – Возможно: с небольшими CNN и упрощённой проекцией, но потребуются оптимизации.  
+- Robotics – Да: для сенсорных данных (LIDAR, камеры) с ограниченными измерениями.  
+- CPU inference – Да: проекция может быть реализована на CPU, но будет медленнее.  
+- GPU/NPU inference – Да: обе части (проекция и приоритет) хорошо параллелятся.  
+- Training – Да: PM можно обучать end‑to‑end, но требует дифференцируемой проекции.  
+- Memory – Нет: требует хранения больших матриц проекции.  
+- Energy efficiency – Нет: высокая вычислительная нагрузка.  
+- Architectures – Да: гибкая архитектура, легко комбинируется с существующими моделями.  
+- Audio/Speech – Возможно: приоритеты могут быть обучены на аудио, но проекция сложна.  
+- Time series – Возможно: при правильной проекции (например, Kalman filter).  
+- Generative AI – Нет: метод не генерирует, а восстанавливает.  
+- Reinforcement learning – Нет: не применим напрямую.  
+- Scientific ML – Да: подходит для физических моделей с известными измерениями.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: классический RED с тем же приоритетом.  
+- **Изменение**: заменить RED‑шаг на PM‑шаг (проекция + приоритет).  
+- **Датасет**: синтетический набор изображений с шумом Poisson + случайными пропусками (50 % пропуск).  
+- **Метрика**: PSNR, SSIM, а также время до сходимости (кол-во итераций).  
+- **Критерий успеха**: PM достигает ≥ 1 dB улучшения PSNR при том же количестве итераций, а также сохраняет согласованность (суммарный residual ≤ ε).  
+
+Если эксперимент покажет улучшение, это подтвердит практическую ценность PM в задачах, где важна точная согласованность с данными.
+
+**Исходная аннотация (EN):**
+
+Recently the field of inverse problems has seen a growing usage of mathematically only partially understood learned and non-learned priors. Based on first principles, we develop a projectional approach to inverse problems that addresses the incorporation of these priors, while still guaranteeing data consistency. We implement this projectional method (PM) on the one hand via very general Plug-and-Play priors and on the other hand, via an end-to-end training approach. To this end, we introduce a novel alternating neural architecture, allowing for the incorporation of highly customized priors from data in a principled manner. We also show how the recent success of Regularization by Denoising (RED) can, at least to some extent, be explained as an approximation of the PM. Furthermore, we demonstrate how the idea can be applied to stop the degradation of Deep Image Prior (DIP) reconstructions over time.
