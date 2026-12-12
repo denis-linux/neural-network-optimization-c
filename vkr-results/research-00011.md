@@ -1378,3 +1378,84 @@ SANAI использует **чувствительность‑ориентир
 **Исходная аннотация (EN):**
 
 Quantized neural networks store weights in dense memory, where bit flips caused by voltage scaling, aging, radiation, or deliberate attacks such as RowHammer can severely degrade model behavior. A single corrupted high-order bit can cause misclassifications or nonsensical language-model outputs. Embedded error-correcting codes (ECC) avoid dedicated parity storage by hiding parity within model weights, but existing schemes embed uniformly across layers and bit planes, leave parity unsecured, and tolerate bit-error rates (BERs) only up to about 6%. An adversary aware of sensitive weights and the ECC scheme can also bypass protection by exceeding the correction capability of targeted codewords. We propose SANAI, a sensitivity-guided, bit-plane-selective scheme that protects critical model weights against bit flips with zero additional parity-storage overhead. SANAI secures parity through keyed embedding across a two-dimensional weight space: spread-transform dither modulation binds parity to a secret key, and keyed interleaving disperses concentrated attacks across codewords. We derive a survival law showing that robustness is governed by the correctable fraction t/n rather than by t alone, and a closed-form bound on the protectable fraction of a model. As a streaming checker on an 8x8 systolic array, SANAI verifies weights on the load path with 0.41% area overhead and no additional memory. Across ten vision backbones, three quantization schemes, and ten language models from 82M to 13B parameters, SANAI stays within about one percentage point of clean accuracy at BERs up to 12%, twice the maximum of prior embedded-ECC approaches. It survives fine-tuning bit-exactly, neutralizes progressive and targeted bit-flip attacks, and exactly corrects AttentionBreaker and SilentStriker attacks.
+
+<!-- paper-id: arxiv:2610.27621 -->
+## A Radiation-Hardened, Fault-Aware Quantized Neural Network That Self-Heals
+http://arxiv.org/abs/2610.27621v1
+
+### Проблема  
+Нейронные сети, работающие на COTS‑устройствах в радиационно‑опасных средах (космос, ускорители), страдают от бит‑флепов в весах и активациях. Это приводит к деградации качества инференса, а традиционные методы (ECC, SECDED, FAT) либо требуют дополнительной памяти, либо не способны восстанавливать повреждённые параметры в реальном времени.
+
+### Концепция  
+Метод **Projection Healing** добавляет к FAT‑обучению штраф за смещение, заставляя невредимые веса и активации концентрироваться в низко‑ранговом подпространстве. При обнаружении бит‑флепа в весе система проецирует повреждённый вектор на подпространство, используя оставшиеся «живые» координаты, тем самым восстанавливая значение без копий модели.
+
+### Как работает  
+1. **FAT‑обучение**: модель обучается с учётом случайных бит‑флепов, но без дополнительного хранения реплик.  
+2. **Штраф за смещение**: добавляется регуляризация, которая минимизирует отклонение от низко‑рангового пространства.  
+3. **Восстановление**: при инференсе, если бит‑флеп обнаружен (через ECC‑проверку), повреждённый вес заменяется проекцией на подпространство, построенную из оставшихся корректных координат.  
+4. **Runtime‑heal**: операция выполняется в реальном времени, без остановки инференса и без дополнительной памяти.
+
+### Результаты авторов  
+- На шести регрессионных задачах с квантованными NNs:  
+  - ~23 % снижение «native‑unit excess integral» по сравнению с базовым FAT.  
+  - Средняя удлинённая интервал очистки: 2.04× при +5 % RMSE, 1.96× при +50 % RMSE.  
+  - По сравнению с SECDED: 1.62× и 1.07× соответственно.  
+- Нет данных о влиянии на латентность, энергию или память.
+
+### Ограничения  
+- Эксперименты проведены только на регрессионных задачах; эффективность на классификации/объёмных данных не доказана.  
+- Не указано, как метод масштабируется на большие модели (BERT, ResNet).  
+- Требуется ECC‑проверка для обнаружения бит‑флепов, что добавляет аппаратную сложность.  
+- Нет оценки влияния на энергию и задержку инференса.
+
+### Практическое применение  
+1. **Космические датчики (Computer Vision)**  
+   - *Задача*: сегментация изображений на борту спутника.  
+   - *Встроить*: слой восстановления в runtime‑pipeline после каждой батч‑обработки.  
+   - *Ожидаемый эффект*: увеличение интервала между полными перезапусками модели на ~2×, снижение потерь точности до <5 %.  
+   - *Ограничения*: требуется ECC‑поддержка на GPU/NPU, небольшая задержка (~1 ms) при восстановлении одного веса.  
+
+2. **Мобильные IoT‑устройства (Embedded/MCU)**  
+   - *Задача*: распознавание речи на ARM Cortex‑M.  
+   - *Встроить*: оператор восстановления в слой LSTM/GRU, где веса хранятся в flash.  
+   - *Ожидаемый эффект*: уменьшение количества перезапусков flash‑памяти, экономия энергии за счёт меньшего количества full‑scrub‑ов.  
+   - *Ограничения*: MCU имеет ограниченную память (≤256 KB), поэтому низко‑ранговое пространство должно быть очень компактным.  
+
+3. **Космические дата‑центры (CPU inference)**  
+   - *Задача*: инференс модели NLP (LLM) на серверных CPU.  
+   - *Встроить*: runtime‑heal как часть inference engine, вызываемую при обнаружении ECC‑ошибки.  
+   - *Ожидаемый эффект*: увеличение времени без обслуживания на ~1.5×, снижение потерь точности до <3 %.  
+   - *Ограничения*: LLM‑модели большие, поэтому проекция может потребовать значительных вычислений; возможно потребуется GPU‑ускорение.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Возможно | Доказано на регрессионных задачах, но не на сегментации/объёмных данных. |
+| LLM/NLP | Возможно | Тесты не проводились, но принцип проекции применим к весам трансформеров. |
+| Embedded/MCU | Да | Малый объём памяти, но требуется ECC‑проверка и быстрый восстановительный алгоритм. |
+| Mobile | Возможно | Требует поддержки ECC и низко‑рангового пространства, но потенциально полезно. |
+| Robotics | Неясно | Не исследовано, но может быть применимо к контроллерам. |
+| CPU inference | Да | Пример с LLM‑моделями на CPU возможен. |
+| GPU/NPU inference | Да | Встроенный ECC‑проверка на GPU/NPU позволяет обнаружить бит‑флепы. |
+| Training | Нет | Метод ориентирован на инференс, а не на обучение. |
+| Memory | Да | Не требует дополнительных реплик, экономит память. |
+| Energy efficiency | Возможно | Уменьшение количества full‑scrub‑ов может снизить энергопотребление. |
+| Architectures | Да | Работает на любой архитектуре с ECC‑проверкой. |
+| Audio/Speech | Возможно | Тесты не проводились, но можно применить к RNN/LSTM. |
+| Time series | Возможно | Аналогично аудио, но требуется проверка. |
+| Generative AI | Неясно | Требует больших моделей, неизвестно, как проекция работает с генеративными слоями. |
+| Reinforcement learning | Неясно | Не исследовано. |
+| Scientific ML | Возможно | Модели с большим числом параметров могут использовать проекцию. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: FAT‑обученная модель ResNet‑18 на ImageNet, запущенная на GPU с ECC.  
+- **Изменение**: добавить Projection Healing в runtime‑pipeline, активируя его только при обнаружении бит‑флепа.  
+- **Датасет**: ImageNet validation, но с искусственно добавленными бит‑флепами (1 % бит‑флепов в весах).  
+- **Метрики**: Top‑1/Top‑5 accuracy, латентность инференса, количество восстановлений.  
+- **Критерий успеха**: Accuracy не хуже, чем у FAT без heal, но латентность увеличена не более чем на 5 %.  
+- **Оценка**: Если Accuracy сохраняется и задержка <5 %, метод считается пригодным для практики.
+
+**Исходная аннотация (EN):**
+
+Deep learning (DL) models are increasingly being deployed into radiation-challenging environments in spacecraft, particle accelerators, and, soon, space-based data centers. Instantiated as a learned orchestration of numbers stored in persistent memory, models are susceptible to continual degradation as high-energy particles corrupt data. At inference time, new data passed through the network fundamentally break the off-line assumptions and guarantees of a static model determined during training. To preserve the quality and efficacy of the models, fault tolerance against bit flips is a clear objective. In this work we developed a runtime method for repairing the quantized weights of neural networks (NNs) after bit flips on commodity, commercial off-the-shelf (COTS) hardware, without storing extra replicas. Our work extends the well-established Fault-Aware Training (FAT) paradigm by adding an alignment penalty to concentrate undamaged activations and weights into a low-rank subspace, and we then reconstruct flagged corrupted coordinates from the uncorrupted survivors. We call this method {\it Projection Healing} and apply it to six regression benchmarks on quantized NNs. Holding a FAT checkpoint fixed and toggling only the runtime heal gives a further ${\sim}23\%$ reduction in the native-unit excess integral. Across those datasets the method extends the operational scrub interval by a median of $2.04\times$ at a $+5\%$ RMSE degradation and $1.96\times$ at $+50\%$, compared with $1.62\times$ and $1.07\times$ for classical Single Error Correction, Double Error Detection (SECDED). This introduces a new path towards designing resilient data-driven models, complementing established hardware redundancy, ECC, and FAT-based techniques.
