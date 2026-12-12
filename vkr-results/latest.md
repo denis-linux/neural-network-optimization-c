@@ -1,8 +1,70 @@
 # Neural Network Research Searcher
-2026-12-12T12:57:35
+2026-12-12T12:58:17
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 1), ('pending', 119)]
+[('analyzed', 2), ('pending', 118)]
+
+## TokenBrush: Feed-Forward Gaussian Avatar Stylization via Token Modulation
+https://arxiv.org/abs/2612.13194
+
+### Проблема  
+Существующие методы переноса стиля 3‑D Gaussian‑аватаров требуют дорогостоящей оптимизации сцены и лишь перетекстурируют объект, не позволяя полностью пересоздать его в выбранном художественном стиле.
+
+### Концепция  
+TokenBrush использует feed‑forward архитектуру с токен‑модуляцией:  
+* 3‑D Gaussian‑токенизатор (предобученный) преобразует аватар в дискретные контент‑токены, сохраняющие геометрию и вид.  
+* На каждом уровне декодера применяются обучаемые стиль‑токены, которые модулируют контент‑токены и генерируют стилизованные Gaussians.  
+
+Таким образом один модельный экземпляр обрабатывает все стили, поддерживает контроль силы, смешивание стилей и региональную стилизацию без переобучения.
+
+### Как работает  
+1. **Токенизация** – аватар преобразуется в набор контент‑токенов.  
+2. **Модуляция** – выбранный стиль задаётся через стиль‑токен, который умножает/адаптирует каждый декодерный слой.  
+3. **Декодирование** – модифицированные токены преобразуются обратно в 3‑D Gaussian‑объект, получая новый стилизованный аватар.  
+4. **Обучение** – генеративный движок создает пары «реальный аватар – стилизованный» (≈2000 образцов) с помощью моделей редактирования изображений/видео, обеспечивая согласованность по ракурсу.
+
+### Результаты авторов  
+* Существенно выше точность стиля и сохранение идентичности по сравнению с оптимизационными и feed‑forward методами.  
+* Быстродействие: < 1 с на стиль.  
+* Пользовательское исследование подтверждает превосходство по четырём художественным стилям (аниме, масло и др.).
+
+### Ограничения  
+* Нет данных о совместимости с реальными 3‑D моделями, не Gaussian.  
+* Требуется предварительно обученный токенизатор; его производительность на новых данных не описана.  
+* Показаны только четыре стиля; масштабируемость на десятки стилей не подтверждена.
+
+### Практическое применение  
+* Быстрая стилизация 3‑D аватаров для игр, фильмов и телеприсутствия.  
+* Возможность динамического смешивания и региональной стилизации без дополнительной оптимизации.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Обрабатывает 3‑D Gaussian‑объекты, основанные на изображениях. |
+| LLM/NLP | Нет | Не связано с языковыми моделями. |
+| Embedded/MCU | Неясно | Требуется GPU/CPU мощность для декодера; не указана оптимизация под MCU. |
+| Mobile | Возможно | Быстродействие < 1 с, но потребление памяти/энергии не описано. |
+| Robotics | Нет | Не предназначено для реального времени управления роботами. |
+| CPU inference | Да | Feed‑forward модель, может работать на CPU, но скорость не указана. |
+| GPU/NPU inference | Да | Предполагается использование GPU/ NPU для ускорения. |
+| Training | Нет | Обучение уже завершено; не предлагается дальнейшее обучение. |
+| Memory | Неясно | Размер модели и токенов не раскрыт. |
+| Energy efficiency | Неясно | Нет данных о потреблении энергии. |
+| Architectures | Да | Описана архитектура токен‑модуляции. |
+| Audio/Speech | Нет | Не относится к аудио. |
+| Time series | Нет | Не обрабатывает временные ряды. |
+| Generative AI | Да | Генеративный движок создаёт пары данных. |
+| Reinforcement learning | Нет | Нет RL‑компонентов. |
+| Scientific ML | Нет | Не применимо к научным задачам. |
+
+### Эксперимент  
+* Создан генеративный датасет из ~2000 пар «реальный аватар – стилизованный» с помощью моделей редактирования изображений/видео.  
+* Проведено сравнение с оптимизационными и feed‑forward методами: измерялись точность стиля, сохранение идентичности и время инференса.  
+* Результаты: TokenBrush превосходит конкурентов по всем метрикам и демонстрирует скорость < 1 с на стиль.
+**Исходная аннотация (EN):**
+
+As photorealistic 3D Gaussian avatars become easy to obtain, there is a growing demand to present them in diverse artistic styles for games, film and telepresence. Most existing 3D style transfer methods match the low-level features of a single style image, often through time-consuming per-scene optimization, and therefore retexture the input rather than redraw it in the style. We present TokenBrush, a feed-forward model that redraws a 3D Gaussian avatar in a chosen artistic style in a single pass. To restyle an avatar without losing its identity, it uses token modulation: a pretrained 3D Gaussian tokenizer compresses the avatar into discrete content tokens that capture the person's geometry and appearance, and a learned style token modulates every decoder level to decode them into stylized Gaussians. With this design, a single model handles all its learned styles and supports strength control, style mixing and even per-region stylization, all without retraining. To supervise such redrawing, we build a generative data engine that uses image and video editing models to turn real avatars into over two thousand paired, largely view-consistent stylized samples. Compared with recent optimization-based and feed-forward methods, TokenBrush delivers substantially higher style fidelity and better identity preservation overall on unseen people in four artistic styles such as anime and oil painting, both in experiments and in a user study, and is far faster than the optimization-based ones, at under a second per style. Project page: https://visionary-laboratory.github.io/TokenBrush
+
 
 ## Flow Model Post-Training as Representation Distribution Matching
 https://arxiv.org/abs/2612.16508
