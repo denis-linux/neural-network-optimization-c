@@ -1,8 +1,61 @@
 # Neural Network Research Searcher
-2026-12-12T12:58:17
+2026-12-12T12:58:54
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 2), ('pending', 118)]
+[('analyzed', 3), ('pending', 117)]
+
+## Edit What Matters: Context-Aware Sparse Inference for Visual Editing
+https://arxiv.org/abs/2612.16694
+
+### Проблема  
+Предварительно обученные редакторы изображений обрабатывают каждый токен изображения на каждом шаге денойзинга. Поэтому локальное изменение требует такой же вычислительной нагрузки, как и полный перерисовка, что приводит к высоким затратам времени, памяти и энергии.
+
+### Концепция  
+SLICE (Sparse Localized Inference for Context-Aware Editing) запускает редактор только на токенах, выбранных для редактирования, и их контексте, без переобучения модели и без изменения количества шагов. Это позволяет существенно сократить вычислительные затраты, сохраняя качество редактирования.
+
+### Как работает  
+1. **Выбор токенов** – сравнивается предсказанная скорость изменения токена с тем, какой бы была, если бы изображение было восстановлено без редактирования. Различия, не связанные с редактированием или не пространственно согласованные, отбрасываются.  
+2. **Сparse inference** – редактор запускается только на выбранных токенах и их контексте.  
+3. **Коррекция drift** – поскольку редактирование только части токенов приводит к смещению предсказаний, SLICE периодически выполняет полную оценку всех токенов, используя их как измерения drift. Эти измерения применяются как коррекция для последующих sparse шагов.  
+4. **Периодическое обновление** – с помощью откалиброванных предикторов определяется, когда обновлять коррекцию и какой контекст источника сохранять.
+
+### Результаты авторов  
+- На локальных редактированиях достигнуты ускорения 2.24× и 2.35× на моделях Qwen‑Image‑Edit и FLUX.1 Kontext при сохранении конкурентного качества.  
+- Комбинирование spatial‑sparse и temporal‑caching даёт 4.37× ускорение.  
+- Для четырёх‑шагового дистиллированного редактора без retraining достигается дополнительное ускорение 1.66×.
+
+### Ограничения  
+- Требуется периодическая полная оценка, что добавляет накладные расходы.  
+- Эффективность зависит от количества токенов, выбранных для редактирования; при больших редактированиях преимущества снижаются.  
+- Нет данных о влиянии на качество при более сложных редактированиях или в реальном времени.
+
+### Практическое применение  
+SLICE подходит для приложений, где требуется быстрое локальное редактирование изображений без переобучения модели, например, в редакторах фото, системах дополненной реальности и интерактивных графических интерфейсах.
+
+### Применимость по направлениям  
+- Computer Vision – Да, напрямую.  
+- LLM/NLP – Нет, не применимо.  
+- Embedded/MCU – Возможно, но требует оценки памяти/энергии.  
+- Mobile – Возможно, но зависит от ресурсов устройства.  
+- Robotics – Да, для быстрого визуального редактирования.  
+- CPU inference – Да, ускоряет выполнение.  
+- GPU/NPU inference – Да, снижает нагрузку.  
+- Training – Нет, не затрагивает обучение.  
+- Memory – Возможно, экономия памяти при sparse inference.  
+- Energy efficiency – Да, снижает энергопотребление.  
+- Architectures – Да, можно интегрировать в существующие архитектуры.  
+- Audio/Speech – Нет, не применимо.  
+- Time series – Нет, не применимо.  
+- Generative AI – Да, улучшает генерацию с редактированием.  
+- Reinforcement learning – Нет, не применимо.  
+- Scientific ML – Нет, не применимо.
+
+### Эксперимент  
+Авторы провели оценку на моделях Qwen‑Image‑Edit и FLUX.1 Kontext, измеряя время выполнения и качество редактирования. Были использованы локальные редактирования, где сравнивались результаты SLICE с полным редактором. Были проведены дополнительные тесты с четырёх‑шаговым дистиллированным редактором, подтверждающие эффективность sparse inference без retraining.
+**Исходная аннотация (EN):**
+
+Pretrained image editors process every image token at every denoising step. As a result, a local edit costs as much as a full redraw. We present SLICE (Sparse Localized Inference for Context-Aware Editing), which runs the editor only on the tokens selected for an edit and their context, without retraining the editor or changing the number of steps. A single edit evaluation selects these tokens by comparing the predicted velocity with the velocity that would exactly reconstruct the source image, then discounting differences that would occur without an edit or are not spatially consistent. Since running the editor only on these tokens makes the predictions drift from those of the full editor, SLICE inserts occasional dense evaluations of all image tokens and treats each of them as a measurement of this drift. SLICE reuses the measured drift as a correction for the following sparse steps, and uses the same measurement with calibrated predictors to decide when to refresh the correction and how much source context to keep. On local edits, SLICE achieves 2.24times and 2.35times H100 speedups on Qwen-Image-Edit and FLUX.1 Kontext with competitive editing quality. The spatial savings of SLICE complement temporal caching, and combining the two reaches 4.37times on these edits. Since SLICE needs no retraining, sparse execution alone also applies to a four-step distilled editor and gives a further 1.66times on local edits.
+
 
 ## TokenBrush: Feed-Forward Gaussian Avatar Stylization via Token Modulation
 https://arxiv.org/abs/2612.13194
