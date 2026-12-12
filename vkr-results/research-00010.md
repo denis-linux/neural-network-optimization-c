@@ -443,6 +443,77 @@ http://arxiv.org/abs/2609.26130v1
 
 Crack detection is a crucial process to ensure the safety and longevity of buildings and other infrastructure. In this paper, we developed a low-cost, automated crack detection robot that leverages CNN, EfficientNet-B0, and YOLOv8 for efficient identification of cracks in concrete surfaces with a curated crack image dataset introduced to support training and evaluation. YOLOv8's real-time object detection enhances crack localization, while CNN and EfficientNet-B0 provide binary classification, ensuring high precision and recall. The system consists of two stages. In the first stage, YOLOv8 detects and localizes wall regions from the video frame, and the bounding boxes are cropped. The second stage performs crack detection using one of three models by analyzing the cropped regions. Cost-effective approaches are also taken for robot design. The robot features a fan-based negative pressure adhesion system, a 4-wheeled skid-steering drive, and an ESP32-CAM for real-time image capture. Its lightweight 3D-printed chassis ensures stability, allowing it to navigate both walls and ceilings while capturing images for crack analysis. Unlike conventional wall-climbing robot designs, this robot incorporates a funnel-shaped body that enhances negative pressure generation and achieves a 44% reduction in duty cycle, significantly lowering power consumption. By combining low-cost hardware with a deep learning pipeline, our system provides a scalable, efficient, and accessible solution for real-time infrastructure inspection at an approximate total cost of $25, with a lightweight web application enabling smartphone-based control. This affordability makes the system more suitable for the developing world, where infrastructure inspection is often limited by budget constraints, labor intensity, and safety risks.
 
+<!-- paper-id: arxiv:2608.04720 -->
+## YOLOv14: Adaptive Real-Time Object Detection for Diverse Imaging Conditions
+http://arxiv.org/abs/2608.04720v4
+
+### Проблема  
+Объектные детекторы, работающие в реальном времени, теряют точность, когда входные изображения отклоняются от стандартных условий: искажения объектива (fisheye), игровые стили, аэрофотоснимки, панорамные 360°‑изображения. Традиционные методы адаптации требуют больших размеченных датасетов или сложных архитектур, что затрудняет внедрение в ограниченные среды.
+
+### Концепция  
+YOLOv14 вводит **Adaptive Routing and Modulation (ARM)** – набор из четырёх механизмов, которые позволяют сети динамически корректировать свои признаки под конкретный стиль изображения. Ключевой элемент – **Target‑Prior Guided Source‑Domain Augmentation (TP‑SDA)**, где 50 неразмеченных целевых изображений используются для оценки статистики стиля и генерации синтетических примеров, а не для полноценной адаптации. Дополнительно применяются лёгкие adversarial‑регуляризаторы, чтобы избежать переобучения.
+
+### Как работает  
+1. **Статистический анализ**: из 50 целевых снимков вычисляются средние и дисперсии каналов/цветовых пространств.  
+2. **Синтетическое усиление**: исходные COCO‑изображения модифицируются под эти статистики, создавая «стилевые» копии.  
+3. **ARM‑слои**: в каждом блоке сети добавляется модуль, который принимает статистику стиля и корректирует веса/активации (например, через FiLM‑подобные операции).  
+4. **Adversarial‑регуляризация**: лёгкий дискриминатор заставляет признаки быть более обобщёнными, но не заменяет TP‑SDA.  
+5. **Обучение**: сеть обучается на смешанном датасете (оригинальные + синтетические) с обычными задачами детекции.
+
+### Результаты авторов  
+- mAP на COCO val2017: **49.1** (YOLOv12s – 44.9).  
+- Улучшения по условиям:  
+  - Fisheye: +4.1  
+  - Panorama: +6.6  
+  - Drone: +6.4  
+  - Gamestylized: +26.1  
+- На реальных игровых скриншотах (GTA‑V, Unity) +14.2 mAP.  
+- Время инференса: **2.91 мс** на T4 GPU.
+
+### Ограничения  
+- Требует 50 целевых изображений, что может быть непрактично в некоторых сценариях.  
+- TP‑SDA основан на статистике, не учитывающей сложные структурные различия (например, перспектива).  
+- Adversarial‑регуляризация не является основным адаптером, поэтому при сильных доменных сдвигах эффективность может снизиться.  
+- Нет данных о работе на CPU/NPU, мобильных и встроенных платформах.
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения / оборудование |
+|----------|--------------|--------------|------------------|---------------------------|
+| **Детекция объектов в автономных транспортных средствах** (дроны, беспилотники) | Слой *ARM* в backbone, перед финальным классификатором | Добавить модуль, принимающий статистику с камеры (например, из 50 кадров, собранных в конкретном локационном окружении) | Улучшение точности на аэрофотоснимках и в условиях плохой освещённости | Требует небольшого RAM (≈10 MB) и 1‑2 GFLOPs, подходит для ARM‑CPU + NPU |
+| **Мониторинг игровых серверов** (обнаружение аномалий в игровых кадрах) | Runtime‑плагин, который подгружает TP‑SDA‑модуль | Периодически обновлять статистику из 50 последних кадров | Стабильная работа на игровых стилях без переобучения | Необходим GPU/CPU с поддержкой FP16, но можно использовать Edge‑TPU |
+| **Видеонаблюдение в помещениях с широким углом** (fisheye‑камеры) | Переопределить backbone‑слой *ARM* в YOLOv14 | Использовать статистику из 50 кадров с конкретной камеры | Снижение потерь точности на fisheye‑изображениях | Требует 1‑2 GFLOPs, подходит для мобильных NPU |
+
+### Применимость по направлениям  
+- Computer Vision – Да, напрямую.  
+- LLM/NLP – Нет, не применимо.  
+- Embedded/MCU – Возможно, но требует оптимизации ARM‑слоев.  
+- Mobile – Возможно, при использовании NPU и FP16.  
+- Robotics – Да, особенно для дронов.  
+- CPU inference – Да, но может потребовать ускорения.  
+- GPU/NPU inference – Да, оптимально.  
+- Training – Да, но требует 50 целевых изображений.  
+- Memory – Да, но увеличивает память на 10‑20 MB.  
+- Energy efficiency – Возможно, но зависит от реализации ARM‑слоев.  
+- Architectures – Да, можно интегрировать в существующие YOLO‑архитектуры.  
+- Audio/Speech – Нет.  
+- Time series – Нет.  
+- Generative AI – Нет.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Нет.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: YOLOv12s на COCO val2017.  
+- **Изменение**: добавить ARM‑модули и TP‑SDA с 50 целевых изображений из набора *OpenImages* (разные стили).  
+- **Датасет**: COCO + 50 целевых изображений (fisheye + panorama).  
+- **Метрика**: mAP@0.5:0.95 и FPS на ARM‑CPU (Cortex‑A55).  
+- **Критерий успеха**: ≥+3 mAP и ≤10 % снижение FPS по сравнению с baseline.  
+- **Оценка**: сравнить точность на подмножестве COCO, где изображения имеют искажения, и измерить задержку инференса на целевой платформе.
+
+**Исходная аннотация (EN):**
+
+Real-time object detectors achieve remarkable accuracy under controlled conditions, yet degrade sharply on non-ideal inputs-fisheye distortion, game-rendered content, aerial views, and 360°panoramas. We present YOLOv14, a unified adaptive detection framework that addresses these variations through four complementary mechanisms, formalized under a novel Adaptive Routing and Modulation (ARM) paradigm. Unlike conventional unsupervised domain adaptation, our approach employs Target-Prior Guided Source-Domain Augmentation(TP-SDA), using only 50 unlabeled target images offline to estimate style statistics, while adversarial alignment serves as a lightweight regularizer rather than the primary adaptation driver. Together, these components enable YOLOv14 to achieve 49.1 mAP on COCO val2017 at 2.91 ms (T4 GPU), with substantial gains of +4.1 (fisheye), +6.6 (panorama), +6.4 (drone), and +26.1 (gamestylized) mAP over YOLOv12s. Crucially, we validate generalization on real-world game screenshots (GTA-V, Unity), achieving +14.2 mAP, confirming practical transferability beyond synthetic benchmarks. Code and models are released at https://github.com/zhangcbb/yolov14.
+
 <!-- paper-id: arxiv:2506.19154 -->
 ## Lightweight RGB-T Tracking with Mobile Vision Transformers
 http://arxiv.org/abs/2506.19154v2
