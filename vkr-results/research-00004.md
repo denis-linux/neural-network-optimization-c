@@ -228,3 +228,82 @@ http://arxiv.org/abs/2612.14284v1
 **Исходная аннотация (EN):**
 
 A document pipeline can save on inference by routing each PDF. If its text extracts cleanly, plain text extraction and a small language model (SLM) can handle it; if not, it goes to OCR, a vision-language model (VLM) or a larger model. The routing signal has to be computed before inference and cost little next to the inference it saves. A natural choice is how structurally complex a document looks. We test whether that signal predicts whether cheap text extraction will lose content. We build a five-tier rubric on which annotators judge, from the visible layout alone, how hard a document will be for automated extraction, and double-annotate 90 born-digital PDFs from five document families (weighted Cohen's kappa = 0.56 on a first independent pass). MSRI (Multimodal Structural Richness Index), a closed-form layout score computed with pdfplumber in a median 0.8 s per document on a CPU, reaches leave-one-out kappa = 0.38, statistically tied with XGBoost (0.33) and a raw layout-box count (0.37); a 3B zero-shot VLM scores 0.06 and runs about 280 times slower on a 139-page filing. In a pre-registered experiment we then measure how much text pdfplumber loses against a Docling reference checked on 30 sampled pages. Neither MSRI nor the human ratings predict it. Spearman's rho with 4-gram sequence loss is -0.22 for MSRI (95% CI -0.43 to -0.003; the upper bound reaches zero after a disclosed markup correction) and -0.06 for the human tiers. SEC 10-K filings, rated among the most complex, lose 2.5% to 7.4% of their word sequence; arXiv papers lose a median of 51%, mostly because on 32 of 47 the extractor drops the spaces between words, a failure found at every complexity tier. Since text lost at extraction never reaches the model, we argue that a router should choose the extraction path from a direct quality signal before it chooses between small and large language models.
+
+<!-- paper-id: arxiv:2612.14239 -->
+## Knack: Sample-Efficient On-the-Job Learning for Fixed-Option and Ranking Tasks
+http://arxiv.org/abs/2612.14239v1
+
+### Проблема  
+Маленькие языковые модели (≤ 1 B параметров) редко применяются в продакшене, потому что они уступают большим моделям в знании и глубине однопроходного вывода. При этом их предобученные признаки уже пригодны для задач классификации, тегирования и ранжирования, но требуют лишь дополнительного обучения на конкретных задачах. Необходимо быстро и эффективно обучать такие модели «на лету» без ручных аннотаций, сохраняя при этом высокую пропускную способность.
+
+### Концепция  
+**Knack** – система «обучения на лету» для фиксированных наборов вариантов и задач ранжирования.  
+1. **Fetch‑head**: из «замороженного» банка (layer‑7) берутся 50 кандидатов.  
+2. **Contextualizer**: один проход модели (Qwen3.5‑0.8B) выравнивает кандидаты в контекст.  
+3. **Ranking**: все 50 оцениваются за один проход.  
+4. **Teacher‑student**: асинхронный «teacher» (4‑B cross‑encoder) помечает смещённый подмножество запросов.  
+5. **KL‑training**: forward‑KL loss обучает «student» на этих метках.  
+6. **Refitting**: список‑векторный fetch‑head обновляется на основе новых данных.
+
+Таким образом, модель обучается без ручных аннотаций, используя собственные предсказания и асинхронный teacher.
+
+### Как работает  
+- **Inference**: фиксированный fetch‑head + один проход contextualizer → 50‑кандидатный ранжированный список.  
+- **Online learning**: каждые N запросов teacher генерирует метки для подмножества, student обновляется через KL‑loss, fetch‑head переобучается на новых примерах.  
+- **Параллелизм**: inference и обучение выполняются асинхронно, поэтому пропускная способность не снижается.
+
+### Результаты авторов  
+| Метрика | Knack (0.8B) | Teacher (27B) | GLM‑5.3‑Flash |
+|---------|--------------|---------------|---------------|
+| Средний балл (19 бенчмарков) | 0.675 | 0.664 | 0.664 |
+| Throughput (docs/s/GPU) | 196 | – | – |
+| Скорость обучения (первые 200 запросов) | 0.63 | – | – |
+| Reranking (BM25 hybrid) | 0.572 | 0.589 (8B) | – |
+
+Knack превосходит 27‑B teacher и GLM‑5.3‑Flash по средней точности, при этом работает в 69‑й раз быстрее. На задачах ранжирования он достигает почти такой же точности, но в 9‑й раз быстрее.
+
+### Ограничения  
+- Требуется frozen bank (layer‑7) и teacher‑model, которые могут быть дорогими в настройке.  
+- Обучение на лету зависит от качества teacher‑меток; ошибки teacher могут передаваться student‑у.  
+- Параметры модели (0.8B) ограничивают глубину и сложность задач.  
+- Нет публичных измерений на мобильных/embedded платформах.
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Ранжирование поисковых запросов** | Слой ранжирования в поисковом движке (post‑BM25) | Заменить статический ранжировщик на Knack, добавить fetch‑head | Увеличение точности без потери throughput, ускорение на 9× | Требует teacher‑модели для обучения, но можно использовать существующий cross‑encoder |
+| **Классификация запросов в чат‑боте** | Слой классификации в NLP‑pipeline | Встроить Knack как «online‑learner» после предварительного классификатора | Быстрое адаптирование к новым темам, сохранение высокой пропускной способности | Ограничения памяти на сервере, необходимость асинхронного teacher‑обновления |
+| **Фильтрация спама в email‑сервисе** | Слой фильтрации спама | Использовать Knack для ранжирования подозрительных писем | Снижение ложных срабатываний, быстрая реакция на новые шаблоны спама | Требует teacher‑модели, возможные задержки при обучении |
+
+### Применимость по направлениям  
+- Computer Vision – Нет (модель ориентирована на текст).  
+- LLM/NLP – Да (основная область).  
+- Embedded/MCU – Нет (модель 0.8B, требует GPU/CPU).  
+- Mobile – Возможно (если использовать ARM‑CPU, но потребует компрессии).  
+- Robotics – Нет (не текстовые задачи).  
+- CPU inference – Да (можно запускать на CPU, но throughput ниже).  
+- GPU/NPU inference – Да (исходные результаты на GPU).  
+- Training – Да (обучение на лету).  
+- Memory – Нет (потребность в 0.8B + teacher).  
+- Energy efficiency – Нет (не оптимизировано).  
+- Architectures – Да (схема fetch‑head + contextualizer).  
+- Audio/Speech – Нет (текстовый фокус).  
+- Time series – Нет (не применимо).  
+- Generative AI – Нет (не генерация).  
+- Reinforcement learning – Нет (не RL).  
+- Scientific ML – Нет (не научные задачи).  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: статический BM25‑based ранжировщик.  
+- **Изменение**: заменить его на Knack (fetch‑head + contextualizer).  
+- **Датасет**: 10 000 запросов из реального поискового журнала (с аннотациями качества).  
+- **Метрика**: MRR@10, пропускная способность (docs/s).  
+- **Критерий успеха**: увеличение MRR@10 минимум на 5 % при сохранении пропускной способности ≥ 80 % от baseline.  
+- **Оценка**: сравнить время обучения (кол-во запросов до стабилизации) и влияние teacher‑меток (проверка на случайных подмножества).  
+
+Если эксперимент покажет улучшение, это подтвердит перенос Knack в продакшн‑поисковые системы. Если нет, то возможно потребуется более глубокая интеграция teacher‑модели или изменение fetch‑head.
+
+**Исходная аннотация (EN):**
+
+Small language models rarely run production decisions because they trail large models without fine-tuning. Yet parameter count mainly limits knowledge and single-pass depth limits multi-step reasoning. For classification, tagging and reranking, a 0.8B model's pretrained features already suffice and need only supervision. We present Knack (Qwen3.5-0.8B), which learns online while serving inputs with no human labels. System 1 fetches 50 candidates from a frozen layer-7 bank, aligns them via a contextualizer, and ranks all 50 in one pass, while an asynchronous teacher labels a shift-aware subset of inputs for forward-KL student training and listwise fetch head refitting. Across 19 language benchmarks, Knack averages .675, topping its 27B teacher (.664) and GLM-5.3-Flash (.664) at 196 docs/s per GPU ($69\times$ faster). The first 200 queries close .63 of the teacher gap, beating OCaTS and Cache & Distil by +.099 to +.131. Unchanged on 14 reranking benchmarks (4B cross-encoder teacher), Knack averages .572 on BM25 (.616 hybrid) versus .589 (.650) for Qwen3-Reranker-8B at $9.1\times$ the throughput. Code will be open source.
