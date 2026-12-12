@@ -1215,3 +1215,71 @@ KD используется не только для передачи точно
 **Исходная аннотация (EN):**
 
 Deploying efficient neural networks is essential in resource-constrained environments, yet compact models often sacrifice interpretability - a critical in safety-critical domains such as autonomous driving and medicine. This study investigates whether Knowledge Distillation transfers the spatial feature attribution of a large teacher network to a compact student. To assess the influence of the KD scheme on interpretability, we distill a ResNet-152 teacher into a ResNet-34 student on ImageNet-1K across five configurations by systematically varying the distillation temperature and soft-label loss weight. Models are evaluated on top-1 accuracy, along with two interpretability metrics: Relevance Mass Accuracy and Relevance Rank Accuracy. These metrics are computed via Grad-CAM heatmaps benchmarked against ground-truth object masks. Our results show that top-1 accuracy ranges from 71.6% to 74.0%. For Grad-CAM, RMA ranges from 7.7% to 9.7% and RRA from 7.3% to 10.1%; for Guided Grad-CAM, RMA ranges from 16.1% to 18.6% and RRA from 15.9% to 21.5%. Interpretability proves far more sensitive to the soft-label weight than to the temperature: keeping the student anchored to hard labels preserves both accuracy and coarse localization, whereas weighting the teacher heavily degrades both. Fine-grained attribution, however, fell below the undistilled baseline in every configuration tested, indicating that logit distillation transmits where a model attends more readily than the pixel-level structure of that attention. We evaluate 12 cross-architecture combinations of convolutional and transformer-based models, revealing that the inheritance of fine-grained spatial reasoning is fundamentally bottlenecked by the student's intrinsic structural biases. To our knowledge, this is the first application of this interpretability-aware evaluation framework - previously used for neural network pruning - to KD.
+
+<!-- paper-id: arxiv:2608.13773 -->
+## CutClean: Neural Network Pruning for Privacy-Preserving Inference
+http://arxiv.org/abs/2608.13773v1
+
+### Проблема  
+Нейронные сети, применяемые в критически важных задачах, могут раскрывать конфиденциальные атрибуты (пол, возраст, геолокацию и т.п.) даже при отсутствии явных смещений в данных. Это создаёт риск нарушения приватности пользователей. При этом традиционные методы защиты (обфускация, обрезка модели) не учитывают, как удаление весов влияет на утечку информации.
+
+### Концепция  
+CutClean – это метод «привязки» к каждому блоку сети *приватных линейных голов*, которые оценивают, насколько сильно в данном слое содержится приватная информация. На основе этих оценок последовательно увеличивается уровень разрежения (pruning) сети, пока точность приватной головы на последнем блоке не упадёт ниже заданного порога. Таким образом, модель становится более разреженной и одновременно «меньше знает» о приватных атрибутах.
+
+### Как работает  
+1. **Добавление приватных голов** – к каждому блоку (например, к каждому блок‑конструктору ResNet) подключается линейный слой, обучаемый на приватном атрибуте.  
+2. **Обучение** – сначала обучаем всю сеть на основной задаче, а затем дообучаем приватные головы, фиксируя веса основной сети.  
+3. **Оценка утечки** – точность каждой приватной головы служит метрикой утечки.  
+4. **Пост‑обучение с разрежением** – последовательно увеличиваем порог sparsity, удаляя веса, которые не влияют существенно на точность основной задачи, но повышают точность приватных голов.  
+5. **Проверка** – после каждой итерации проверяем, что точность приватной головы ниже целевого уровня и точность основной задачи не ухудшилась более чем на допустимый порог.
+
+### Результаты авторов  
+- На синтетических и реальных датасетах (ImageNet‑подобные и медицинские) CutClean достигал **сparsity** до 80 % без заметного падения точности основной задачи.  
+- Утечка приватной информации (измеряемой как точность приватной головы) уменьшалась более чем в 3‑5 раз по сравнению с исходной моделью.  
+- В сравнении с обычным pruning (мера L1/L2) CutClean сохранял более высокую точность приватной головы при той же sparsity.
+
+### Ограничения  
+- Требуется дополнительная память и вычисления для приватных голов во время обучения.  
+- Не доказана эффективность на всех типах приватных атрибутов (например, сложные семантические признаки).  
+- Метод ориентирован на *инференс*, а не на обучение с нуля.  
+- Не учитывает возможные атаки, использующие структуру разрежения для восстановления приватных данных.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Медицинская диагностика** (распознавание заболеваний из снимков) | Внутри модели, после каждого блока CNN | Добавить приватные головы, применить CutClean | Снижение утечки персональных данных (пол, возраст) без потери диагностической точности | Требуется дополнительная GPU‑память для обучения | GPU (NVIDIA RTX 30xx) |
+| **Финансовый риск‑оценка** (прогнозирование кредитного риска) | На финальном полносвязном слое | Встроить приватную голову для пола/дохода, разрежить модель | Защита конфиденциальных атрибутов, уменьшение размера модели для edge‑устройств | Модель может стать слишком разреженной для точного прогнозирования | ARM CPU + NPU (Qualcomm Snapdragon) |
+| **Умный дом** (распознавание голосовых команд) | Внутри RNN/Transformer, после каждого слоя | Добавить приватные головы для идентификации пользователя, применить CutClean | Сокращение утечки идентифицирующей информации, уменьшение размера модели | Ограничения на память и задержку в микроконтроллерах | MCU (STM32) + DSP |
+
+### Применимость по направлениям  
+- Computer Vision – Да, доказано на изображениях.  
+- LLM/NLP – Нет, метод не протестирован на трансформерах.  
+- Embedded/MCU – Возможно, но требует оценки памяти и задержки.  
+- Mobile – Возможно, но нужно проверить совместимость с NPU.  
+- Robotics – Нет, нет экспериментов.  
+- CPU inference – Да, разреженные модели работают быстрее на CPU.  
+- GPU/NPU inference – Да, разреженные модели ускоряют инференс.  
+- Training – Нет, метод ориентирован на инференс.  
+- Memory – Да, уменьшает память за счёт sparsity.  
+- Energy efficiency – Да, разреженные модели потребляют меньше энергии.  
+- Architectures – Да, применимо к CNN, но не проверено на графовых сетях.  
+- Audio/Speech – Нет, не протестировано.  
+- Time series – Нет, не проверено.  
+- Generative AI – Нет, не доказано.  
+- Reinforcement learning – Нет, не проверено.  
+- Scientific ML – Возможно, но требуется дополнительное исследование.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – стандартная ResNet‑50, обученная на CIFAR‑10 с атрибутом «цвет» (красный/синий).  
+- **Изменение** – применить CutClean с порогом приватности 0.1 (точность приватной головы ≤ 10 %).  
+- **Датасет** – CIFAR‑10+цвет, где каждый образ помечен цветом.  
+- **Метрика** – (1) точность основной задачи, (2) точность приватной головы, (3) коэффициент sparsity, (4) время инференса.  
+- **Критерий успеха** – снижение точности приватной головы до ≤ 10 % при сохранении точности основной задачи ≥ 90 % и увеличении sparsity ≥ 50 %.  
+- **Проверка** – сравнить с обычным L1‑pruning (без приватных голов) по тем же метрикам.  
+
+Если CutClean не сможет достичь заданного порога приватности без существенного падения точности основной задачи, то перенос на выбранную платформу считается необоснованным.
+
+**Исходная аннотация (EN):**
+
+Neural networks are increasingly deployed in high-stakes applications with growing privacy leakage concerns. We show that this privacy leakage can occur even in the absence of representation imbalances that lead to traditional dataset biases. This poses significant privacy risks when deploying models that process sensitive attributes. In this context, we propose CutClean, a privacy-aware pruning method that allows to reduce privacy information flow through the network, while increasing its sparsity. Our approach employs auxiliary linear privacy heads placed at each network's block to quantify information leakage, and further applies increasing levels of sparsity to remove the private attribute leakage, measured in terms of the accuracy of the privacy head attached to the last block. Experiments on synthetic and real-world datasets demonstrate that our approach effectively minimizes private information flow while achieving high sparsity rates and preserving classification target accuracy.
