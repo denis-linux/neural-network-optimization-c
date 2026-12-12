@@ -1,8 +1,60 @@
 # Neural Network Research Searcher
-2026-12-12T13:13:47
+2026-12-12T13:14:17
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 25), ('pending', 104)]
+[('analyzed', 26), ('pending', 103)]
+
+## Casual Exo2Ego: From Third-Person Recordings to First-Person Videos
+https://arxiv.org/abs/2612.16424
+
+### Проблема  
+Преобразование видео, снятого с внешней (экзокентрической) камеры, в видео с первого лица (егоцентрическое) затрудняется различием точек зрения и движением камеры. Необходимо сохранить корректную сцену, движение человека и динамику камеры.
+
+### Концепция  
+Casual Exo2Ego использует реконструированную геометрию сцены, траекторию человеческого движения и информацию о движении камеры для направления предварительно обученного генератора видео. Модель обучена на реальных и синтетических данных с фиксированными и перемещающимися камерами.
+
+### Как работает  
+1. **Реконструкция сцены** – из однокамерного видео строится 3‑D геометрия.  
+2. **Отслеживание движения** – извлекается траектория человека и параметры камеры.  
+3. **Генерация** – предварительно обученный генератор видео получает как входные данные, так и подсказки (геометрия, движение), чтобы синтезировать видео с первого лица.  
+4. **Обучение** – модель обучается на наборе Ego‑Exo4D и Nymeria, включающем как статические, так и перемещающиеся камеры.
+
+### Результаты авторов  
+- Улучшение визуальной достоверности и качества видео по сравнению с существующими методами (Ego‑Exo4D, Nymeria).  
+- Качественные результаты на датасете DAVIS, подтверждающие эффективность на «в дикой природе» (casual) записях.
+
+### Ограничения  
+- Нет подробных метрик по скорости, памяти и энергопотреблению.  
+- Не указано, как модель справляется с экстремальными движениями камеры или сильно размытыми кадрами.  
+- Требуется предварительная реконструкция сцены, что может быть вычислительно затратным.
+
+### Практическое применение  
+Синтез видео с первого лица из обычных записей может использоваться в VR/AR, кинематографе, спортивном анализе и системах наблюдения, где прямое съёмка с первого лица затруднена.
+
+### Применимость по направлениям  
+- Computer Vision – Да, основной фокус.  
+- LLM/NLP – Нет, не применимо.  
+- Embedded/MCU – Возможно, но требуется оценка памяти/вычислений/энергии.  
+- Mobile – Возможно, но без данных о задержке и энергоэффективности.  
+- Robotics – Да, для визуального восприятия роботов.  
+- CPU inference – Да, но может потребовать GPU.  
+- GPU/NPU inference – Да, генератор видео обычно требует GPU.  
+- Training – Да, обучение на больших датасетах.  
+- Memory – Неясно, нет информации о размере модели.  
+- Energy efficiency – Неясно, нет данных.  
+- Architectures – Да, использует архитектуру генератора видео.  
+- Audio/Speech – Нет, не связано.  
+- Time series – Да, обрабатывает видео как временной ряд.  
+- Generative AI – Да, генерация видео.  
+- Reinforcement learning – Нет, не упоминается.  
+- Scientific ML – Нет, не относится.
+
+### Эксперимент  
+Оценка проводилась на Ego‑Exo4D и Nymeria с количественными метриками качества видео, а также на DAVIS с визуальными сравнениями. Данные о точных числах, скорости и ресурсах не предоставлены.
+**Исходная аннотация (EN):**
+
+Generating a first-person video from a casual third-person recording requires showing the same activity from a very different viewpoint. This task becomes especially challenging when the recording camera moves. To address this challenge, we introduce Casual Exo2Ego, a framework that generates egocentric video from a single monocular exocentric video. Our method combines reconstructed scene geometry, human motion, and camera cues to guide a pretrained video generator. To support diverse activities and camera motion, we train the model on real and synthetic data covering recordings from both static and moving cameras. Quantitative evaluations on Ego-Exo4D and Nymeria show that our method improves visual fidelity and video quality over existing methods. Additionally, qualitative results on DAVIS demonstrate the method's effectiveness on casual, in-the-wild recordings.
+
 
 ## StruC: Structured SVG Generation via Contour Latent Flow
 https://arxiv.org/abs/2612.15910
