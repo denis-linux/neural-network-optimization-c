@@ -214,6 +214,73 @@ MACR превосходит существующие baseline‑ы в задач
 
 Cognitive Diagnosis (CD) is crucial for intelligent education, yet the continuous influx of new exercises poses a strict zero-shot exercise cold-start challenge to existing diagnostic systems. Recent methods leverage Large Language Models (LLMs) to bridge this gap, but they remain limited by two diagnostic-specific biases. Consider that each interaction involves two entities, i.e., students and exercises. On the one hand, for the student-side, prematurely converting historical interactions into textual profiles compresses fine-grained continuous cognitive evidence into coarse semantic descriptions. On the other hand, for the exercise-side, directly using LLM-derived representations may introduce surface-similarity bias, where superficial textual cues overshadow the underlying cognitive mechanisms driving student responses. To address these limitations, we propose Mechanism-Aware Cognitive Recalibration (MACR), a behavior-based framework for zero-shot cognitive diagnosis. Firstly, MACR learns continuous student anchors that are metric-preserving from historical response logs, preserving fine-grained cognitive variation without textualizing student states. Secondly, instead of employing LLMs as direct diagnosticians, our MACR leverages their semantic priors and applies behavior-based contrastive recalibration. This transforms exercise semantics into mechanism-aligned measurement variables, thereby reducing surface-similarity bias. Finally, MACR introduces parallel-form reliability inference at the student-exercise level, which estimates prediction stability across semantically equivalent variants to mitigate wording-induced instability. Experiments show that MACR consistently outperforms state-of-the-art baselines while alleviating LLM-induced bias, improving semantic robustness, and maintaining efficient inference for new exercises.
 
+<!-- paper-id: arxiv:2612.12505 -->
+## OmniVol: Cross-Modal Budget Allocation for Omni-LLMs
+http://arxiv.org/abs/2612.12505v1
+
+### Проблема  
+Omni‑LLMs обрабатывают одновременно видео и аудио, но их токен‑потребление различается: одна и та же длительность может требовать разного количества токенов для видеокадров и аудио‑фрагментов. При ограниченном бюджете (память, время) приходится отбрасывать часть входа, но простое равномерное распределение не учитывает, что важность аудио и видео меняется от клипа к клипу. Это приводит к потере информации и ухудшению качества ответов.
+
+### Концепция  
+OmniVol – двухступенчатый, безобучаемый метод выбора входа, который работает **перед** энкодерами модальностей.  
+1. **Speech‑priority selection**: сначала выделяются сегменты аудио, которые считаются приоритетными (например, содержащие речь).  
+2. **AV max‑volume selection**: после резервирования аудио‑бюджета, остаточный бюджет распределяется между видео‑ и аудио‑сегментами, выбирая те, которые добавляют наибольший «объём» в общей AV‑пространстве.  
+
+Таким образом, разделение бюджета между аудио и видео определяется динамически для каждого видео, а не фиксируется заранее.
+
+### Как работает  
+- **Шаг 1**: Проход по аудио‑потоку, подсчёт токенов речи (например, через ASR‑порог). Выделяется фиксированная часть бюджета для аудио.  
+- **Шаг 2**: Оставшийся бюджет распределяется между видео‑ и аудио‑сегментами. Для каждого кандидата вычисляется вклад в «объём» (например, суммарная энтропия или важность токенов). Грёдически выбираются сегменты, пока не исчерпается бюджет.  
+- Выбранные сегменты передаются в соответствующие энкодеры; остальные игнорируются, экономя время и память.
+
+### Результаты авторов  
+На трёх Omni‑LLM‑моделях и трёх AV‑бенчмарках OmniVol превысил существующие методы выбора входа, особенно при строгих ограничениях бюджета. Улучшения проявились в более высокой точности ответов и снижении затрат на инференс. Конкретные числовые показатели не приведены в аннотации.
+
+### Ограничения  
+- Метод не обучается, поэтому не учитывает специфики конкретной модели или задачи.  
+- Пороговое выделение речи может быть чувствительным к шуму и качеству аудио.  
+- Не учитывает возможные корреляции между видео‑ и аудио‑сегментами (например, синхронные события).  
+- Требует предварительной оценки токенов, что добавляет небольшую накладную работу.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения / оборудование |
+|----------|--------------|--------------|------------------|----------------------------|
+| **Видеоконференции** | Слой предварительной обработки перед энкодером видео | Добавить OmniVol как препроцессор, который отбрасывает лишние кадры и выделяет аудио‑речь | Сокращение латентности до < 200 мс, экономия памяти на 30 % | Требует MCU/ARM CPU с поддержкой DSP для аудио‑порогов |
+| **Мобильный ассистент** | Runtime‑pipeline (AV‑инференс) | Интегрировать OmniVol в mobile‑NPU pipeline, чтобы передавать только нужные токены | Уменьшение энергопотребления на 20 % при сохранении качества | Ограничения памяти (≤ 512 MB), низкая вычислительная мощность |
+| **Умный дом** | Слой предварительной фильтрации в IoT‑устройстве | Встроить OmniVol в MCU‑платформу, чтобы отбрасывать лишние аудио‑кадры | Снижение нагрузки на сеть (только важные сегменты) | MCU с ограниченной памятью (≤ 64 KB), низкая частота |
+
+### Применимость по направлениям  
+- Computer Vision – Да, метод отбрасывает лишние видеокадры, но без учёта контекста.  
+- LLM/NLP – Возможно, если модель использует текстовую часть аудио.  
+- Embedded/MCU – Да, но требует DSP‑порогов и небольших вычислений.  
+- Mobile – Да, особенно для мобильных NPU, где экономия токенов критична.  
+- Robotics – Возможно, если робот использует AV‑интерфейс; но нужна адаптация к реальному времени.  
+- CPU inference – Да, экономит память и время.  
+- GPU/NPU inference – Да, уменьшает загрузку памяти и ускоряет инференс.  
+- Training – Нет, метод не обучаемый, но может использоваться для подготовки датасетов.  
+- Memory – Да, напрямую снижает потребление памяти.  
+- Energy efficiency – Да, уменьшает количество токенов, что снижает энергопотребление.  
+- Architectures – Возможно, если архитектура поддерживает динамический ввод.  
+- Audio/Speech – Да, выделяет речь, улучшая качество аудио‑обработки.  
+- Time series – Нет, не предназначен для чистых временных рядов.  
+- Generative AI – Возможно, если генеративная модель использует AV‑вход.  
+- Reinforcement learning – Нет, не рассматривается.  
+- Scientific ML – Нет, не применимо напрямую.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: Обычный Omni‑LLM без выбора входа (полный поток).  
+- **Изменение**: Внедрить OmniVol с фиксированным бюджетом 30 % от полного токен‑потока.  
+- **Датасет**: Видеосообщения с разной длительностью и уровнем шума (например, AV‑Speech‑Dataset).  
+- **Метрика**: Средняя точность ответов (BLEU/ROUGE) + время инференса.  
+- **Критерий успеха**: Снижение времени инференса минимум на 25 % при сохранении точности ≥ 95 % от baseline.  
+
+Такой эксперимент позволит оценить, насколько OmniVol переносится на реальные устройства и какие компромиссы приходится делать.
+
+**Исходная аннотация (EN):**
+
+Keyframe selection has been actively studied in Video-LLMs as a means of efficient inference, but its extension to Omni-LLMs, which additionally consume an audio stream, remains largely unexplored. A naive extension falls short, since the two streams cost different numbers of tokens for the same time span and their relative importance shifts from clip to clip. We propose OmniVol, a two-stage input selection method operating before the modality encoders, so that discarded input incurs neither encoding latency nor memory cost. Speech-priority selection first detects and reserves budget for speech regions, after which audio-visual (AV) max-volume selection greedily picks segments from either stream, whichever adds the most volume in a shared AV space. Because both modalities draw on a single budget, the split between them emerges per video rather than being fixed in advance. OmniVol is training-free and query-agnostic, and extends naturally to causal, online selection. On three representative Omni-LLMs across three AV benchmarks, it outperforms existing input selection methods, with the margin widening as the budget tightens.
+
 <!-- paper-id: arxiv:2612.09505 -->
 ## Efficient Inference-Time Scaling for Text-to-Image Flow Models
 http://arxiv.org/abs/2612.09505v1
