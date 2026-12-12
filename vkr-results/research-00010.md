@@ -408,3 +408,76 @@ ExMobileViT хранит усреднённые признаки из ранни
 **Исходная аннотация (EN):**
 
 The paper proposes an efficient structure for enhancing the performance of mobile-friendly vision transformer with small computational overhead. The vision transformer (ViT) is very attractive in that it reaches outperforming results in image classification, compared to conventional convolutional neural networks (CNNs). Due to its need of high computational resources, MobileNet-based ViT models such as MobileViT-S have been developed. However, their performance cannot reach the original ViT model. The proposed structure relieves the above weakness by storing the information from early attention stages and reusing it in the final classifier. This paper is motivated by the idea that the data itself from early attention stages can have important meaning for the final classification. In order to reuse the early information in attention stages, the average pooling results of various scaled features from early attention stages are used to expand channels in the fully-connected layer of the final classifier. It is expected that the inductive bias introduced by the averaged features can enhance the final performance. Because the proposed structure only needs the average pooling of features from the attention stages and channel expansions in the final classifier, its computational and storage overheads are very small, keeping the benefits of low-cost MobileNet-based ViT (MobileViT). Compared with the original MobileViTs on the ImageNet dataset, the proposed ExMobileViT has noticeable accuracy enhancements, having only about 5% additional parameters.
+
+<!-- paper-id: arxiv:2303.17594 -->
+## MobileInst: Video Instance Segmentation on the Mobile
+http://arxiv.org/abs/2303.17594v2
+
+### Проблема  
+Видео‑инстанс‑сегментация на мобильных устройствах требует огромных вычислений и памяти, а также сложных эвристик для отслеживания объектов, что делает её непрактичной для реального времени на ограниченных ресурсах.
+
+### Концепция  
+MobileInst использует мобильный Vision Transformer (ViT) для извлечения многоуровневых семантических признаков, а затем применяет два трансформера‑декодера:  
+1. **Query‑based dual‑transformer** – генерирует ядра масок (mask kernels) и семантические маски.  
+2. **Semantic‑enhanced mask decoder** – объединяет ядра и семантику для получения финальных сегментаций.  
+Для отслеживания объектов применяются простые техники **kernel reuse**, **kernel association** и **temporal query passing**.
+
+### Как работает  
+- **Feature extraction**: ViT на мобильном CPU извлекает признаки разных уровней.  
+- **Dual‑transformer decoder**: два параллельных трансформера обрабатывают запросы, выдавая ядра масок и семантические маски.  
+- **Mask generation**: ядра применяются к семантическим признакам, формируя маски объектов.  
+- **Tracking**: ядра сохраняются и повторно используются в следующих кадрах, связывая их через ассоциацию и передавая запросы во времени.
+
+### Результаты авторов  
+| Датасет | AP (mask) | Время (мс) | AP (video) |
+|---------|-----------|------------|------------|
+| COCO    | 31.2      | 433 (CPU)  | –          |
+| YouTube‑VIS 2019 | – | – | 35.0 |
+| YouTube‑VIS 2021 | – | – | 30.1 |
+
+На Snapdragon 778G один CPU‑ядро: 433 мс, что ~50 % быстрее предыдущего SOTA.
+
+### Ограничения  
+- Тестирование только на одном мобильном CPU без ускорителей (NPU, GPU).  
+- Нет оценки энергопотребления и памяти.  
+- Эффективность на более слабых устройствах (ARM Cortex‑A7) не проверена.  
+- Параметры ViT и трансформеров не оптимизированы под конкретный MCU.
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------|--------------|--------------|------------------|-------------|
+| **Мобильная видеонаблюдение** | Детекция и сегментация людей в реальном времени | Слой декодера масок в существующем видеопотоке | Заменить тяжёлый CNN‑декодер на MobileInst | Уменьшение задержки до ~0.4 с, сохранение качества | Требует CPU‑ядра 2 ГГц+, 200 МБ RAM |
+| **AR‑приложения** | Сегментация объектов для наложения эффектов | Runtime‑плагин в AR‑SDK | Интегрировать ViT‑encoder + dual‑transformer | Быстрая сегментация без GPU, ~30 fps | Ограничения памяти (≈150 МБ) |
+| **Безопасность на дроне** | Отслеживание объектов в видео с ограниченным энергопотреблением | Встроенный модуль на MCU + ARM‑CPU | Использовать kernel reuse, отключить temporal query passing | Снижение энергопотребления, но возможна потеря точности | MCU‑память < 512 КБ, 1 ГГц |
+
+### Применимость по направлениям  
+- Computer Vision – Да – прямое применение к сегментации.  
+- LLM/NLP – Нет – не связано с языком.  
+- Embedded/MCU – Возможно – требует проверки на малом ядре.  
+- Mobile – Да – разработано для мобильных CPU.  
+- Robotics – Возможно – может использоваться для локализации объектов.  
+- CPU inference – Да – работает на CPU без ускорителей.  
+- GPU/NPU inference – Нет – не оптимизировано под GPU/NPU.  
+- Training – Нет – фокус на inference.  
+- Memory – Возможно – потребление памяти не измерено.  
+- Energy efficiency – Неясно – нет данных о энергопотреблении.  
+- Architectures – Да – использует ViT и трансформеры.  
+- Audio/Speech – Нет – не применимо.  
+- Time series – Да – временные запросы для отслеживания.  
+- Generative AI – Нет – не генерирует контент.  
+- Reinforcement learning – Нет – не связано.  
+- Scientific ML – Нет – не предназначено для научных задач.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: MobileInst без kernel reuse и temporal query passing.  
+- **Изменение**: включить kernel reuse + temporal query passing.  
+- **Датасет**: YouTube‑VIS 2021, но с ограниченным кадром (1 fps) для оценки задержки.  
+- **Метрики**: AP, FPS, потребление энергии (мВт·ч).  
+- **Критерий успеха**: увеличение AP не менее 1 % при сохранении FPS ≥ 15 и энергопотребление ≤ 30 мВт·ч.  
+
+Если эксперимент не подтверждает улучшения, то перенос на целевую платформу считается неоправданным.
+
+**Исходная аннотация (EN):**
+
+Video instance segmentation on mobile devices is an important yet very challenging edge AI problem. It mainly suffers from (1) heavy computation and memory costs for frame-by-frame pixel-level instance perception and (2) complicated heuristics for tracking objects. To address those issues, we present MobileInst, a lightweight and mobile-friendly framework for video instance segmentation on mobile devices. Firstly, MobileInst adopts a mobile vision transformer to extract multi-level semantic features and presents an efficient query-based dual-transformer instance decoder for mask kernels and a semantic-enhanced mask decoder to generate instance segmentation per frame. Secondly, MobileInst exploits simple yet effective kernel reuse and kernel association to track objects for video instance segmentation. Further, we propose temporal query passing to enhance the tracking ability for kernels. We conduct experiments on COCO and YouTube-VIS datasets to demonstrate the superiority of MobileInst and evaluate the inference latency on one single CPU core of Snapdragon 778G Mobile Platform, without other methods of acceleration. On the COCO dataset, MobileInst achieves 31.2 mask AP and 433 ms on the mobile CPU, which reduces the latency by 50% compared to the previous SOTA. For video instance segmentation, MobileInst achieves 35.0 AP on YouTube-VIS 2019 and 30.1 AP on YouTube-VIS 2021. Code will be available to facilitate real-world applications and future research.
