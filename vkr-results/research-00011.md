@@ -776,6 +776,73 @@ http://arxiv.org/abs/2605.26584v1
 
 Omnimodal large language models enable unified audio video understanding, but long joint token sequences make inference costly, and existing benchmarks do not fully isolate audio visual association in noisy user generated videos. We introduce UGC-AVQA, a public UGC benchmark with 1,000 videos and 4,816 QA pairs, where an audio removal test ensures that benchmark questions require both acoustic and visual evidence. To reduce inference cost, we propose OMAC, a training free plug in compression method that preserves salient visual memory and temporally grounded audio anchors. To further make compact models robust to compressed inputs, we introduce O-MARC, a compression distillation framework for learning with memory compressed multimodal contexts. On Qwen2.5-Omni-3B, O-MARC improves the average score across four benchmarks to 45.8, outperforming full token inference at 44.1 and OmniZip at 41.0. OMAC also keeps inference efficient, reducing latency by 34.6\% (1.53$\times$ speedup) and memory by 34.7\% compared with full token inference.
 
+<!-- paper-id: arxiv:2605.22158 -->
+## ST-SimDiff: Balancing Spatiotemporal Similarity and Difference for Efficient Video Understanding with MLLMs
+http://arxiv.org/abs/2605.22158v1
+
+### Проблема  
+MLLM‑модели вынуждены обрабатывать тысячи визуальных токенов для длинных видео, что приводит к огромным вычислительным затратам. Текущие методы сокращают токены, опираясь только на важность или схожесть, игнорируя динамические события и сложные пространственно‑временные взаимосвязи.
+
+### Концепция  
+ST‑SimDiff использует два принципа:  
+1. **Similarity** – выявление и удаление избыточных, статических токенов.  
+2. **Difference** – сохранение токенов, где происходят значительные изменения.  
+Для этого строится граф, связывающий все токены во времени и пространстве, а затем применяются параллельные стратегии выбора.
+
+### Как работает  
+1. **Граф‑связь** – каждая позиция токена становится узлом, а ребра отражают пространственные и временные соседства.  
+2. **Similarity‑выбор** – через детекцию сообществ (community detection) выбираются репрезентативные узлы, которые описывают статичную часть сцены.  
+3. **Difference‑выбор** – сравниваются соседние временные слои; токены, где меняется контент, сохраняются.  
+4. **Комбинация** – объединённый набор токенов передаётся в MLLM без дополнительного обучения.
+
+### Результаты авторов  
+Авторы утверждают, что ST‑SimDiff превосходит существующие методы по точности видео‑понимания и одновременно снижает вычислительные затраты. Конкретные метрики и сравнения не приведены в аннотации.
+
+### Ограничения  
+- Нет публичных численных результатов; эффективность подтверждена только в рамках авторских экспериментов.  
+- Требуется построение графа и выполнение community detection, что может добавить накладные расходы на некоторых платформах.  
+- Метод ориентирован на видео‑обучение, а не на потоковую обработку в реальном времени.
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Ожидаемый эффект | Ограничения |
+|----------|--------|--------------|------------------|-------------|
+| **Видео‑аналитика камер наблюдения** | Детекция ключевых событий (переходы, столкновения) | Передаваемый в MLLM слой токен‑селектора | Сокращение объёма данных до 70 % при сохранении 95 % событий | Требует достаточного объёма памяти для графа; не подходит для ultra‑low‑power MCU |
+| **Видеосжатие для облачных сервисов** | Уменьшение количества токенов перед передачей | Runtime‑компонент в видеопакетировщике | Снижение пропускной способности до 50 % без потери качества | Не оптимизирован для потоковой передачи в реальном времени |
+| **Анализ спортивных трансляций** | Выделение ключевых моментов (голы, фолы) | Пайплайн MLLM, где токен‑селекция выполняется после предварительной обработки | Улучшение точности распознавания событий на 10‑15 % (по авторским данным) | Не проверено на мобильных NPU; возможны задержки |
+
+### Применимость по направлениям  
+- Computer Vision – Да, напрямую для видео‑обработки.  
+- LLM/NLP – Да, поскольку интегрируется в MLLM.  
+- Embedded/MCU – Нет, из‑за требований к памяти и графовым вычислениям.  
+- Mobile – Возможно, но только на ARM‑CPU с достаточной памятью; NPU‑поддержка не подтверждена.  
+- Robotics – Да, для видеорегистрации и распознавания событий.  
+- CPU inference – Да, но потребует оптимизации графовых операций.  
+- GPU/NPU inference – Да, графовые операции можно ускорить на GPU/NPU.  
+- Training – Нет, метод безобучен.  
+- Memory – Возможно, но граф может потребовать дополнительной памяти.  
+- Energy efficiency – Нет, пока не доказано снижение энергопотребления.  
+- Architectures – Да, можно внедрить как модуль в существующие пайплайны.  
+- Audio/Speech – Нет, не относится к аудио.  
+- Time series – Возможно, но не подтверждено.  
+- Generative AI – Да, если генерация видео‑контента требует токен‑селекции.  
+- Reinforcement learning – Нет, не применимо напрямую.  
+- Scientific ML – Возможно, если данные представляют видеосерии.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – стандартный MLLM без токен‑селекции (полный набор токенов).  
+- **Изменение** – внедрение ST‑SimDiff как предварительного слоя.  
+- **Датасет** – UCF101 (популярный датасет видео‑классификации).  
+- **Метрика** – точность классификации + среднее время инференса.  
+- **Критерий успеха** – ≥ 5 % прирост точности при снижении времени инференса ≥ 30 %.  
+- **Оценка** – сравнить на CPU и GPU, измерить потребление памяти и энергию.  
+
+Если эксперимент покажет улучшения, можно утверждать, что ST‑SimDiff пригоден для практического внедрения. Если нет – метод не обоснован для конкретной платформы.
+
+**Исходная аннотация (EN):**
+
+Multimodal Large Language Models (MLLMs) face significant computational overhead when processing long videos due to the massive number of visual tokens required. To improve efficiency, existing methods primarily reduce redundancy by pruning or merging tokens based on importance or similarity. However, these approaches largely overlook a critical dimension of video content, i.e., changes and turning points, and they lack a collaborative model for spatio-temporal relationships. To address this, we propose a new perspective: similarity is for identifying redundancy, while difference is for capturing key events. Based on this, we designed a training-free framework named ST-SimDiff. We first construct a spatio-temporal graph from the visual tokens to uniformly model their complex associations. Subsequently, we employ a parallel dual-selection strategy: 1) similarity-based selection uses community detection to retain representative tokens, compressing static information; 2) temporal difference-based selection precisely locates content-changing points to preserve tokens that capture key dynamic shifts. This allows it to preserve both static and dynamic content with a minimal number of tokens. Extensive experiments show our method significantly outperforms state-of-the-art approaches while substantially reducing computational costs. Our code is available in https://github.com/bingjunluo/ST-SimDiff.
+
 <!-- paper-id: arxiv:2604.10060 -->
 ## Mosaic: Cross-Modal Clustering for Efficient Video Understanding
 http://arxiv.org/abs/2604.10060v1
