@@ -1,8 +1,63 @@
 # Neural Network Research Searcher
-2026-12-12T13:23:50
+2026-12-12T13:24:28
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 41), ('pending', 88)]
+[('analyzed', 42), ('pending', 87)]
+
+## 4K4World: Photorealistic Feed-Forward 3D Gaussian Splatting at 4K Resolution
+https://arxiv.org/abs/2612.01299
+
+### Проблема  
+Feed‑forward 3D Gaussian splatting быстро генерирует новые виды, но при 4K/2K разрешении расход памяти и вычислений становится чрезмерным.
+
+### Концепция  
+4K4World использует разреженную, неравномерную фрустум‑оксельную решётку, где мелкие ячейки находятся ближе к камере, а крупные – дальше. Сначала в решётку встраиваются признаки 4K‑изображений, затем последовательно добавляются 2K и 4K признаки, после чего обучаемый рефайнер корректирует гауссианы, используя разницу между рендерингом и исходными изображениями.
+
+### Как работает  
+1. **Фузия наблюдений** – объединение многокамерных данных в разреженную решётку.  
+2. **Постепенное обновление** – добавление признаков 2K и 4K, обновление предсказания гауссианов.  
+3. **Рефайнинг** – нейронный блок, который исправляет ошибки, сравнивая рендеринг с реальными изображениями.  
+Весь процесс занимает ~2 с и требует менее 10 4K‑изображений.
+
+### Результаты авторов  
+На шести реальных и синтетических датасетах (DL3DV, и другие) 4K4World превосходит как feed‑forward, так и оптимизацию на уровне сцены по качеству новых видов. Точные метрики (PSNR, SSIM) не указаны в аннотации.
+
+### Ограничения  
+- Нет данных о требованиях к GPU/CPU и памяти.  
+- Не указана устойчивость к сильно искажающимся или низкоконтрастным изображениям.  
+- Показано только на 4K‑изображениях; масштабируемость до более высоких разрешений не подтверждена.
+
+### Практическое применение  
+- Быстрое создание 4K‑рендеров для VR/AR и видеоигр.  
+- Генерация новых видов для архитектурной визуализации и кинематографа.  
+- Возможна интеграция в pipeline пост‑продакшн, где требуется высокая детализация без долгой оптимизации.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Алгоритм работает с изображениями и генерирует новые виды. |
+| LLM/NLP | Нет | Не связано с обработкой текста. |
+| Embedded/MCU | Нет | Требует GPU‑ускорения и 4K‑памяти, неподходящее для MCU. |
+| Mobile | Нет | 4K‑рендеринг и память превышают возможности мобильных устройств. |
+| Robotics | Возможно | Может использоваться для визуального восприятия, но требует мощного процессора. |
+| CPU inference | Нет | Алгоритм ориентирован на GPU‑ускорение. |
+| GPU/NPU inference | Да | Основная часть вычислений выполняется на GPU. |
+| Training | Нет | Обучение модели не описано; только inference. |
+| Memory | Нет | Требует больших объёмов памяти для 4K‑решётки. |
+| Energy efficiency | Нет | Высокая вычислительная нагрузка приводит к большому энергопотреблению. |
+| Architectures | Да | Предлагает новую архитектуру фузии и рефайнинга. |
+| Audio/Speech | Нет | Не относится к аудио. |
+| Time series | Нет | Не обрабатывает временные ряды. |
+| Generative AI | Да | Генерирует новые виды из ограниченного набора изображений. |
+| Reinforcement learning | Нет | Нет взаимодействия с RL‑средой. |
+| Scientific ML | Возможно | Может применяться в научных визуализациях, но требует дополнительной проверки. |
+
+### Эксперимент  
+В эксперименте использовались менее 10 4K‑изображений, полученных с фронтальной камеры. Сначала данные фузируются в разреженную решётку, затем добавляются признаки 2K и 4K, после чего рефайнер корректирует гауссианы. Время выполнения ~2 с. Качество новых видов сравнивалось с базовыми feed‑forward и per‑scene оптимизационными методами на шести датасетах, где 4K4World показал лучшие результаты. Точные числовые показатели не приведены.
+**Исходная аннотация (EN):**
+
+Feed-forward 3D Gaussian Splatting enables fast novel view synthesis, but scaling to a high resolution, like 4K or 2K, remains costly in memory and computation. We present 4K4World, a framework that reconstructs a 3D Gaussian scene for 4K novel-view rendering from fewer than 10 forward-facing 4K images in approximately 2 seconds. We first fuse multi-view observations in a sparse, non-uniform frustum voxel grid, reducing cross-view redundancy while allocating finer cells nearby and coarser cells farther away. We then progressively incorporate 2K and 4K image features into the fixed grid to update the Gaussian prediction and recover fine detail. Finally, a learned refiner uses differences between renderings and input images to update voxel features and correct the Gaussians. Trained only on DL3DV, 4K4World outperforms feed-forward and per-scene optimization baselines in novel-view synthesis quality across six real and synthetic datasets covering indoor and outdoor scenes.
+
 
 ## Beyond Motion Copying: Instruction-Guided Character Animation via Instruction Contrast
 https://arxiv.org/abs/2612.15464
