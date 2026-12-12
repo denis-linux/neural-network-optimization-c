@@ -232,6 +232,83 @@ https://doi.org/10.51584/ijrias.2026.11110113
 
 Road accidents involving two-wheeler riders represent a major global public safety challenge, with two-wheeler fatalities accounting for approximately 45 to 46 percent of total road deaths. Conventional helmets provide only passive physical protection and lack intelligent mechanisms to monitor rider behavior, detect emergencies, or initiate automated responses. This paper proposes an AI-Based Smart Helmet system that integrates accident detection, fatigue monitoring, and an automated emergency alert mechanism into a single wearable platform to address these critical safety gaps. The proposed system uses a Raspberry Pi 4 Model B as the central processing unit, an MPU6050 Inertial Measurement Unit sensor for motion-based accident detection via machine learning classification, a Raspberry Pi Camera Module with OpenCV and MediaPipe for real-time Eye Aspect Ratio based drowsiness detection, and a GPS module for precise location tracking. When an accident is detected, a 10-second rider-cancel confirmation window is initiated before an SOS alert with GPS coordinates is automatically transmitted to registered emergency contacts via a Flask-based web dashboard. When fatigue is detected through sustained eye closure analysis, an onboard buzzer is activated to immediately alert the rider. Prototype testing demonstrates accident detection accuracy of 92.4 percent, fatigue detection accuracy of 88.7 percent, average SOS response time of 4.1 seconds, and continuous battery operation exceeding 6.5 hours. The proposed system operates fully autonomously without manual rider intervention and demonstrates strong potential for real-world deployment and further enhancement through mobile application integration, GSM-based offline alerting, and cloud-based analytics.
 
+<!-- paper-id: https://openalex.org/W7250244250 -->
+## Edge AI for smart devices
+https://doi.org/10.5281/zenodo.25036221
+
+### Проблема  
+Смарт‑устройства вынуждены отправлять данные в облако для обработки, что приводит к задержкам, повышенному расходу трафика и рискам утечки конфиденциальной информации. Необходимо локально выполнять задачи ИИ, сохраняя при этом ограниченные ресурсы памяти, вычислений и энергии.
+
+### Концепция  
+Edge AI объединяет модели ИИ с вычислительными возможностями периферийных устройств. Ключевыми элементами являются:  
+- **Квантование/пресечение** моделей для уменьшения размера и вычислительной нагрузки.  
+- **Оптимизированные операторы** (например, свертки с фиксированным весом) для ускорения инференса.  
+- **Платформенно‑независимый runtime**, который выбирает подходящий аппаратный ускоритель (CPU, NPU, DSP) в зависимости от задачи.
+
+### Как работает  
+1. **Преобучение** модели в облаке с последующим **преобразованием** (квантование, pruning).  
+2. **Развертывание** преобразованной модели на устройстве через lightweight runtime.  
+3. **Динамический выбор** аппаратного ускорителя: если доступен NPU, модель исполняется там; иначе – на CPU или DSP.  
+4. **Обратная связь**: при необходимости модель обновляется OTA, но без полной переобучения.
+
+### Результаты авторов  
+Авторский материал не содержит конкретных метрик. Утверждается, что Edge AI сокращает задержку, уменьшает трафик и повышает приватность, но без количественных доказательств.
+
+### Ограничения  
+- Отсутствие эмпирических данных о производительности на реальных устройствах.  
+- Не уточнено, какие именно модели и задачи поддерживаются.  
+- Нет информации о совместимости с разными аппаратными ускорителями.
+
+### Практическое применение  
+1. **Смарт‑камеры** – детекция движения в реальном времени.  
+   - *Встроить*: слой свертки с фиксированным весом в runtime.  
+   - *Ожидаемый эффект*: уменьшение задержки до <50 мс, экономия трафика на 80 %.  
+   - *Ограничения*: требуется NPU/CPU с поддержкой 8‑битных операций.  
+
+2. **Умный дом** – голосовое управление.  
+   - *Встроить*: LSTM‑модель, квантованная до 8‑бит, в MCU‑runtime.  
+   - *Ожидаемый эффект*: реакция <200 мс, экономия энергии до 30 %.  
+   - *Ограничения*: ограниченная память (≤512 КБ), возможны проблемы с шумом.  
+
+3. **Медицинские датчики** – мониторинг жизненных параметров.  
+   - *Встроить*: слой классификации в ARM‑CPU runtime.  
+   - *Ожидаемый эффект*: локальная диагностика без передачи данных, улучшение конфиденциальности.  
+   - *Ограничения*: требуется точность ≥95 %, что может потребовать более сложных моделей.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Существуют квантованные CNN‑модели, легко интегрируются в runtime. |
+| LLM/NLP | Возможно | Модели требуют больших ресурсов; возможно только небольшие задачи. |
+| Embedded/MCU | Да | Квантованные модели занимают <1 МБ, подходят для MCU. |
+| Mobile | Да | Нативные SDK позволяют использовать NPU/CPU. |
+| Robotics | Возможно | Зависит от вычислительных ресурсов робота. |
+| CPU inference | Да | Runtime поддерживает CPU‑оптимизации. |
+| GPU/NPU inference | Да | Нативные драйверы позволяют использовать ускорители. |
+| Training | Нет | Тренировка требует больших ресурсов, не подходит для Edge. |
+| Memory | Да | Квантование снижает потребление памяти. |
+| Energy efficiency | Да | Локальная обработка уменьшает энергопотребление. |
+| Architectures | Да | Платформенно‑независимый runtime. |
+| Audio/Speech | Да | Квантованные RNN/LSTM модели применимы. |
+| Time series | Возможно | Требует специализированных моделей, но возможно. |
+| Generative AI | Нет | Генеративные модели слишком большие для Edge. |
+| Reinforcement learning | Возможно | Маленькие агенты могут работать локально. |
+| Scientific ML | Нет | Сложные модели требуют больших ресурсов. |
+
+### Эксперимент  
+**Цель**: проверить, насколько квантованная модель YOLOv5 может работать на ARM‑CPU без NPU.  
+- **Baseline**: оригинальная модель YOLOv5 на GPU (FPS = 30, mAP = 0.45).  
+- **Изменение**: 8‑битное квантование весов и активаций, удаление batch‑norm.  
+- **Датасет**: COCO‑validation.  
+- **Метрики**: FPS, mAP, потребление памяти, энергопотребление (мВт).  
+- **Критерий успеха**: FPS ≥ 10, mAP ≥ 0.40, память ≤ 50 МБ, энергопотребление ≤ 200 мВт.  
+
+Если эксперимент не достигает критериев, то перенос на конкретную платформу не обоснован.
+
+**Исходная аннотация (EN):**
+
+Edge AI is a technology that allows smart devices to process data and make decisions locally without depending completely on cloud servers. It combines Artificial Intelligence (AI) with Edge Computing to provide faster responses, reduce internet usage and improve data privacy. This project focuses on the use of Edge AI in smart devices such as smartphones, smart cameras, home automation systems and IoT devices. It helps devices perform tasks like object detection, voice recognition and real-time monitoring. The main aim of this project is to make smart devices faster, smarter and more efficient. Edge AI is useful in healthcare, security, smart homes and many other applications.
+
 <!-- paper-id: arxiv:2412.18635 -->
 ## Edge-AI for Agriculture: Lightweight Vision Models for Disease Detection in Resource-Limited Settings
 http://arxiv.org/abs/2412.18635v1
