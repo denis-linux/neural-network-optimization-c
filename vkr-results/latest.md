@@ -1,8 +1,81 @@
 # Neural Network Research Searcher
-2026-12-12T13:02:12
+2026-12-12T13:02:58
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 8), ('pending', 112)]
+[('analyzed', 9), ('pending', 111)]
+
+## Steer-S1: Scaling World-Action Models via Steerability Pretraining
+https://arxiv.org/abs/2612.15277
+
+### Проблема  
+Роботизированная манипуляция требует как высокого уровня планирования, так и точного, быстрого выполнения действий.  
+Vision‑language модели (VLM) хорошо понимают задачи, но прямое управление роботом через них медленно и неточно.  
+World‑action модели (WAM) и vision‑language‑action модели (VLA) быстро выполняют действия, но плохо обобщаются на новые задачи.
+
+### Концепция  
+Steer‑S1 – steerable WAM, который использует внешнюю VLM для задания:  
+1. Что делать,  
+2. Какой объект взаимодействовать,  
+3. Как перемещать.  
+С помощью *Steerability Pretraining* (SP) модель обучается на 6 500‑часовом корпусе SteerData, где демонстрации привязываются к подсказкам, целевым коробкам и 2‑D траекториям.  
+Дополнительно вводится *Guidance Progress Modeling* (GPM) – предсказание действий и будущих визуальных состояний для учёта динамики сцены.
+
+### Как работает  
+1. VLM генерирует инструкцию и целевой объект.  
+2. SP‑обученная модель переводит инструкцию в последовательность действий, используя при этом предобученные приоритеты действий.  
+3. GPM одновременно предсказывает действие и следующую визуальную картинку, тем самым отслеживая прогресс к цели.  
+4. Модель выдаёт команды роботу, сохраняя эффективность WAM и точность VLM‑помощи.
+
+### Результаты авторов  
+| Показатель | Значение | Сравнение |
+|------------|----------|-----------|
+| Успех в симуляции RoboTwin 2.0 | 80.1 % | +13.8 % по сравнению с VLM‑контролем |
+| Успех в RoboDojo | лидирующий |  |
+| Время на эпизод | до 22× меньше | по сравнению с прямым VLM‑контролем |
+| Токены VLM | 96 % меньше |  |
+| Реальный мир | >85 % успеха | сложные задачи с VLM‑помощью |
+
+### Ограничения  
+* Не указаны точные требования к аппаратуре (CPU/GPU).  
+* Эффективность на реальном оборудовании зависит от конкретного робота.  
+* Нет данных о памяти и энергопотреблении.  
+* Возможны проблемы с масштабированием на более сложные сцены без дополнительного обучения.
+
+### Практическое применение  
+* Автономные роботы, которым нужна быстрая реакция и точное выполнение инструкций.  
+* Системы, где VLM‑контроль слишком медленный, но требуется высокий уровень понимания.  
+* Применение в симуляциях и реальных задачах, где важна экономия вычислительных ресурсов.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Модель использует визуальные данные для планирования. |
+| LLM/NLP | Да | Взаимодействует с VLM для генерации инструкций. |
+| Embedded/MCU | Неясно | Нет данных о памяти/вычислениях/энергии. |
+| Mobile | Неясно | Требуется оценка ресурсов. |
+| Robotics | Да | Основное назначение модели. |
+| CPU inference | Возможно | Не указаны требования к CPU. |
+| GPU/NPU inference | Да | Предполагается использование GPU/NPU для ускорения. |
+| Training | Да | Требуется обучение на большом корпусе. |
+| Memory | Неясно | Нет информации о потребляемой памяти. |
+| Energy efficiency | Неясно | Нет данных о энергопотреблении. |
+| Architectures | Да | Модель совместима с существующими WAM/VLA архитектурами. |
+| Audio/Speech | Нет | Задача не связана с аудио. |
+| Time series | Возможно | Предсказание будущих состояний можно трактовать как временной ряд. |
+| Generative AI | Да | Использует VLM для генерации инструкций. |
+| Reinforcement learning | Возможно | Модель может быть интегрирована в RL‑циклы. |
+| Scientific ML | Нет | Нет прямой связи с научными задачами. |
+
+### Эксперимент  
+* **Данные**: 6 500‑часовой SteerData, содержащий демонстрации, подсказки и 2‑D траектории.  
+* **Методы**: SP + GPM, сравнение с базовыми WAM и VLM‑контролем.  
+* **Оценка**: Успех в симуляциях (RoboTwin 2.0, RoboDojo) и в реальном мире (>85 % на сложных задачах).  
+* **Показатели**: процент успеха, количество токенов VLM, время на эпизод.  
+* **Вывод**: При масштабировании данных SP повышает успех на 55 % по сравнению с 11 % при обычном WAM‑препроцессинге.
+**Исходная аннотация (EN):**
+
+Robotic manipulation requires both task-level reasoning and precise, efficient action execution. Vision-language models (VLMs) provide strong task understanding and long-horizon reasoning, but using them for direct robot control is costly and imprecise. World-action models (WAMs) and vision-language-action models (VLAs) execute manipulation efficiently through learned action priors, yet struggle to generalize to novel tasks. We introduce Steer-S1, a steerable WAM that combines these strengths by using an external VLM to specify what to do, which object to interact with, and how to move. Steer-S1 translates this guidance into precise actions while retaining the efficiency of learned action priors. We enable this capability through Steerability Pretraining on our 6,500-hour SteerData corpus, which aligns heterogeneous robot demonstrations with subtask instructions, target boxes, and 2D end-effector trajectories. We further propose Guidance Progress Modeling (GPM), which jointly predicts actions and future visual states to capture scene dynamics and progress toward the guided objective. As pretraining data scales, downstream success rises by 55 percentage points with our approach versus 11 points with standard WAM pretraining. In simulation, Steer-S1 achieves 80.1% overall success on RoboTwin 2.0 (+13.8 points in randomized scenes via VLM guidance) and leads on RoboDojo while using over 96% fewer VLM tokens and up to 22times less wall-clock time per episode than direct VLM control. In real-world experiments, it performs fine manipulation independently and achieves over 85% success on complex reasoning and in-context learning tasks with VLM guidance.
+
 
 ## Towards Trustworthy Change Captioning: A Semantic-Guided Framework for Hallucination Suppression in Remote Sensing Images
 https://arxiv.org/abs/2612.16118
