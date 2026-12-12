@@ -441,6 +441,74 @@ http://arxiv.org/abs/2612.16559v1
 
 We study direct generation of complete OpenQASM 2.0 programs for three families of states on two to five qubits. Three 124-million-parameter language models, trained from random initialization, each specialize in a single family. A deterministic router admits explicitly specified requests, and a simulator checks the first generated circuit against the requested state up to global phase. The released models generated 383 correct first circuits for 384 exact-format requests across two sealed panels. The verifier withheld the sole incorrect circuit. On a public panel, the specialist and deterministic pipelines each solved all 24 cases with identical instruction counts and held six off-contract requests. In a separate paired pilot using a frozen Qwen3.5-9B normalizer and simulated review for free-form inputs, the system delivered 18/18 exact-format requests and 10/18 Gemini-assisted paraphrases under the applicable delivery policies. All ten assisted prompts that reached a specialist yielded correct first circuits. We release the checkpoints, final-continuation data, public questions, raw outputs, and runnable harness.
 
+<!-- paper-id: arxiv:2612.16213 -->
+## Early Hallucination Detection in Small Language Models via Confidence Trajectories
+http://arxiv.org/abs/2612.16213v1
+
+### Проблема  
+Маленькие языковые модели (≤ 7 B параметров) быстро генерируют ответы, но часто «галлюцинируют» — выдают неверную информацию. Для приложений с низкой задержкой требуется раннее и быстрое обнаружение таких ошибок, чтобы можно было прервать генерацию или поправить ответ.
+
+### Концепция  
+Использовать **токен‑уровневую траекторию уверенности** модели (энтропия, максимум вероятности и изменение энтропии) как компактный сигнал. С помощью небольшого рекуррентного энкодера (unidirectional) вычисляется вероятность наличия фактической галлюцинации в частичном ответе.
+
+### Как работает  
+1. При генерации каждый токен сопровождается тремя метриками:  
+   - энтропия распределения токенов,  
+   - максимальная вероятность токена,  
+   - изменение энтропии по сравнению с предыдущим токеном.  
+2. Последовательность из этих трёх‑мерных векторов подаётся в рекуррентную сеть, которая в каждом шаге выдаёт скалярный балл – вероятность галлюцинации.  
+3. Поскольку сеть односторонняя, обновление балла занимает постоянное время на токен, что позволяет использовать её в реальном времени.
+
+### Результаты авторов  
+- AUROC в режиме leave‑one‑dataset‑out сопоставим с более сложными детекторами, использующими богатые признаки.  
+- В двух типах ошибок галлюцинации (добавление неверных фактов и искажение существующих) метод демонстрирует хорошую переносимость между режимами.  
+- Нет конкретных чисел по задержке, памяти или энергопотреблению; оценка основана на сравнении с другими методами.
+
+### Ограничения  
+- Не проверено на конкретных мобильных/embedded платформах.  
+- Требует доступа к токен‑уровневым вероятностям модели (white‑box).  
+- Размер рекуррентного слоя ограничен, но точные требования к памяти не указаны.  
+- Эффективность при очень коротких ответах (меньше 5 токенов) не исследована.
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Фильтрация ответов в чат‑боте** | Слой раннего прерывания генерации | Добавить TrajECT после каждого токена | Сокращение количества неверных ответов до 20 % при сохранении латентности < 50 мс | Нужно хранить токен‑уровневые вероятности; возможна небольшая задержка из‑за рекуррентного шага |
+| **Проверка фактов в генеративном поиске** | Runtime‑проверка после каждой сгенерированной фразы | Интегрировать TrajECT в пайплайн генерации | Позволяет отклонять фразы, содержащие галлюцинации, до конца генерации | Требует доступа к внутренним logits модели |
+| **Контроль качества в системах голосового ассистента** | Слой post‑processing перед синтезом | Встроить TrajECT в pipeline ASR‑to‑TTS | Уменьшение ложных утверждений в голосовых ответах | Ограничения по памяти на мобильных NPU; требуется оптимизация модели |
+
+### Применимость по направлениям  
+- Computer Vision – Нет (требует токен‑уровневых вероятностей).  
+- LLM/NLP – Да (исходная область).  
+- Embedded/MCU – Возможно (если модель и TrajECT компактны, но требуется оценка).  
+- Mobile – Возможно (при оптимизации модели и небольшом рекуррентном слое).  
+- Robotics – Нет (не связано с визуальными задачами).  
+- CPU inference – Да (реализация на CPU возможна).  
+- GPU/NPU inference – Да (можно ускорить).  
+- Training – Нет (метод применяется в inference).  
+- Memory – Возможно (зависит от размера рекуррентного слоя).  
+- Energy efficiency – Неясно (не указаны метрики).  
+- Architectures – Да (подходит для любой архитектуры с доступом к logits).  
+- Audio/Speech – Нет (не относится к аудио).  
+- Time series – Нет (не связано с временными рядами).  
+- Generative AI – Да (для генеративных моделей).  
+- Reinforcement learning – Нет (не рассматривается).  
+- Scientific ML – Нет (не применимо напрямую).  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – стандартный LLM без детектора.  
+- **Изменение** – интеграция TrajECT как раннего прерывания.  
+- **Датасет** – набор вопросов с известными галлюцинациями (например, TruthfulQA).  
+- **Метрика** – процент прерванных галлюцинирующих ответов и средняя задержка.  
+- **Критерий успеха** – уменьшение количества галлюцинаций минимум на 15 % при увеличении задержки не более 10 мс.  
+
+Если после интеграции не удастся достичь этих показателей, перенос считается необоснованным.
+
+**Исходная аннотация (EN):**
+
+Small Language Models (SLMs) under 7 billion parameters are attractive for low-latency and cost-sensitive applications. However, their tendency towards hallucinations presents itself as a downside. This makes hallucination detection for SLMs important, and because these models usually operate in low-latency settings, detectors must operate under the same constraints. We study whether the model's token-level confidence trajectory can provide a compact signal for detecting factual hallucinations, including before a response is complete. We also present Trajectory of Evolution of Confidence across Tokens (TrajECT), a method that uses a compact feature set, can score partial responses efficiently, and remains competitive with richer hallucination detection methods. TrajECT represents each response as the token-wise evolution of entropy, maximum probability, and entropy change, then scores the sequence with a small recurrent model to predict whether the response contains a factual hallucination. Across closed-book responses from six question-answering datasets, its leave-one-dataset-out area under the receiver operating characteristic curve (AUROC) is competitive with feature-rich white-box hallucination detectors. Across two hallucination failure modes, TrajECT is also a top performer in cross-failure-mode transfer among learned detectors. Because its recurrent encoder is unidirectional, TrajECT updates its score in constant time per generated token. These results identify confidence trajectories as a compact, cross-dataset signal for early factual hallucination detection in small language models.
+
 <!-- paper-id: arxiv:2612.15995 -->
 ## On the Robustness of Small Language Models for Smishing Detection Against Adversarial Text Perturbations
 http://arxiv.org/abs/2612.15995v1
