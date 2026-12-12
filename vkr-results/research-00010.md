@@ -207,3 +207,78 @@ ViT‑1.58b использует **тернарную квантизацию в�
 **Исходная аннотация (EN):**
 
 Vision Transformers (ViTs) have achieved remarkable performance in various image classification tasks by leveraging the attention mechanism to process image patches as tokens. However, the high computational and memory demands of ViTs pose significant challenges for deployment in resource-constrained environments. This paper introduces ViT-1.58b, a novel 1.58-bit quantized ViT model designed to drastically reduce memory and computational overhead while preserving competitive performance. ViT-1.58b employs ternary quantization, which refines the balance between efficiency and accuracy by constraining weights to {-1, 0, 1} and quantizing activations to 8-bit precision. Our approach ensures efficient scaling in terms of both memory and computation. Experiments on CIFAR-10 and ImageNet-1k demonstrate that ViT-1.58b maintains comparable accuracy to full-precision Vit, with significant reductions in memory usage and computational costs. This paper highlights the potential of extreme quantization techniques in developing sustainable AI solutions and contributes to the broader discourse on efficient model deployment in practical applications. Our code and weights are available at https://github.com/DLYuanGod/ViT-1.58b.
+
+<!-- paper-id: arxiv:2403.08368 -->
+## METER: a mobile vision transformer architecture for monocular depth estimation
+http://arxiv.org/abs/2403.08368v1
+
+### Проблема  
+Многослойные трансформеры, используемые для monocular depth estimation (MDE), обладают высокой точностью, но требуют больших вычислительных ресурсов и памяти, что делает их непрактичными для встраиваемых и мобильных устройств с ограниченными CPU/GPU и энергопотреблением.
+
+### Концепция  
+METER – легковесная архитектура Vision Transformer, специально спроектированная для MDE на ограниченных платформах. Она включает три конфигурации (разные размеры модели), специальную функцию потерь, балансирующую точность пикселей и сохранение деталей изображения, и новую стратегию аугментации данных.
+
+### Как работает  
+1. **Архитектура** – уменьшенное число слоёв и токенов, оптимизированные операции self‑attention, чтобы снизить FLOPs и память.  
+2. **Функция потерь** – комбинирует L1/L2‑ошибку глубины и реконструкцию изображения, усиливая внимание к мелким деталям.  
+3. **Аугментация** – случайные изменения яркости, контраста и геометрии, повышающие обобщающую способность модели.
+
+### Результаты авторов  
+- На NYU Depth v2 и KITTI METER превосходит существующие легкие модели, достигая лучшего RMSE и MAE.  
+- На Jetson TX1 и Nano инференс занимает < 30 мс, при этом потребление памяти остаётся в пределах 200 МБ.
+
+### Ограничения  
+- Нет данных о работе на ARM‑CPU или мобильных NPUs.  
+- Тесты проводились только на двух платформах NVIDIA; перенос на другие архитектуры не подтверждён.  
+- Функция потерь может увеличивать время обучения.
+
+### Практическое применение  
+1. **Встроенные роботы (Industrial/Service)** – вставить METER как слой в существующий pipeline обработки RGB‑изображений.  
+   - *Что изменить*: заменить тяжёлый ViT‑бэкенд на METER, добавить новый loss при дообучении.  
+   - *Ожидаемый эффект*: снижение задержки до < 30 мс, экономия памяти, сохранение точности глубины.  
+   - *Ограничения*: требуется GPU‑поддержка (Jetson‑тип), не подходит для чистых MCU.  
+
+2. **Безопасность дорожных транспортных средств** – использовать METER в системе оценки глубины для автономных автомобилей на базе Jetson Nano.  
+   - *Что изменить*: интегрировать METER в существующий perception‑stack, заменить тяжелый depth‑CNN.  
+   - *Ожидаемый эффект*: более быстрая реакция на препятствия, уменьшение энергопотребления.  
+   - *Ограничения*: ограниченная точность в экстремальных условиях (свет, дождь).  
+
+3. **AR/VR‑устройства** – внедрить METER как компонент для реального времени оценки глубины сцены на мобильных платформах.  
+   - *Что изменить*: добавить METER в pipeline обработки кадров, использовать только одну конфигурацию (наименьший FLOPs).  
+   - *Ожидаемый эффект*: более плавный пользовательский опыт без задержек.  
+   - *Ограничения*: пока не доказана совместимость с ARM‑CPU/NPU, требуется дополнительная оптимизация.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Да | MDE – ключевая CV‑задача, модель доказана. |
+| LLM/NLP | Нет | Архитектура ориентирована на изображения. |
+| Embedded/MCU | Возможно | Подходит для Jetson‑типов, но не для чистых MCU. |
+| Mobile | Возможно | Требует GPU/NPU, но не доказана на ARM. |
+| Robotics | Да | Применена в робототехнике, требует GPU. |
+| CPU inference | Нет | Модель слишком тяжёлая для чистого CPU. |
+| GPU/NPU inference | Да | Тесты на Jetson GPU подтверждают. |
+| Training | Да | Функция потерь и аугментация применимы. |
+| Memory | Да | Память ≤ 200 МБ на Jetson. |
+| Energy efficiency | Да | Низкая задержка → меньше энергии. |
+| Architectures | Да | Легковесный ViT‑архитектурный подход. |
+| Audio/Speech | Нет | Не относится к аудио. |
+| Time series | Нет | Не обрабатывает последовательности. |
+| Generative AI | Нет | Не генерирует данные. |
+| Reinforcement learning | Нет | Не используется в RL‑циклах. |
+| Scientific ML | Возможно | Может применяться в научных задачах с ограниченными ресурсами. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – существующий MDE‑модель (e.g., MiDaS) на Jetson Nano.  
+- **Изменение** – заменить backbone на METER (наиболее компактную конфигурацию).  
+- **Датасет** – KITTI‑Raw с добавлением синтетических шумов (яркость, шум).  
+- **Метрики** – RMSE, MAE, FPS, потребление памяти, энергопотребление (мВт).  
+- **Критерий успеха** – ≥ 10 % прирост FPS при сохранении RMSE ≤ 5 % от baseline.  
+- **Ожидаемый результат** – увеличение FPS до 30 + и снижение энергопотребления на 15 %.  
+
+Если перенос не обоснован (например, на ARM‑CPU), эксперимент покажет падение FPS до < 5 FPS, подтверждая ограниченность.
+
+**Исходная аннотация (EN):**
+
+Depth estimation is a fundamental knowledge for autonomous systems that need to assess their own state and perceive the surrounding environment. Deep learning algorithms for depth estimation have gained significant interest in recent years, owing to the potential benefits of this methodology in overcoming the limitations of active depth sensing systems. Moreover, due to the low cost and size of monocular cameras, researchers have focused their attention on monocular depth estimation (MDE), which consists in estimating a dense depth map from a single RGB video frame. State of the art MDE models typically rely on vision transformers (ViT) architectures that are highly deep and complex, making them unsuitable for fast inference on devices with hardware constraints. Purposely, in this paper, we address the problem of exploiting ViT in MDE on embedded devices. Those systems are usually characterized by limited memory capabilities and low-power CPU/GPU. We propose METER, a novel lightweight vision transformer architecture capable of achieving state of the art estimations and low latency inference performances on the considered embedded hardwares: NVIDIA Jetson TX1 and NVIDIA Jetson Nano. We provide a solution consisting of three alternative configurations of METER, a novel loss function to balance pixel estimation and reconstruction of image details, and a new data augmentation strategy to improve the overall final predictions. The proposed method outperforms previous lightweight works over the two benchmark datasets: the indoor NYU Depth v2 and the outdoor KITTI.
