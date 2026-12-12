@@ -691,6 +691,76 @@ http://arxiv.org/abs/2310.06578v1
 
 Human vision incorporates non-uniform resolution retina, efficient eye movement strategy, and spiking neural network (SNN) to balance the requirements in visual field size, visual resolution, energy cost, and inference latency. These properties have inspired interest in developing human-like computer vision. However, existing models haven't fully incorporated the three features of human vision, and their learned eye movement strategies haven't been compared with human's strategy, making the models' behavior difficult to interpret. Here, we carry out experiments to examine human visual search behaviors and establish the first SNN-based visual search model. The model combines an artificial retina with spiking feature extraction, memory, and saccade decision modules, and it employs population coding for fast and efficient saccade decisions. The model can learn either a human-like or a near-optimal fixation strategy, outperform humans in search speed and accuracy, and achieve high energy efficiency through short saccade decision latency and sparse activation. It also suggests that the human search strategy is suboptimal in terms of search speed. Our work connects modeling of vision in neuroscience and machine learning and sheds light on developing more energy-efficient computer vision algorithms.
 
+<!-- paper-id: arxiv:2212.10881 -->
+## In-Sensor & Neuromorphic Computing are all you need for Energy Efficient Computer Vision
+http://arxiv.org/abs/2212.10881v1
+
+### Проблема  
+Сенсорные камеры передают большие объёмы данных в процессор, что приводит к высокому потреблению энергии и пропускной способности. Neuromorphic SNN‑модели, хотя и экономичны из‑за разреженности активаций и использования AC, требуют нескольких временных шагов, увеличивая спайковую активность и энергию.
+
+### Концепция  
+Встроить вычисления прямо в датчик изображения (in‑sensor computing) и использовать прямое кодирование (direct encoding) для первого слоя SNN. Это позволяет обрабатывать пиксели до передачи, резко снижая поток данных и сохраняя преимущество SNN в энергоэффективности.
+
+### Как работает  
+1. **In‑sensor layer** – небольшая нейронная сеть (или линейный слой) реализована внутри сенсора, преобразует аналоговые пиксели в спайковые сигналы.  
+2. **Direct encoding** – пиксели напрямую подаются в первый слой SNN без предварительной дискретизации.  
+3. **Downstream SNN** – последующие слои работают в обычном спайковом режиме, но получают уже «сжатые» данные, что уменьшает количество необходимых временных шагов.
+
+### Результаты авторов  
+- Снижение пропускной способности между датчиком и процессором на **12–96×**.  
+- Общая энергия уменьшилась **2.32×** по сравнению с традиционным CV‑pipeline.  
+- Потеря точности на ImageNet составила **3.8 %**.
+
+### Ограничения  
+- Необходимо специализированное железо внутри камеры (появление дополнительных транзисторов, увеличение стоимости).  
+- Точность зависит от качества in‑sensor слоя; при слишком сильном сжатии может ухудшиться.  
+- Поддержка только задач распознавания изображений; не доказана эффективность для видео‑обработки или сложных задач сегментации.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Беспилотные дроны** | Встроить в камеру дрона | Добавить in‑sensor слой, заменить часть CPU‑инференса на SNN | Снижение энергопотребления на 2×, увеличение времени автономной работы | Требует MCU/ARM с поддержкой SNN‑инференса, ограниченная память |
+| **Умные камеры наблюдения** | Встроить в камеру | Переписать первый слой CNN в SNN, использовать direct encoding | Уменьшение пропускной способности сети, экономия энергии на 30 % | Необходима поддержка низкого уровня спайков, возможные задержки при сложных сценах |
+| **Мобильные AR‑приложения** | Встроить в мобильный NPU | Интегрировать in‑sensor слой, использовать SNN для предварительной обработки | Снижение энергопотребления батареи, более быстрая реакция | Ограничения по объёму памяти NPU, сложность отладки |
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Да | Прямое кодирование и in‑sensor слой напрямую решают задачу CV. |
+| LLM/NLP | Нет | Метод ориентирован на пиксельные данные, не применим к тексту. |
+| Embedded/MCU | Возможно | MCU может поддерживать простые SNN, но требуется дополнительный сенсорный блок. |
+| Mobile | Возможно | Требует интеграции в мобильный NPU, но экономия энергии оправдывает усилия. |
+| Robotics | Да | Робототехника часто использует камеры; снижение энергии критично. |
+| CPU inference | Нет | В CPU‑инференс не требуется in‑sensor слой. |
+| GPU/NPU inference | Да | NPU может выполнять SNN‑инференс после in‑sensor обработки. |
+| Training | Нет | Предложенный подход ориентирован на инференс, а не обучение. |
+| Memory | Да | Снижение пропускной способности уменьшает потребление памяти. |
+| Energy efficiency | Да | Основная цель метода – экономия энергии. |
+| Architectures | Да | Предлагает новую архитектуру сенсора + SNN. |
+| Audio/Speech | Нет | Не применимо к аудио сигналам. |
+| Time series | Нет | Метод специфичен для изображений. |
+| Generative AI | Нет | Не доказана эффективность для генерации. |
+| Reinforcement learning | Нет | Не рассматривается в работе. |
+| Scientific ML | Нет | Нет данных о применении в научных задачах. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – традиционный pipeline: RGB‑кадр → CNN (ResNet‑50) → softmax.  
+- **Изменение** – заменить первый слой CNN на in‑sensor SNN‑слой с direct encoding, остальные слои оставить как в baseline.  
+- **Датасет** – CIFAR‑10 (для быстрой оценки) и ImageNet (для масштабируемости).  
+- **Метрики** –  
+  1. **Поток данных** (бит/сек) между датчиком и процессором.  
+  2. **Потребляемая энергия** (мВт·ч) на 1000 инференсов.  
+  3. **Точность** (top‑1 accuracy).  
+- **Критерий успеха** – снижение потока данных минимум на 10× и энергии минимум на 1.5× при потере точности не более 2 %.  
+- **Оценка** – измерить на реальном датчике с встроенным SNN‑слоем и сравнить с симуляцией.  
+
+Если эксперимент не покажет ожидаемого снижения, это укажет на необходимость пересмотра архитектуры in‑sensor слоя или выбора другого датчика.
+
+**Исходная аннотация (EN):**
+
+Due to the high activation sparsity and use of accumulates (AC) instead of expensive multiply-and-accumulates (MAC), neuromorphic spiking neural networks (SNNs) have emerged as a promising low-power alternative to traditional DNNs for several computer vision (CV) applications. However, most existing SNNs require multiple time steps for acceptable inference accuracy, hindering real-time deployment and increasing spiking activity and, consequently, energy consumption. Recent works proposed direct encoding that directly feeds the analog pixel values in the first layer of the SNN in order to significantly reduce the number of time steps. Although the overhead for the first layer MACs with direct encoding is negligible for deep SNNs and the CV processing is efficient using SNNs, the data transfer between the image sensors and the downstream processing costs significant bandwidth and may dominate the total energy. To mitigate this concern, we propose an in-sensor computing hardware-software co-design framework for SNNs targeting image recognition tasks. Our approach reduces the bandwidth between sensing and processing by 12-96x and the resulting total energy by 2.32x compared to traditional CV processing, with a 3.8% reduction in accuracy on ImageNet.
+
 <!-- paper-id: https://openalex.org/W4412674228 -->
 ## Future VLSI Architectures for Neuromorphic Computing, Edge AI and Sustainable Systems
 https://doi.org/10.61877/ijmrp.v3i7.293
