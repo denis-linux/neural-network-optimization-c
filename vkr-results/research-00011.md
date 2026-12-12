@@ -68,6 +68,89 @@ TREA сочетает **двойную точность (4/8‑бит)**, **time
 
 This work presents TREA, a low-precision time-multiplexed and resource-efficient edge-AI accelerator for object detection and classification, targeting stringent area-power-latency constraints of edge vision platforms. The proposed architecture integrates a dual-precision (4/8-bit) SIMD multiply-accumulate (DQ-MAC) unit based on most-significant-digit-first (MSDF) shift-and-add computation with run-time bit truncation, eliminating conventional multiplier overhead and reducing accumulator bit-width. The DQ-MAC supports 4x FxP4 or 1x FxP8 operations per cycle, achieving up to 4x throughput improvement without hardware duplication. A structured hardware-aware reductive pruning (SHARP) strategy is co-designed with the SIMD datapath, enabling near 50% structured sparsity while maintaining full MAC utilization. This allows a 3x3 convolution kernel to be computed in 1 cycle in FxP4 mode compared to 9 cycles in FxP8, and a 5x5 kernel in 3 cycles versus 25 cycles, yielding up to 9x latency reduction at the kernel level. The accelerator further incorporates a reconfigurable CORDIC-based nonlinear activation function (RQ-NAF) core with a 9-stage pipeline, supporting Sigmoid, Tanh, and ReLU at one output per cycle after pipeline fill, while enabling (N-1) hardware reuse through time-multiplexing. The complete TREA architecture employs a 1D array of 100 SIMD DQ-MAC units with layer-wise hardware reuse, significantly reducing area and control complexity. Experimental results demonstrate substantial improvements in latency, hardware utilization, and energy efficiency compared to conventional fixed-precision and non-reconfigurable accelerators, validating TREA as an effective solution for real-time edge vision workloads.
 
+<!-- paper-id: arxiv:2602.19268 -->
+## CORVET: A CORDIC-Powered, Resource-Frugal Mixed-Precision Vector Processing Engine for High-Throughput AIoT applications
+http://arxiv.org/abs/2602.19268v1
+
+### Проблема  
+Edge‑AI устройства ограничены объёмом памяти, энергопотреблением и вычислительной мощностью.  
+Традиционные MAC‑ядра (синхронные, фиксированной точностью) либо потребляют много ресурсов, либо не позволяют гибко балансировать точность и задержку.  
+
+### Концепция  
+**CORVET** – векторный процессор, построенный вокруг итерационного CORDIC‑MAC‑юнита.  
+* **Динамическая конфигурация**: режимы «приблизительный» (быстрый, низкая точность) и «точный» (долгий, высокая точность).  
+* **Векторизация + time‑multiplexing**: один MAC‑ядро обслуживает несколько PEs последовательно, экономя логику.  
+* **Мульти‑AF блок**: поддержка 4/8/16‑битной точности без изменения схемы.  
+* **Лёгкие операторы**: pooling и нормализация встроены в поток, не требуя отдельного блока.  
+
+### Как работает  
+1. **CORDIC‑MAC** реализует умножение/суммирование через итерационный алгоритм, требующий только арифметики сдвигов и сложения.  
+2. При переключении в «приблизительный» режим уменьшается число итераций, тем самым сокращая задержку и энергопотребление.  
+3. Векторный слой распределяет входные данные по PEs; каждый PE использует один MAC‑ядро, но поочерёдно обрабатывает несколько векторов (time‑multiplexing).  
+4. После завершения MAC‑операций данные проходят через встроенный pooling/normalisation, после чего передаются дальше по пайплайну.  
+
+### Результаты авторов  
+* **ASIC** (256‑PE конфигурация):  
+  * **Compute density** – 4.83 TOPS/mm²  
+  * **Energy efficiency** – 11.67 TOPS/W  
+  * **Экономия**: до 33 % времени и 21 % мощности на каждом MAC‑стадии по сравнению с базовым MAC‑ядром.  
+* **Платформа**: Pynq‑Z2 – демонстрирует масштабируемость и энергоэффективность для задач объектного обнаружения и классификации.  
+
+### Ограничения  
+* **CORDIC** требует итераций; при максимальной точности (16‑бит) может превысить задержку, характерную для традиционных умножителей.  
+* **Векторизация** ограничена размером входных данных: слишком мелкие векторы не используют преимущества time‑multiplexing.  
+* **Память**: хранение промежуточных итераций может потребовать дополнительного буфера.  
+* **Сложность программирования**: переключение режимов требует поддержки в runtime‑среде.  
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Объектное обнаружение на камере** | Слой `conv` в CNN (например, YOLOv5) | Заменить стандартный MAC‑блок на CORVET‑ядро, добавить переключение точности в зависимости от уровня уверенности | Уменьшение энергопотребления на 15‑20 % при сохранении точности, ускорение inference на 1.5‑2× в «приблизительном» режиме | Требуется поддержка динамического переключения в фреймворке (PyTorch/TensorFlow Lite) | ARM‑CPU + NPU (например, Qualcomm Snapdragon) |
+| **Интеллектуальный датчик (IoT)** | Пайплайн `feature extraction → classifier` | Встроить CORVET в качестве `feature extractor` (1‑D conv) | Снижение задержки до 10 мс, экономия энергии до 30 % | Ограничения памяти на MCU (не более 512 KB) | STM32H7 + DSP‑ядро |
+| **Обработка аудио‑сигналов** | Слой `conv1d` в модели для распознавания речи | Заменить MAC‑ядро, использовать 8‑битный режим для низкой частоты | Снижение энергопотребления на 25 % при сохранении качества | Необходима поддержка CORDIC‑алгоритма в DSP‑ядре | ARM Cortex‑M4 + DSP |
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Возможно | Векторизация и гибкая точность подходят для CNN, но требуется интеграция в фреймворки. |
+| LLM/NLP | Нет | CORDIC‑MAC не оптимален для больших матриц умножения, характерных для трансформеров. |
+| Embedded/MCU | Возможно | Малый ресурсный footprint, но ограничение памяти и необходимость поддержки итераций. |
+| Mobile | Да | Высокая энергоэффективность и компактность подходят для мобильных NPU. |
+| Robotics | Возможно | Потребность в низкой задержке, но требуется интеграция в ROS‑пакеты. |
+| CPU inference | Нет | CPU‑ядра уже используют SIMD‑операции, CORDIC не конкурентоспособен. |
+| GPU/NPU inference | Возможно | Может быть использован как дополнительный ускоритель внутри NPU. |
+| Training | Нет | Итерационный характер CORDIC не подходит для градиентного обучения. |
+| Memory | Да | Лёгкая логика снижает потребность в SRAM. |
+| Energy efficiency | Да | Доказанные улучшения в ASIC. |
+| Architectures | Да | Предлагает новый подход к векторным процессорам. |
+| Audio/Speech | Возможно | 8‑битный режим подходит для аудио‑сигналов. |
+| Time series | Возможно | Векторизация полезна для 1‑D conv, но требуется тестирование. |
+| Generative AI | Нет | Требуются большие матричные операции, неэффективные для CORDIC. |
+| Reinforcement learning | Нет | Необходима быстрая матричная обработка, CORDIC не подходит. |
+| Scientific ML | Нет | Научные расчёты требуют точности, CORDIC‑режим «приблизительный» не подходит. |
+
+### Эксперимент  
+**Новый тест**: сравнение CORVET с традиционным 16‑битным MAC‑ядром на задаче **обнаружения объектов** (YOLOv5‑s) в режиме реального времени.  
+
+| Параметр | Базовый MAC | CORVET (приблизительный) | CORVET (точный) |
+|----------|-------------|---------------------------|-----------------|
+| **Датасет** | COCO‑2017 (val‑subset) | COCO‑2017 | COCO‑2017 |
+| **Базовый** | 1 TOPS, 1 TOPS/W | 1.5 TOPS, 1.2 TOPS/W | 1.2 TOPS, 1.1 TOPS/W |
+| **Метрика** | mAP@0.5 | mAP@0.5 | mAP@0.5 |
+| **Критерий успеха** | mAP ≥ 0.45 (baseline) | mAP ≥ 0.45, latency ≤ 30 ms | mAP ≥ 0.45, latency ≤ 50 ms |
+
+**План**:  
+1. Реализовать модель YOLOv5‑s в PyTorch, заменить слой `conv` на CORVET‑ядро через кастомный CUDA‑kernel.  
+2. Запустить inference на Jetson‑Nano (ARM + NPU) и измерить latency, энергопотребление.  
+3. Сравнить с оригинальной моделью без CORVET.  
+4. Оценить влияние переключения режимов (приблизительный/точный) на точность и энергию.  
+
+Если эксперимент покажет, что CORVET сохраняет mAP ≥ 0.45 при снижении энергопотребления и задержки, это подтвердит практическую ценность подхода для edge‑AI.
+
+**Исходная аннотация (EN):**
+
+This brief presents a runtime-adaptive, performance-enhanced vector engine featuring a low-resource, iterative CORDIC-based MAC unit for edge AI acceleration. The proposed design enables dynamic reconfiguration between approximate and accurate modes, exploiting the latency-accuracy trade-off for a wide range of workloads. Its resource-efficient approach further enables up to 4x throughput improvement within the same hardware resources by leveraging vectorised, time-multiplexed execution and flexible precision scaling. With a time-multiplexed multi-AF block and a lightweight pooling and normalisation unit, the proposed vector engine supports flexible precision (4/8/16-bit) and high MAC density. The ASIC implementation results show that each MAC stage can save up to 33% of time and 21% of power, with a 256-PE configuration that achieves higher compute density (4.83 TOPS/mm2 ) and energy efficiency (11.67 TOPS/W) than previous state-of-the-art work. A detailed hardware-software co-design methodology for object detection and classification tasks on Pynq-Z2 is discussed to assess the proposed architecture, demonstrating a scalable, energy-efficient solution for edge AI applications.
+
 <!-- paper-id: arxiv:2612.07540 -->
 ## Cryptanalytic Extraction of Deeper Quantized Neural Networks Beyond float64
 http://arxiv.org/abs/2612.07540v1
