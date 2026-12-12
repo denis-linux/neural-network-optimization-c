@@ -63,6 +63,70 @@ EPiC (Force‑Field‑Aligned Equivariant Path Complex) строит «путь�
 
 Graph neural networks naturally model pairwise interactions but do not explicitly represent the hierarchy of many-body configurations underlying molecular force fields. Topological deep learning provides higher-order computational domains, but molecular path complex models mainly target invariant prediction, while general equivariant frameworks lack force-field-specific path relations. We introduce EPiC, a force-field-aligned E(3)-equivariant path complex architecture for molecular energy, force, and future position prediction. EPiC lifts a molecular configuration into rank-0 atoms, rank-1 local pairs, rank-2 angle paths, and rank-3 torsion paths, and equips them with typed relations that explicitly encode pairwise, angular, proper-torsion, improper-torsion, selected five-body, and cross-rank interactions. Relation-specific invariant geometry is integrated with path complex message passing, while equivariant coordinate updates preserve translation, rotation, and reflection symmetries. The resulting backbone supports invariant energy prediction with conservative forces and direct equivariant position prediction. We establish the permutation and E(3) symmetry properties of EPiC and characterize the primitive interaction orders induced by its typed path relations. Experiments on MD17, rMD17, chemically diverse force field benchmarks, and molecular future position prediction demonstrate competitive performance, highlighting the benefit of making interaction order, atom roles, and geometric context explicit within a unified higher-order representation.
 
+<!-- paper-id: arxiv:2612.16574 -->
+## Kinematic Modeling of Bio-Inspired Hybrid Gough-Stewart Manipulator via Deep-Learning Methods
+http://arxiv.org/abs/2612.16574v1
+
+### Проблема  
+Кинематика гибридных Gough‑Stewart манипуляторов (SCGP) сложна из‑за сочетания параллельных и серийных звеньев. Традиционные аналитические методы требуют громоздких вычислений и точного знания геометрии, что затрудняет их применение в реальном времени и в биомедицинских приложениях.
+
+### Концепция  
+Предлагается нейросеть, обученная на синтетическом датасете, который генерируется простыми уравнениями обратной кинематики для одного Gough‑Stewart платформы. Сеть предсказывает положение рабочей точки по длинам шести актуаторов и геометрии платформы. Для SCGP модель конкатенируется, тем самым получая прямую кинематику всей цепи.
+
+### Как работает  
+1. **Генерация данных** – случайные конфигурации платформы, вычисление длины актуаторов.  
+2. **Обучение** – полносвязная сеть (или иной «инновационный» слой, описанный в статье) принимает вектор из 8 параметров (6 длин + 2 геометрии) и выдаёт 3‑мерную позицию.  
+3. **Конкатенация** – выход одной модели становится входом следующей, позволяя строить цепь произвольной длины.  
+4. **Валидация** – сравнение предсказаний с аналитическими решениями на тестовых конфигурациях.
+
+### Результаты авторов  
+Авторы утверждают, что модель «получила» точность, сравнимую с существующими аналитическими подходами, и продемонстрировали её применимость в биомеханике и промышленности. Конкретные метрики (RMSE, время инференса) не приведены.
+
+### Ограничения  
+- Нет опубликованных численных показателей точности и скорости.  
+- Данные синтетические; неизвестна обобщаемость на реальные измерения.  
+- Не указано, как модель масштабируется при росте числа звеньев (потенциальные проблемы с накоплением ошибок).  
+- Требуется GPU/CPU для обучения, но инференс может быть выполнен на CPU.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Биомедицинский протез** | Слой предсказания позиции конечности в контроллере протеза | Заменить аналитический калькулятор на NN‑инференс | Уменьшение задержки до <10 мс, гибкость под индивидуальные параметры | Требуется гарантировать точность <1 мм, требуется валидация на реальных данных |
+| **Промышленный сборочный робот** | Runtime‑платформа (CPU) в контроллере SCGP | Интеграция NN‑модуля в существующий цикл обратной связи | Быстрый расчёт позиций, возможность динамического изменения конфигурации | Ограничения памяти (≈1 МБ) и энергоёмкости на ARM‑CPU |
+| **Обучение симуляторов** | Пайплайн генерации данных для симулятора SCGP | Использовать NN как быстрый «псевдо‑аналитический» модуль | Сокращение времени генерации сценариев на 5‑10× | Необходима проверка на устойчивость ошибок при накоплении |
+
+### Применимость по направлениям  
+- Computer Vision – Нет (не связано с изображениями).  
+- LLM/NLP – Нет.  
+- Embedded/MCU – Возможно (NN‑модель небольшая, но требует оптимизации).  
+- Mobile – Нет (требует более мощного процессора).  
+- Robotics – Да (основная область).  
+- CPU inference – Да (модель легко инференсируется на CPU).  
+- GPU/NPU inference – Да (для ускорения обучения).  
+- Training – Да (требуется GPU).  
+- Memory – Нет (потребность в памяти не указана).  
+- Energy efficiency – Нет (не обсуждается).  
+- Architectures – Да (инновационная архитектура NN).  
+- Audio/Speech – Нет.  
+- Time series – Нет.  
+- Generative AI – Нет.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Да (применение в биомеханике).  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – аналитический расчёт прямой кинематики для 3‑звенного SCGP.  
+- **Изменение** – заменить аналитический модуль на обученную NN‑модель.  
+- **Датасет** – 10 000 случайных конфигураций (длины актуаторов, геометрия платформ).  
+- **Метрики** – средняя ошибка позиции (мм), время инференса (мс), процент конфигураций с ошибкой >2 мм.  
+- **Критерий успеха** – NN‑модель должна иметь среднюю ошибку <1 мм и время инференса <5 мс, при этом процент «плохих» конфигураций <1 %.  
+
+Если эксперимент не покажет таких результатов, перенос на целевую платформу будет необоснован.
+
+**Исходная аннотация (EN):**
+
+Kinematics in the scope of robotics refers to the study of motion without reference to the causes of motion, focusing on the governing relationship between joint-space parameters and the task-space parameters. The main purpose of this paper is to solve the kinematics of a serial chain of bio-inspired Gough-Stewart parallel robots, which have the potential capability of modeling natural actuators such as the human leg. In this study, a novel neural network model is introduced that can be used as an alternative to existing modeling approaches by implementing an innovative network architecture. To achieve this, a dataset is generated within the hypothetical workspace of the Gough-Stewart Manipulator (GSM) using the simple independent inverse kinematics equations at first. By feeding this dataset into the network, the model is trained to obtain the pose of the workpiece of a unit Gough-Stewart manipulator according to the given lengths of its six actuators and the geometry of its two plates. Then, by concatenating this model for an arbitrary number of Stewart segments, the forward kinematics solution of any Serially-Connected Gough-Stewart Platform (SCGP) is achieved. Finally, the results obtained from direct kinematics model are validated through several case studies and compared with prior models in the literature. By discussing the applications of the serial-parallel Gough-Stewart mechanism in biomechanics and natural actuator modeling, it is concluded that the proposed model is suitable for both medical and industrial use.
+
 <!-- paper-id: arxiv:2612.17347 -->
 ## MI-MMSearch: Multi-Image Vision Centric Benchmark for Multimodal Agentic Search
 http://arxiv.org/abs/2612.17347v1
