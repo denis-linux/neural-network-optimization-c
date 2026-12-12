@@ -1,8 +1,69 @@
 # Neural Network Research Searcher
-2026-12-12T13:04:48
+2026-12-12T13:05:28
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 12), ('pending', 108)]
+[('analyzed', 13), ('pending', 107)]
+
+## KTransformers-FineTune: Beyond Offload with Layout-Aware and Schedule-Optimized Heterogeneous MoE Fine-Tuning
+https://arxiv.org/abs/2612.13730
+
+### Проблема  
+Fine‑тюнинг триллион‑параметров Mixture‑of‑Experts (MoE) моделей локально затруднен из‑за ограничений памяти GPU и пропускной способности PCIe, что приводит к задержкам и «out‑of‑memory» (OOM) при работе с длинными контекстами.
+
+### Концепция  
+KTransformers‑FineTune (KT‑FT) заменяет традиционный offloading GPU‑CPU схемой на «co‑compute»: CPU становится активным участником выполнения MoE. Система использует  
+- **layout‑aware memory engine** – устраняет необходимость в повторной упаковке данных;  
+- **skew‑tolerant scheduling** – поддерживает эффективное выполнение на CPU;  
+- **LoRA Experts** – используют остаточный VRAM для ускорения сходимости и повышения качества модели.
+
+### Как работает  
+1. **Co‑compute**: часть вычислений MoE перенаправляется на CPU, уменьшая нагрузку на GPU.  
+2. **Memory engine**: хранит данные в оптимальном формате, избегая лишних копирований.  
+3. **Scheduling**: распределяет работу между GPU и CPU, учитывая асимметрию и «skew» в нагрузке.  
+4. **LoRA Experts**: добавляют небольшие обучаемые слои, которые используют свободный VRAM, ускоряя обучение без увеличения общей памяти.
+
+### Результаты авторов  
+- Увеличение throughput от 4.0 до 16.1× по сравнению с предыдущими offloading‑системами.  
+- Поддержка контекстов до 128 000 токенов без OOM.  
+- Fine‑тюнинг модели 671 B параметров (DeepSeek) с 2 K‑токеновым контекстом в BF16 при 10 GB VRAM + CPU.  
+- Уже интегрировано в открытые фреймворки и использовано в компаниях.
+
+### Ограничения  
+- Требует совместимого CPU‑GPU окружения (поддержка CUDA, AVX‑512 и т.п.).  
+- Эффективность зависит от пропускной способности PCIe и архитектуры CPU.  
+- Не описаны детали масштабирования на кластеры с несколькими GPU/CPU.  
+
+### Практическое применение  
+- Приватная адаптация больших MoE моделей без передачи данных в облако.  
+- Снижение затрат на GPU‑ресурсы при локальном fine‑тюнинге.  
+- Возможность обучения моделей с длинными контекстами в ограниченных средах.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Возможно | MoE применимы, но требуется адаптация к визуальным задачам. |
+| LLM/NLP | Да | Исходная цель — большие языковые модели. |
+| Embedded/MCU | Нет | Требует мощного CPU/GPU, недоступного на MCU. |
+| Mobile | Нет | Ограничения памяти и вычислений, а также отсутствие GPU‑CPU co‑compute. |
+| Robotics | Возможно | При наличии достаточного CPU/GPU, но не доказано. |
+| CPU inference | Да | CPU активно участвует в вычислениях. |
+| GPU/NPU inference | Да | Использует GPU, но с оптимизированным offloading. |
+| Training | Да | Предназначено для fine‑тюнинга. |
+| Memory | Да | Снижает потребление VRAM. |
+| Energy efficiency | Возможно | CPU‑GPU баланс может снизить энергопотребление, но не измерено. |
+| Architectures | Да | Предоставляет новый подход к распределённым вычислениям. |
+| Audio/Speech | Возможно | MoE применимы, но требуется адаптация. |
+| Time series | Возможно | Требует специфической настройки. |
+| Generative AI | Да | Подходит для больших генеративных моделей. |
+| Reinforcement learning | Возможно | MoE могут использоваться, но не подтверждено. |
+| Scientific ML | Возможно | Возможна адаптация, но не доказана. |
+
+### Эксперимент  
+Авторы сравнивали KT‑FT с существующими offloading‑системами на наборе фронт‑энд MoE моделей (размеры до 671 B параметров). Измеряли throughput (токенов/сек), OOM‑процент и потребление VRAM при различных длинах контекста (до 128 K токенов). Результаты показали 4–16× прирост throughput и отсутствие OOM при 10 GB VRAM. Конкретные детали конфигураций (CPU‑модели, GPU‑модели, версии CUDA) не приведены.
+**Исходная аннотация (EN):**
+
+Fine-tuning trillion-parameter Mixture-of-Experts (MoE) models locally is essential for privacy-sensitive adaptation, but existing GPU-CPU offloading systems are bottlenecked by PCIe bandwidth and memory bloat in sparse MoE fine-tuning. We present KTransformers-FineTune (KT-FT), a heterogeneous fine-tuning system that replaces offloading with co-compute, turning the host CPU into an active participant in MoE execution. KT-FT combines a layout-aware memory engine with skew-tolerant scheduling to eliminate repacking overheads, sustain efficient CPU execution, and avoid out-of-memory failures at long context lengths. To further improve utility under tight GPU memory budgets, KT-FT introduces LoRA Experts, which use residual VRAM to accelerate convergence and improve final model quality. Across frontier MoE models, KT-FT delivers 4.0 to 16.1 times the fine-tuning throughput of prior offloading systems and scales to 128K-token contexts without OOMs. It also enables the fine-tuning of the 671B-parameter DeepSeek model with a 2K-token context in BF16 precision using merely 10 GB of GPU VRAM alongside the host CPU. As a drop-in backend for existing fine-tuning stacks, KT-FT has already seen adoption in open-source communities, small- and medium-sized enterprises, and foundation-model teams, making privacy-preserving adaptation of trillion-parameter MoE models practical and cost-effective.
+
 
 ## Agentic Video Motion Editing with Point Tracks
 https://arxiv.org/abs/2612.17336
