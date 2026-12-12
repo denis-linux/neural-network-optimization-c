@@ -1,8 +1,63 @@
 # Neural Network Research Searcher
-2026-12-12T13:18:23
+2026-12-12T13:18:55
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 33), ('pending', 96)]
+[('analyzed', 34), ('pending', 95)]
+
+## Perdura: The Model Decides, the Runtime Keeps State
+https://arxiv.org/abs/2612.05288
+
+### Проблема  
+Модели языка в агентских системах вынуждены самостоятельно восстанавливать контекст и состояние задачи на каждом шаге. При росте мощности моделей это приводит к избыточным вычислениям, увеличению затрат и нестабильности выполнения.
+
+### Концепция  
+Разделение труда: **модель** отвечает за принятие решений, а **runtime** хранит и обновляет состояние задачи. Для задач, где действия представляют собой код (CodeAct), состояние runtime соответствует состоянию исполняемой программы, которое модель видит как проекцию.
+
+### Как работает  
+1. **Runtime** хранит переменные, стек вызовов и другие данные программы.  
+2. При каждом шаге модель получает *проекцию* состояния (сокращённый, но информативный вид).  
+3. Модель генерирует действие (код), которое runtime исполняет, обновляя состояние.  
+4. Если runtime прерывается, он может восстановить сохранённое состояние и продолжить работу без потери прогресса.
+
+### Результаты авторов  
+- Perdura находится на Pareto‑границе «score‑cost» в 7 из 8 комбинаций модели‑бенчмарка, сравниваясь с четырьмя популярными harness‑ами.  
+- Без механизмов хранения состояния сильная модель теряет 11–38 % эффективности при тех же затратах.  
+- При прерывании runtime может восстановиться и продолжить задачу, сохраняя прогресс.
+
+### Ограничения  
+- Данные о точных метриках памяти, задержки и энергопотребления не приведены.  
+- Эффективность зависит от конкретной реализации CodeAct и выбранных моделей.  
+- Не описано, как обрабатываются ошибки выполнения кода.
+
+### Практическое применение  
+- Улучшение стабильности и экономичности агентских систем, где действия – код.  
+- Возможность восстановления после сбоев без перезапуска модели.  
+- Сокращение нагрузки на модель, позволяя ей концентрироваться на принятии решений.
+
+### Применимость по направлениям  
+- Computer Vision – Нет (не рассматривается визуальная обработка).  
+- LLM/NLP – Да (модель языка принимает решения).  
+- Embedded/MCU – Неясно (нет данных о памяти/энергии).  
+- Mobile – Неясно (нет данных о задержке/энергии).  
+- Robotics – Возможно (если действия – код, но требуется интеграция).  
+- CPU inference – Да (runtime может работать на CPU).  
+- GPU/NPU inference – Да (модель может использовать GPU/NPU).  
+- Training – Нет (только inference).  
+- Memory – Неясно (нет конкретных цифр).  
+- Energy efficiency – Неясно (нет измерений).  
+- Architectures – Да (применимо к любой архитектуре, где есть runtime).  
+- Audio/Speech – Нет (не упоминается).  
+- Time series – Нет (не рассматривается).  
+- Generative AI – Да (модель генерирует код).  
+- Reinforcement learning – Возможно (если агент использует кодовые действия).  
+- Scientific ML – Нет (не упоминается).
+
+### Эксперимент  
+Проведено сравнение Perdura с четырьмя существующими harness‑ами на семи из восьми комбинаций модели и бенчмарка. Оценка проводилась по двум метрикам: **score** (качество решения) и **cost** (вычислительные затраты). Perdura демонстрирует лучшую компромиссную точку на Pareto‑границе, а также устойчивость к прерыванию runtime, позволяя восстановить состояние и продолжить задачу.
+**Исходная аннотация (EN):**
+
+Language-model agents work inside a harness, the loop that builds the model's context and executes its actions. As models grow stronger, how much should the harness still do? Today it keeps a transcript, a record of what happened, and leaves the model to work out at every step what holds now. We argue for a division of labor: the model decides, and the harness keeps the state of the task. The division holds for any task when actions are code, as in CodeAct: the state they create is the state of a running program. Perdura is a CodeAct harness whose runtime keeps this state and shows the model a projection of it. Against four widely used harnesses, Perdura lies on the score-cost Pareto frontier in seven of eight model-benchmark settings. Without its state mechanisms, a strong model holds its score within run-to-run variation at 11-38% higher cost, and a runtime killed mid-task resumes from its stored state.
+
 
 ## PyRUA-Coder 1.0: Towards a Real-Time Open-World Robot-Use Agent
 https://arxiv.org/abs/2612.17172
