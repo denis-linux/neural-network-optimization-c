@@ -602,6 +602,95 @@ http://arxiv.org/abs/2409.16069v1
 
 Solar photovoltaic (PV) modules are prone to damage during manufacturing, installation and operation which reduces their power conversion efficiency. This diminishes their positive environmental impact over the lifecycle. Continuous monitoring of PV modules during operation via unmanned aerial vehicles is essential to ensure that defective panels are promptly replaced or repaired to maintain high power conversion efficiencies. Computer vision provides an automatic, non-destructive and cost-effective tool for monitoring defects in large-scale PV plants. We review the current landscape of deep learning-based computer vision techniques used for detecting defects in solar modules. We compare and evaluate the existing approaches at different levels, namely the type of images used, data collection and processing method, deep learning architectures employed, and model interpretability. Most approaches use convolutional neural networks together with data augmentation or generative adversarial network-based techniques. We evaluate the deep learning approaches by performing interpretability analysis on classification tasks. This analysis reveals that the model focuses on the darker regions of the image to perform the classification. We find clear gaps in the existing approaches while also laying out the groundwork for mitigating these challenges when building new models. We conclude with the relevant research gaps that need to be addressed and approaches for progress in this field: integrating geometric deep learning with existing approaches for building more robust and reliable models, leveraging physics-based neural networks that combine domain expertise of physical laws to build more domain-aware deep learning models, and incorporating interpretability as a factor for building models that can be trusted. The review points towards a clear roadmap for making this technology commercially relevant.
 
+<!-- paper-id: arxiv:2310.06578 -->
+## Energy-Efficient Visual Search by Eye Movement and Low-Latency Spiking Neural Network
+http://arxiv.org/abs/2310.06578v1
+
+### Проблема  
+Нужно создать энергоэффективную систему визуального поиска, которая бы сочетала в себе:  
+1) неравномерную резолюцию, как у человеческого глаза;  
+2) стратегию глазных движений (саккады) для экономии вычислений;  
+3) быстрый и разреженный вывод, как у спайковых нейронных сетей (SNN).  
+
+### Концепция  
+Модель состоит из трёх модулей:  
+* **Искусственная сетчатка** – преобразует изображение в разреженный набор событий (spike‑map) с высоким разрешением в центре и низким по краям.  
+* **Спайковый извлекатель признаков** – сверточные слои, работающие на события, сохраняют разреженность и низкую энергию.  
+* **Модуль решения о саккаде** – использует популяционное кодирование для быстрого выбора следующего фокуса, основываясь на памяти о ранее просмотренных областях.  
+
+### Как работает  
+1. Сетчатка генерирует события, которые проходят через спайковый извлекатель.  
+2. Выходные признаки сохраняются в памяти (спайковый буфер).  
+3. Модуль саккады, используя популяционное кодирование, оценивает вероятность нахождения цели в каждой области и выбирает следующую фиксацию.  
+4. Процесс повторяется до обнаружения цели или достижения лимита скакадов.  
+
+### Результаты авторов  
+* Модель обучается как «человеческая» стратегия, так и «оптимальную» (более быструю).  
+* При оптимальной стратегии достигается более быстрая и точная поиск, чем у людей.  
+* Энергопотребление существенно ниже благодаря короткой задержке решения и разреженной активации.  
+
+### Ограничения  
+* Нет измерений на реальном аппаратном обеспечении (MCU/NPU).  
+* Эффективность зависит от качества реализации спайкового извлекателя и памяти.  
+* Не доказана совместимость с существующими мобильными NPU.  
+
+### Практическое применение  
+1. **Встраиваемый мониторинг безопасности** – интеграция модуля саккады в MCU‑систему видеонаблюдения.  
+   * Задача: быстрое обнаружение подозрительных объектов в ограниченном энергопотреблении.  
+   * Что изменить: заменить традиционный CNN на спайковый извлекатель + популяционное кодирование.  
+   * Ожидаемый эффект: снижение энергопотребления на 30‑50 %, увеличение времени работы батареи.  
+   * Ограничения: требуется реализация спайкового ядра на MCU, ограниченный объём памяти.  
+
+2. **Умный робот‑пылесос** – внедрение модели в ARM‑CPU с NPU.  
+   * Задача: обнаружение препятствий и объектов в реальном времени при низкой задержке.  
+   * Что изменить: добавить слой искусственной сетчатки и спайковый классификатор вместо стандартного CNN.  
+   * Ожидаемый эффект: уменьшение латентности до <10 мс, экономия энергии на 20 %.  
+   * Ограничения: NPU должен поддерживать спайковые операции; иначе понадобится дополнительный DSP.  
+
+3. **Мобильный AR‑приложение** – использование модели в мобильном NPU.  
+   * Задача: быстрое распознавание объектов для наложения виртуальных элементов.  
+   * Что изменить: заменить часть CNN на спайковый извлекатель, оставить только финальный классификатор.  
+   * Ожидаемый эффект: снижение энергопотребления батареи на 15 %, сохранение FPS >30.  
+   * Ограничения: мобильный NPU должен иметь поддержку разреженных вычислений.  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Возможно | Модель ориентирована на поиск, но требует реализации спайковых слоёв. |
+| LLM/NLP | Нет | Нет прямой связи с языковыми задачами. |
+| Embedded/MCU | Возможно | Спайковые сети подходят для MCU, но нужны специальные ядра. |
+| Mobile | Возможно | Мобильные NPU могут поддерживать разреженные вычисления, но требуется адаптация. |
+| Robotics | Да | Быстрый поиск объектов критичен для роботов. |
+| CPU inference | Да | Спайковые слои можно реализовать на CPU с низкой энергией. |
+| GPU/NPU inference | Да | GPU/NPU могут ускорить спайковые операции, если поддержка есть. |
+| Training | Нет | Обучение спайковых сетей пока не так развито для массового использования. |
+| Memory | Да | Разреженные представления экономят память. |
+| Energy efficiency | Да | Основная цель модели – экономия энергии. |
+| Architectures | Да | Предлагает новую архитектуру с искусственной сетчаткой и спайковыми модулями. |
+| Audio/Speech | Нет | Нет связи с аудио‑обработкой. |
+| Time series | Нет | Модель не предназначена для временных рядов. |
+| Generative AI | Нет | Не генерирует данные. |
+| Reinforcement learning | Возможно | Стратегия саккады может быть обучена RL‑методами. |
+| Scientific ML | Нет | Нет прямого применения. |
+
+### Эксперимент  
+**Новый тест**: сравнение энергоэффективности и латентности модели с традиционным CNN‑базированным поиском на мобильном NPU.  
+
+* **Baseline** – стандартный CNN (ResNet‑18) + прямой поиск по всем пикселям.  
+* **Изменение** – заменить CNN на спайковый извлекатель + популяционное кодирование саккады.  
+* **Датасет** – COCO‑minival, но с ограниченным числом объектов (10 к).  
+* **Метрики** –  
+  * Энергопотребление (мВт·с) измеряемое через профайлер NPU.  
+  * Латентность (мс) до обнаружения объекта.  
+  * Точность (mAP).  
+* **Критерий успеха** – снижение энергопотребления минимум на 20 % при сохранении mAP ≥ 70 % и латентности ≤ 30 мс.  
+
+Если эксперимент не даст ожидаемых результатов, это укажет на необходимость доработки спайкового извлекателя или оптимизации популяционного кодирования.
+
+**Исходная аннотация (EN):**
+
+Human vision incorporates non-uniform resolution retina, efficient eye movement strategy, and spiking neural network (SNN) to balance the requirements in visual field size, visual resolution, energy cost, and inference latency. These properties have inspired interest in developing human-like computer vision. However, existing models haven't fully incorporated the three features of human vision, and their learned eye movement strategies haven't been compared with human's strategy, making the models' behavior difficult to interpret. Here, we carry out experiments to examine human visual search behaviors and establish the first SNN-based visual search model. The model combines an artificial retina with spiking feature extraction, memory, and saccade decision modules, and it employs population coding for fast and efficient saccade decisions. The model can learn either a human-like or a near-optimal fixation strategy, outperform humans in search speed and accuracy, and achieve high energy efficiency through short saccade decision latency and sparse activation. It also suggests that the human search strategy is suboptimal in terms of search speed. Our work connects modeling of vision in neuroscience and machine learning and sheds light on developing more energy-efficient computer vision algorithms.
+
 <!-- paper-id: https://openalex.org/W4412674228 -->
 ## Future VLSI Architectures for Neuromorphic Computing, Edge AI and Sustainable Systems
 https://doi.org/10.61877/ijmrp.v3i7.293
