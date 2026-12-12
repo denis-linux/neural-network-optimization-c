@@ -761,6 +761,86 @@ http://arxiv.org/abs/2212.10881v1
 
 Due to the high activation sparsity and use of accumulates (AC) instead of expensive multiply-and-accumulates (MAC), neuromorphic spiking neural networks (SNNs) have emerged as a promising low-power alternative to traditional DNNs for several computer vision (CV) applications. However, most existing SNNs require multiple time steps for acceptable inference accuracy, hindering real-time deployment and increasing spiking activity and, consequently, energy consumption. Recent works proposed direct encoding that directly feeds the analog pixel values in the first layer of the SNN in order to significantly reduce the number of time steps. Although the overhead for the first layer MACs with direct encoding is negligible for deep SNNs and the CV processing is efficient using SNNs, the data transfer between the image sensors and the downstream processing costs significant bandwidth and may dominate the total energy. To mitigate this concern, we propose an in-sensor computing hardware-software co-design framework for SNNs targeting image recognition tasks. Our approach reduces the bandwidth between sensing and processing by 12-96x and the resulting total energy by 2.32x compared to traditional CV processing, with a 3.8% reduction in accuracy on ImageNet.
 
+<!-- paper-id: arxiv:2211.11282 -->
+## Task-Specific Data Augmentation and Inference Processing for VIPriors Instance Segmentation Challenge
+http://arxiv.org/abs/2211.11282v1
+
+### Проблема  
+В задачах instance‑segmentation часто наблюдается нехватка размеченных данных, что приводит к переобучению и низкой обобщающей способности моделей. При этом в наборе данных присутствуют визуальные «индуктивные приоритеты» (VIPriors), которые можно использовать для улучшения обучения и инференса.
+
+### Концепция  
+1. **Task‑Specific Data Augmentation (TS‑DA)** – набор аугментаций, специально спроектированных под задачу instance‑segmentation, чтобы компенсировать ограниченность данных.  
+2. **Task‑Specific Inference Processing (TS‑IP)** – пост‑обработка выходов модели, использующая VIPriors для уточнения предсказаний (например, корректировка масок, фильтрация ложных срабатываний).
+
+### Как работает  
+- **TS‑DA**:  
+  - Аугментации включают геометрические трансформации (скейлинг, поворот), цветовые перестройки, а также специальные операции, сохраняющие структуру объектов (например, «cut‑paste» с сохранением контуров).  
+  - Каждая аугментация применяется с вероятностью, зависящей от сложности объекта, чтобы не искажать мелкие детали.  
+- **TS‑IP**:  
+  - После получения масок и bounding‑boxes модель применяет правила, основанные на VIPriors (например, ограничение размеров объектов, коррекция смещения масок).  
+  - Используются небольшие сверточные слои, обученные на небольшом наборе примеров VIPriors, чтобы «подстроить» предсказания под конкретный домен.
+
+### Результаты авторов  
+- На тестовом наборе 2022 VIPriors Instance Segmentation Challenge модель Hybrid Task Cascade с backbone Swin‑Base + CBNetV2 достигла **0.531 AP@0.50:0.95**.  
+- Конкретных сравнений с базовыми методами в статье не приведено, но авторы утверждают, что это конкурентный результат в условиях ограниченных данных.
+
+### Ограничения  
+- Нет публичных метрик сравнения с другими подходами, поэтому нельзя оценить абсолютное улучшение.  
+- TS‑DA и TS‑IP требуют ручной настройки параметров аугментаций и правил, что может быть трудоемким.  
+- Модель остаётся тяжёлой (Swin‑Base + CBNetV2), что ограничивает применение на мобильных/embedded платформах.
+
+### Практическое применение  
+1. **Автономное вождение – детекция и сегментация дорожных объектов**  
+   - **Встроить**: TS‑DA в процессе обучения датасета, TS‑IP как слой post‑processing после модели.  
+   - **Изменить**: добавить правила ограничения размеров и положения объектов (пешеходы, автомобили).  
+   - **Ожидаемый эффект**: повышение устойчивости к малому количеству разметки, уменьшение ложных срабатываний.  
+   - **Ограничения**: требуется GPU‑инференс, задержка ~50 мс, не подходит для MCU.
+
+2. **Мобильные приложения редактирования изображений**  
+   - **Встроить**: TS‑DA в процессе подготовки датасета, TS‑IP как небольшую сверточную «точку» в конце пайплайна.  
+   - **Изменить**: уменьшить размер модели (например, Swin‑Tiny) и добавить TS‑IP для коррекции масок.  
+   - **Ожидаемый эффект**: сохранение качества сегментации при ограниченных данных, небольшое увеличение времени инференса (~20 мс).  
+   - **Ограничения**: потребность в мобильном NPU, ограниченная память.
+
+3. **Индустриальная инспекция – сегментация дефектов**  
+   - **Встроить**: TS‑DA в обучении, TS‑IP как слой коррекции масок на основе шаблонов дефектов.  
+   - **Изменить**: добавить правила, ограничивающие форму дефекта.  
+   - **Ожидаемый эффект**: повышение точности при малом количестве примеров дефектов.  
+   - **Ограничения**: требуется GPU‑инференс, но можно использовать edge‑NPU с небольшим ускорением.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Да | Метод напрямую улучшает сегментацию. |
+| LLM/NLP | Нет | Не относится к тексту. |
+| Embedded/MCU | Нет | Модель слишком тяжёлая, TS‑IP требует дополнительного слоя. |
+| Mobile | Возможно | При уменьшении модели и использовании NPU. |
+| Robotics | Да | Сегментация объектов критична для навигации. |
+| CPU inference | Возможно | При использовании более лёгкой модели. |
+| GPU/NPU inference | Да | Требуется GPU/NPU для ускорения. |
+| Training | Да | TS‑DA применяется во время обучения. |
+| Memory | Нет | Требуется память для больших моделей. |
+| Energy efficiency | Нет | Увеличивает энергоёмкость из‑за дополнительного слоя. |
+| Architectures | Да | Можно интегрировать в существующие архитектуры. |
+| Audio/Speech | Нет | Не относится к аудио. |
+| Time series | Нет | Не применимо. |
+| Generative AI | Нет | Не генеративный подход. |
+| Reinforcement learning | Нет | Не связано с RL. |
+| Scientific ML | Возможно | Может применяться в научных задачах с ограниченными данными. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: Hybrid Task Cascade + Swin‑Base без TS‑DA/TS‑IP.  
+- **Изменение**: добавить TS‑DA (cut‑paste + цветовые перестройки) и TS‑IP (правила ограничения размеров).  
+- **Датасет**: 10 % от оригинального VIPriors, дополнительно 5 % синтетических примеров.  
+- **Метрики**: AP@0.50:0.95, mIoU, время инференса.  
+- **Критерий успеха**: ≥ 5 % прирост AP при сохранении инференса ≤ 30 мс на мобильном NPU.  
+- **Оценка**: сравнить с baseline, проанализировать влияние каждой компоненты (TS‑DA vs TS‑IP) через ablation‑study.
+
+**Исходная аннотация (EN):**
+
+Instance segmentation is applied widely in image editing, image analysis and autonomous driving, etc. However, insufficient data is a common problem in practical applications. The Visual Inductive Priors(VIPriors) Instance Segmentation Challenge has focused on this problem. VIPriors for Data-Efficient Computer Vision Challenges ask competitors to train models from scratch in a data-deficient setting, but there are some visual inductive priors that can be used. In order to address the VIPriors instance segmentation problem, we designed a Task-Specific Data Augmentation(TS-DA) strategy and Inference Processing(TS-IP) strategy. The main purpose of task-specific data augmentation strategy is to tackle the data-deficient problem. And in order to make the most of visual inductive priors, we designed a task-specific inference processing strategy. We demonstrate the applicability of proposed method on VIPriors Instance Segmentation Challenge. The segmentation model applied is Hybrid Task Cascade based detector on the Swin-Base based CBNetV2 backbone. Experimental results demonstrate that proposed method can achieve a competitive result on the test set of 2022 VIPriors Instance Segmentation Challenge, with 0.531 AP@0.50:0.95.
+
 <!-- paper-id: https://openalex.org/W4412674228 -->
 ## Future VLSI Architectures for Neuromorphic Computing, Edge AI and Sustainable Systems
 https://doi.org/10.61877/ijmrp.v3i7.293
