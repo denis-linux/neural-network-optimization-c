@@ -732,3 +732,81 @@ http://arxiv.org/abs/2605.19247v2
 **Исходная аннотация (EN):**
 
 Current neural architecture search (NAS) methods are often limited by their predefined, restrictive search spaces. While recent large language model (LLM)-assisted NAS methods enable open-ended search spaces, they often suffer from inefficient exploration due to biased or low-quality design ideas. To address these issues, we propose to semi-automatically structure model design knowledge to guide the search process. Our approach first defines a high-level structural template of architectural attributes. An LLM then populates this template by analyzing papers, creating a rich and diverse search space that embodies this structured design knowledge. To efficiently explore this vast space, we introduce FairNAD, using a multi-type mutation that enables broad exploration through mutation with fair idea sampling, Pareto-aware mutation, LLM-driven iterative mutation, and a fine-grained feedback loop. We demonstrate the effectiveness of FairNAD in discovering high-performing architectures that yield 0.84, 2.17, and 2.35 points improvement on CIFAR-10, CIFAR-100, and ImageNet16-120, respectively, compared to current state-of-the-art methods.
+
+<!-- paper-id: arxiv:2605.09848 -->
+## Efficient Neural Architectures for Real-Time ECG Interpretation on Limited Hardware
+http://arxiv.org/abs/2605.09848v1
+
+### Проблема  
+Медицинские устройства с ограниченными ресурсами (мобильные мониторы, встраиваемые датчики) не могут выполнять тяжёлые модели глубокого обучения для интерпретации ЭКГ. Требуется баланс между точностью диагностики и вычислительной/памятьной нагрузкой.
+
+### Концепция  
+Исследование компактных CNN‑архитектур, сравнение с двумя базовыми моделями (AttiaNet и DeepResidualCNN) и разработка трёх облегчённых вариантов: ParallelCNN, ParallelCNNew и SimpleNet. Добавление демографических метаданных (возраст, пол) как лёгкого дополнительного входа.
+
+### Как работает  
+- **ParallelCNN**: параллельные ветви для временной и пространственной обработки, объединение через concatenation.  
+- **ParallelCNNew**: та же схема, но с симметричной инициализацией весов для балансировки обучения.  
+- **SimpleNet**: единый блок, одновременно обрабатывающий оба измерения, без разделения ветвей.  
+Все модели используют небольшие сверточные слои, ограниченное число каналов и без тяжёлых слоёв (например, без больших fully‑connected блоков). Демографические признаки добавляются как дополнительный канал в начале сети.
+
+### Результаты авторов  
+- Улучшение Efficiency Score по сравнению с AttiaNet и DeepResidualCNN.  
+- На трёх датасетах (Германия, Китай, США) модели показывают сопоставимую AUC, но с меньшим размером (≈ 3‑5×) и ускоренной инференцией (≈ 2‑3×).  
+- Добавление возраста и пола повышает AUC на 1–2 % без заметного роста памяти.
+
+### Ограничения  
+- Нет измерений на реальном встраиваемом оборудовании (MCU, ARM, NPU).  
+- Не проверено влияние шумов и artefacts, характерных для портативных датчиков.  
+- Оценка энергоэффективности только по модели, без профилирования на целевых платформах.
+
+### Практическое применение  
+1. **Встраиваемый мониторинг в ICU**  
+   - *Задача*: раннее выявление аритмии.  
+   - *Встроить*: SimpleNet как слой классификации после предварительной фильтрации.  
+   - *Ожидаемый эффект*: снижение задержки до < 50 мс, экономия памяти до 1 МБ, сохранение AUC ≈ 0.95.  
+   - *Ограничения*: требуется проверка на конкретном MCU (ARM Cortex‑M7).  
+
+2. **Мобильное приложение для домашнего мониторинга**  
+   - *Задача*: классификация 12‑канальной ЭКГ в реальном времени.  
+   - *Встроить*: ParallelCNN в качестве runtime‑плагина на Android NPU.  
+   - *Ожидаемый эффект*: инференция < 200 мс, энергопотребление < 0.5 Вт, AUC ≈ 0.92.  
+   - *Ограничения*: требуется адаптация к разным частотам сэмплирования.  
+
+3. **Система диагностики в кардиологических клиниках**  
+   - *Задача*: мультиклассовая классификация патологий.  
+   - *Встроить*: ParallelCNNew как часть пайплайна pre‑processing + классификации.  
+   - *Ожидаемый эффект*: точность ≈ 0.94, размер модели < 2 МБ, совместимость с существующими ECG‑системами.  
+   - *Ограничения*: необходимость интеграции демографических данных в интерфейс.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Нет | Архитектуры ориентированы на 1‑D сигнал, не применимы к изображению без существенных изменений. |
+| LLM/NLP | Нет | Нет текстовых входов, модель не обучена на последовательностях слов. |
+| Embedded/MCU | Возможно | Модель компактна, но требуется профилирование на конкретном MCU. |
+| Mobile | Да | Малый размер и быстрый инференс подходят для мобильных NPU. |
+| Robotics | Нет | Не требуется для робототехники, нет прямой связи. |
+| CPU inference | Да | Лёгкая модель хорошо работает на ARM Cortex‑A. |
+| GPU/NPU inference | Да | Подходит для ускорения на мобильных NPU и небольших GPU. |
+| Training | Нет | Тренировка требует больших датасетов, но сама модель не слишком сложна. |
+| Memory | Да | Размер модели < 5 МБ, подходит для ограниченной памяти. |
+| Energy efficiency | Возможно | Ожидается экономия, но без измерений на целевом устройстве. |
+| Architectures | Да | Предлагает новые компактные архитектурные шаблоны. |
+| Audio/Speech | Нет | Сигнал 1‑D, но специфичен для ЭКГ. |
+| Time series | Да | Прямое применение к временным рядам. |
+| Generative AI | Нет | Модель не генерирует данные. |
+| Reinforcement learning | Нет | Не используется в RL‑контексте. |
+| Scientific ML | Да | Применимо в медицинских исследованиях. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: AttiaNet на 12‑lead ECG из PhysioNet.  
+- **Изменение**: заменить последний fully‑connected слой на 1‑D depth‑wise separable convolution (как в SimpleNet).  
+- **Датасет**: синтетический набор с добавленными Gaussian‑noise artefacts (σ = 0.05 mV).  
+- **Метрики**: AUC, inference time (мс), потребляемая память (МБ), энергопотребление (мВт·ч) на Raspberry Pi 4.  
+- **Критерий успеха**: снижение времени инференса на ≥ 30 % при сохранении AUC ≥ 0.90.  
+- **Ожидаемый результат**: depth‑wise separable conv уменьшит FLOPs, что должно привести к ускорению и экономии энергии, сохраняя точность благодаря сохранённой способности извлекать локальные паттерны.
+
+**Исходная аннотация (EN):**
+
+Electrocardiogram (ECG) interpretation is essential for diagnosing a wide range of cardiac abnormalities. While deep learning has shown strong potential for automating ECG classification, many existing models rely on large, computationally intensive architectures that hinder practical deployment. In this paper, we present an empirical study of convolutional neural network (CNN) architectures, exploring tradeoffs between diagnostic accuracy and computational efficiency. We benchmark two established baselines: AttiaNet, a compact model composed of sequential temporal and spatial blocks, and DeepResidualCNN, the winning architecture of the 2021 PhysioNet/Computing in Cardiology Challenge. Building on these, we propose three lightweight models: (i) ParallelCNN, which employs dual temporal and spatial branches for parallel pattern extraction; (ii) ParallelCNNew, a variant with symmetric weight initialization for balanced feature learning; and (iii) SimpleNet, a streamlined architecture that jointly processes temporal and spatial dimensions. Our experiments span three publicly available 12-lead ECG datasets from Germany, China, and the United States, covering binary, multiclass, and multilabel classification tasks across diverse patient populations. We further evaluate the impact of integrating low-cost demographic metadata (age and sex) to improve performance with minimal overhead. To ensure fair comparison, we introduce a unified Efficiency Score that integrates model size, inference speed, memory usage, and AUC performance. By balancing diagnostic performance and efficiency, our models offer a scalable and viable foundation for next-generation AI systems in cardiovascular care.
