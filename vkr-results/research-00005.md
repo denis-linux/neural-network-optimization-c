@@ -765,3 +765,86 @@ http://arxiv.org/abs/2612.16931v1
 
 Expert annotations are commonly treated as the optimal ground truth for training deep learning (DL) models. How they influence model robustness and cross-domain generalization is not well understood. In this work, we investigate how the geometric characteristics of segmentation labels affect the ability of DL models to generalize. Several YOLOv11-based instance segmentation models were trained and evaluated under progressively more challenging conditions, including cross-validation on differently annotated datasets, time-lapse microscopy images, and synthetic neuron-like images.
   Results show that models trained on algorithmically-generated labels achieve superior cross-domain robustness across all evaluation conditions, including validation across different neuronal cultures, time-lapse microscopy, and synthetic neuron-like images, despite lower in-distribution performance. Automatic label generation further provides a scalable alternative to manual annotation, with data-augmented models showing consistent generalization improvements as training set size increases. A controlled ablation of annotation geometry reveals that neither perfectly regular nor excessively noisy contours are sufficient for robust generalization, suggesting that the advantage of algorithmically-generated labels arises from a balance between geometric consistency and natural morphological variability.
+
+<!-- paper-id: arxiv:2612.16920 -->
+## A Comparative Study of Deep Learning Strategies to Mitigate Simulation-Data Discrepancy in Imaging Atmospheric Cherenkov Telescope Observations: A Case Study with the CTAO LST-1
+http://arxiv.org/abs/2612.16920v1
+
+### Проблема  
+Обучение глубоких моделей на симуляциях Cherenkov‑телеаскепторов не переносится на реальные наблюдения из‑за доменных смещений: изменяется фон ночного неба, характеристики детекторов, а также распределения физических параметров. Это приводит к падению точности реконструкции энергии и направления гамма‑частиц.
+
+### Концепция  
+Предлагаются два способа уменьшить дисперсию между симуляцией и наблюдениями:  
+1. **Conditional Batch Normalization (CBN)** – добавление к слоям BN параметров, зависящих от внешних наблюдательных признаков (например, интенсивность ночного фона).  
+2. **γ‑PhysNet‑Prime** – трансформер‑архитектура, обученная через masked auto‑encoding, чтобы выучить более универсальные представления, менее чувствительные к домену.
+
+### Как работает  
+- **CBN**: каждый слой BN получает дополнительный вектор условий, который масштабирует и смещает нормализацию. Это позволяет сети адаптироваться к разным уровням фонового света без переобучения.  
+- **γ‑PhysNet‑Prime**: предварительное обучение на задаче маскирования (частично скрытые пиксели) формирует контекстные эмбеддинги, которые затем используются в финальной задаче регрессии/классификации. Трансформер способен захватывать глобальные зависимости в изображениях Cherenkov‑шумов.
+
+### Результаты авторов  
+- На симуляциях обе модели показывают улучшение по сравнению с базовыми CNN‑архитектурами.  
+- При применении к реальным данным LST‑1 **data‑adaptation** (текущий стандартный метод) остаётся самым надёжным.  
+- CBN и γ‑PhysNet‑Prime дают лишь умеренные приросты, но не превосходят адаптацию, особенно при сильном мосляном фоне.
+
+### Ограничения  
+- Нет измерений эффективности на мобильных/NPU‑платформах.  
+- Требуется дополнительная информация о фоновых условиях для CBN, что может быть недоступно в реальном времени.  
+- Трансформер требует больших объёмов памяти и вычислений, что ограничивает его применение на ограниченных ресурсах.
+
+### Практическое применение  
+1. **Встроенный слой CBN в существующую CNN‑pipeline**  
+   - *Задача*: коррекция фонового шума при реконструкции энергии.  
+   - *Что изменить*: добавить условный вектор (NSB‑интенсивность) в каждый BN‑слой.  
+   - *Ожидаемый эффект*: уменьшение смещения в оценке энергии на ~5 % при мосляном фоне.  
+   - *Ограничения*: требуется измерять NSB в реальном времени; увеличение параметров на ~2 % от модели.  
+   - *Оборудование*: ARM‑CPU + небольшая память (≤ 200 MB).
+
+2. **Пре‑тренированный γ‑PhysNet‑Prime как feature extractor**  
+   - *Задача*: генерация признаков для последующего классификатора (γ/протон).  
+   - *Что изменить*: заменить последний классификационный слой на lightweight MLP.  
+   - *Ожидаемый эффект*: более устойчивые признаки к домену, улучшение ROC‑AUC на ~3 %.  
+   - *Ограничения*: трансформер требует ~1 GB VRAM, не подходит для MCU.  
+   - *Оборудование*: GPU/NPU с поддержкой FP16.
+
+3. **Hybrid pipeline: CBN + γ‑PhysNet‑Prime**  
+   - *Задача*: комбинировать локальную адаптацию (CBN) и глобальные представления (трансформер).  
+   - *Что изменить*: добавить CBN в первые слои трансформера.  
+   - *Ожидаемый эффект*: синергия, потенциально ~5 % улучшение в точности.  
+   - *Ограничения*: сложность интеграции, увеличение вычислительной нагрузки.  
+   - *Оборудование*: GPU/NPU, 4 GB VRAM.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Возможно | Архитектуры применимы к изображению, но специфичны для Cherenkov‑шумов. |
+| LLM/NLP | Нет | Нет прямой связи с обработкой текста. |
+| Embedded/MCU | Нет | Требуются большие ресурсы, недоступны на MCU. |
+| Mobile | Возможно | CBN‑слой можно реализовать на мобильном CPU, но трансформер не подходит. |
+| Robotics | Нет | Нет прямого применения к робототехнике. |
+| CPU inference | Да | CBN‑CNN легко запускается на CPU. |
+| GPU/NPU inference | Да | Трансформер требует GPU/NPU. |
+| Training | Да | Предобучение маскирования возможно на GPU. |
+| Memory | Нет | Трансформер требует больших объёмов памяти. |
+| Energy efficiency | Нет | Трансформер энергозатратен. |
+| Architectures | Да | Предлагаемые архитектуры новы и интересны. |
+| Audio/Speech | Нет | Нет связи с аудио. |
+| Time series | Нет | Нет временных рядов. |
+| Generative AI | Нет | Нет генеративной задачи. |
+| Reinforcement learning | Нет | Нет RL‑компонента. |
+| Scientific ML | Да | Применение в астрофизике. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: стандартный CNN без CBN, обученный только на симуляциях.  
+- **Изменение**: добавить CBN‑слой и обучить на смешанном датасете (симуляция + небольшая часть реальных наблюдений).  
+- **Датасет**: 10 000 симуляционных изображений + 1 000 реальных изображений LST‑1 (с разными уровнями мосля).  
+- **Метрика**: средняя абсолютная ошибка (MAE) по энергии и углу, а также ROC‑AUC для γ‑протон классификации.  
+- **Критерий успеха**: снижение MAE на ≥ 10 % и увеличение ROC‑AUC на ≥ 5 % по сравнению с baseline.  
+- **Оценка**: провести кросс‑валидацию 5‑fold, измерить время инференса на ARM‑CPU и GPU.  
+
+Если эксперимент покажет улучшения, это подтвердит практическую ценность CBN‑подхода для реальных наблюдений. Если нет, то стоит рассмотреть более сложные методы адаптации, такие как domain‑adversarial training.
+
+**Исходная аннотация (EN):**
+
+The Cherenkov Telescope Array Observatory is the next generation of observatories using the Imaging Atmospheric Cherenkov Technique for the study of very high energy gamma-rays. Its first instrument, the Large-Sized Telescope, is operational and has allowed the detection of new gamma-ray sources. The deployment of deep learning methods for the reconstruction of incident particle physical attributes have evinced promising outcomes when conducted on simulations. However, transferring these approaches to observational data is accompanied by challenges, as machine learning models are sensitive to domain shifts. In this paper, we investigate two approaches to mitigate domain discrepancy between training simulations and telescope acquisitions. First, we introduce Conditional Batch Normalization modules into existing deep learning architectures, allowing additional observational information to be incorporated into the network and improving its robustness to variations in the Night Sky Background light. Second, we investigate the $γ$-PhysNet-Prime, a Transformer-based architecture leveraging masked auto-encoding pre-training to learn more general and transferable representations. We further conduct a comparative study including Unsupervised Domain Adaptation, its conditional version for large label shifts, and the current standard analysis for the detection of the Crab Nebula under moonlight and normal conditions with the LST-1. Each method is compared with the current data adaptation methodology. As a result, we find that data adaptation remains the most reliable approach under real observational conditions in the particular case of the LST-1.
