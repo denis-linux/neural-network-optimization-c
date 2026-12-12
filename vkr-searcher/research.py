@@ -125,6 +125,14 @@ def analyze(row):
     for key in FIELDS:
         if not isinstance(result.get(key),str) or not result[key].strip():
             raise ValueError("Invalid analysis: "+key)
+    missing = ("не указано", "не установлено", "недостаточно данных", "неизвестно", "не описано")
+    core = [result[k].strip().lower() for k in ("problem","concept","method")]
+    if len(abstract.split()) < 30:
+        raise ValueError("Source abstract too short")
+    if any(len(v.split()) < 8 or any(v.startswith(x) or v.startswith("в аннотации "+x) for x in missing) for v in core):
+        raise ValueError("Empty substantive analysis; retry required")
+    if len(set(core)) != 3:
+        raise ValueError("Repeated core analysis; retry required")
     for domain in DOMAINS:
         item=result["domains"][domain]
         if item["status"] not in ("Да","Возможно","Нет","Неясно") or not isinstance(item["reason"],str) or not item["reason"].strip():
@@ -184,12 +192,14 @@ def cycle():
                 log(f"SEARCH ERROR: {source.__name__}: {type(e).__name__} {getattr(e,'code','')}")
             time.sleep(4)
     report()
-    for row in db.execute("SELECT id,title,abstract,url FROM papers WHERE status='pending' ORDER BY discovered LIMIT 20").fetchall():
+    for row in db.execute("SELECT id,title,abstract,url FROM papers WHERE status='pending' ORDER BY coalesce(json_extract(analysis, '$.retry_at'), '') ASC, discovered LIMIT 20").fetchall():
         try:
             log("ANALYZING "+row[1])
             analyze(row)
         except Exception as e:
-            log("ANALYSIS ERROR: "+type(e).__name__)
+            log("ANALYSIS ERROR: "+type(e).__name__+": "+str(e)[:300])
+            db.execute("UPDATE papers SET analysis=json_set(coalesce(analysis, '{}'), '$.retry_at', ?) WHERE id=?", (datetime.now(timezone.utc).isoformat(),row[0]))
+            db.commit()
     publish()
     log("CYCLE COMPLETE")
 
