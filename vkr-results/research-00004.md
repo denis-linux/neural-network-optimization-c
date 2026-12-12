@@ -995,6 +995,88 @@ GuardMem – система долгосрочной памяти, «риск‑
 
 Constrained by memory, Internet of Things (IoT) edge hubs and smart home gateways typically host a single 2B-4B small language model (SLM) process for both interactive queries and background memory maintenance. This setting faces three bottlenecks: compact models drop details and conflate permanent rules with temporary exceptions during free-form rewriting; cold utterances waste scarce idle compute while unguarded misclassifications corrupt downstream answers; and lightweight inference engines cannot be interrupted mid-prefill, causing background tasks to block bursty foreground queries. We present GuardMem, a risk-aware gated long-term memory system for IoT edge agents. Online writes append immutable raw logs and a hot buffer without model calls, while a bi-temporal state table tracks permanent replacement, temporary exceptions, coexisting facts, and tentative plans via raw-log pointers and merges scoped snapshots at read time. During idle cycles, GuardMem filters cold streams using causal mention frequency and write-time conflict priors, and gates state commits via per-model calibrated first-token log-probability margins. At the execution layer, dual-slot isolation and exact integer-token chunked prefill enable kernel-free foreground yielding with zero recomputation. Across 1.5B-3.8B quantized backbones, GuardMem outperforms lossy baselines on LongMemEval-S, improves semantic conflict accuracy by 20.7-27.6 percentage points over deterministic replacement, recalls 73.8% of active conflicts at 25% budget with 4.3% cold pass-through, and reduces Jetson AGX Orin 30W foreground TTFT P95 to 637.1 ms (54.5%-82.7% lower than blocking baselines) within 1.33 GiB peak memory.
 
+<!-- paper-id: arxiv:2612.09347 -->
+## Fine-Tuned or Just Prompted? Pitfalls in Evaluating Reasoning Compression for Small Language Models
+http://arxiv.org/abs/2612.09347v1
+
+### Проблема  
+Небольшие языковые модели (LLM) часто требуют сокращённого вывода, но неясно, насколько эффективнее их дообучать на сжатом тексте по сравнению с простым «concise»‑prompting. При оценке результатов возникают системные ошибки: смещённый оценщик, фиксированный seed и порядок обучающих примеров.
+
+### Концепция  
+Сравнить два подхода:  
+1. **Fine‑tuning** модели на 6 000 примеров с «сжатым» reasoning.  
+2. **Prompt‑engineering** – использовать исходную модель и задавать запрос «be concise».  
+Оценка проводится по количеству токенов в корректном ответе на 4 462 тестовых вопросов.
+
+### Как работает  
+- **Fine‑tuning**: модель обучается на паре «вопрос + сжатый reasoning + ответ» с обычным кросс‑энтропийным loss.  
+- **Prompt‑engineering**: к исходному prompt добавляется фраза «Answer briefly».  
+- Оценка: правило‑based grader проверяет корректность ответа, но может ошибаться (см. bias).  
+
+### Результаты авторов  
+- Fine‑tuned модели на сжатом reasoning используют меньше токенов, чем на оригинальном reasoning, но всё равно уступают untouched модели, просто попросив её быть краткой.  
+- После исправления трёх «питфоллов» (grader bias, shared seed, blocked training order) направление результата не меняется, но величины эффектов существенно изменяются.  
+- Нет количественных улучшений, которые бы позволили заменить untouched модель.
+
+### Ограничения  
+- Оценка основана на rule‑based grader, который может ошибаться до 25 %.  
+- Seed фиксирован для всех запросов, что смещает результаты.  
+- Порядок обучающих примеров влияет на длину ответа.  
+- Нет измерений на целевых платформах (embedded, mobile).
+
+### Практическое применение  
+1. **LLM/NLP – чат‑боты**  
+   - *Задача*: сократить длину ответов без потери качества.  
+   - *Встроить*: слой prompt‑engineering (добавить «be concise»).  
+   - *Ожидаемый эффект*: уменьшение токенов на ~10 % без дополнительного обучения.  
+   - *Ограничения*: зависит от конкретной модели, может потребовать ручной проверки.  
+
+2. **Embedded/MCU – голосовые ассистенты**  
+   - *Задача*: экономия памяти и энергии при генерации ответов.  
+   - *Встроить*: использовать lightweight prompt‑engineering вместо fine‑tuning, чтобы избежать увеличения веса модели.  
+   - *Ожидаемый эффект*: снижение объёма вывода, уменьшение энергопотребления.  
+   - *Ограничения*: MCU может не поддерживать динамическое изменение prompt‑ов, требуется дополнительный код.  
+
+3. **Mobile – NPU inference**  
+   - *Задача*: ускорить генерацию коротких ответов на мобильном устройстве.  
+   - *Встроить*: слой prompt‑engineering в runtime, чтобы не менять вес модели.  
+   - *Ожидаемый эффект*: уменьшение времени вывода и энергопотребления.  
+   - *Ограничения*: NPU может иметь ограниченную поддержку динамических prompt‑ов, требуется тестирование.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Нет | Метод ориентирован на LLM, не применим к CV. |
+| LLM/NLP | Да | Прямо в область применения. |
+| Embedded/MCU | Возможно | Требует поддержки динамических prompt‑ов, но без fine‑tuning подходит. |
+| Mobile | Возможно | Аналогично MCU, но с NPU. |
+| Robotics | Нет | Нет прямой связи с задачами робототехники. |
+| CPU inference | Да | Prompt‑engineering не меняет вес модели, легко применимо. |
+| GPU/NPU inference | Да | Токен‑экономия снижает нагрузку, но требует поддержки prompt‑ов. |
+| Training | Нет | Авторы показали, что fine‑tuning не даёт преимуществ. |
+| Memory | Да | Сокращение токенов уменьшает потребление памяти. |
+| Energy efficiency | Да | Меньше токенов → меньше вычислений → экономия энергии. |
+| Architectures | Нет | Не меняет архитектуру модели. |
+| Audio/Speech | Нет | Метод не связан с аудио‑обработкой. |
+| Time series | Нет | Не применим к временным рядам. |
+| Generative AI | Да | Сокращение вывода актуально для генеративных задач. |
+| Reinforcement learning | Нет | Нет связи с RL. |
+| Scientific ML | Нет | Не относится к научным моделям. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: untouched модели (Phi‑4‑mini‑reasoning, Qwen3.5‑2B, SmolLM3‑3B) с prompt «be concise».  
+- **Изменение**: добавить в prompt «Answer in ≤ 50 tokens».  
+- **Датасет**: 1 000 вопросов из OpenAI Evaluation Suite (разные домены).  
+- **Метрика**: среднее количество токенов в корректном ответе + точность (human‑labelled).  
+- **Критерий успеха**: уменьшение токенов на ≥ 15 % при сохранении точности ≥ 90 % от baseline.  
+
+Такой эксперимент позволит проверить, действительно ли prompt‑engineering может заменить fine‑tuning в условиях ограниченных ресурсов.
+
+**Исходная аннотация (EN):**
+
+Does fine-tuning a small language model on shortened reasoning beat simply prompting the released model to be brief? We fine-tuned Phi-4-mini-reasoning, Qwen3.5-2B and SmolLM3-3B on 6,000 examples with either their original reasoning or a compressed rewrite, and compared them with the untouched models on 4,462 held-out questions under a plan recorded in advance. Under that plan it did not: models trained on the rewrite used fewer tokens per correct answer than models trained on the original reasoning, but no fine-tuned model qualified to replace the untouched model prompted to be concise. The larger lesson is how easily this comparison is mismeasured. Grader bias: a rule-based grader wrongly rejected up to 25% of one untouched model's answers and almost none of the fine-tuned models' answers, which favours training. Shared decode seeds: passing one seed value with every request shifted whole result sets by more than their confidence intervals. Blocked training order: ordering the training examples by source changed the answer length of two of the three models trained on the original reasoning, and with it the size of the token saving. After correcting for all three pitfalls, every pre-specified result still pointed the same way, but the sizes of several effects changed substantially. We recommend validating the grader against human labels, drawing an independent seed for each request, and shuffling the training order.
+
 <!-- paper-id: https://openalex.org/W7236341004 -->
 ## A survey of macroeconomic nowcasting applications
 https://doi.org/10.52903/wp2026374
