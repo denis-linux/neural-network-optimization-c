@@ -653,6 +653,99 @@ Cross‑Lingual Vocabulary Adaptation (CVA) – методика замены и
 
 The development of state-of-the-art generative large language models (LLMs) disproportionately relies on English-centric tokenizers, vocabulary and pre-training data. Despite the fact that some LLMs have multilingual capabilities, recent studies have shown that their inference efficiency deteriorates when generating text in languages other than English. This results in increased inference time and costs. Cross-lingual vocabulary adaptation (CVA) methods have been proposed for adapting models to a target language aiming to improve downstream performance. However, the effectiveness of these methods on increasing inference efficiency of generative LLMs has yet to be explored. In this paper, we perform an empirical study of five CVA methods on four generative LLMs (including monolingual and multilingual models) across four typologically-diverse languages and four natural language understanding tasks. We find that CVA substantially contributes to LLM inference speedups of up to 271.5\%. We also show that adapting LLMs that have been pre-trained on more balanced multilingual data results in downstream performance comparable to the original models.
 
+<!-- paper-id: arxiv:2611.23907 -->
+## Evaluating invariance training with certified answer-changing controls in neural graph algorithms
+http://arxiv.org/abs/2611.23907v1
+
+### Проблема  
+Нейронные алгоритмические модели (например, графовые трансформеры) часто теряют чувствительность к изменениям, которые действительно меняют правильный ответ. Традиционные методы оценки устойчивости (accuracy + частота неизменных предсказаний) не выявляют утрат чувствительности, особенно при работе с минимальными остовными деревьями (MST) синтетических графов.
+
+### Концепция  
+Использовать **з certified answer‑changing controls**: специально спроектированные изменения графа, которые гарантированно меняют правильный ответ.  
+- **Bridge‑attachment** (один мост) – теоретически не меняет метки.  
+- **Two‑edge attachment** – два моста, выбранные так, чтобы изменить метку.  
+- **Weight‑decrease** – уменьшение веса внутри графа.  
+
+Проверка модели на реакцию (изменение предсказания) на эти контролы позволяет оценить, насколько модель чувствительна к действительно важным изменениям.
+
+### Как работает  
+1. **Подготовка базовых графов** (MST‑схемы).  
+2. **Внедрение контролов**:  
+   - Добавление одного моста (не меняет ответ).  
+   - Добавление двух моста (изменяет ответ).  
+   - Уменьшение веса ребра.  
+3. **Тестирование модели**: измеряется частота изменения предсказания на каждом контроле.  
+4. **Обучение с invariance‑objective**: добавление регуляризации, которая штрафует за изменение предсказания на контролах.  
+
+### Результаты авторов  
+| Модель | Размер графа | Accuracy | Ответ на bridge | Ответ на two‑edge | Ответ на weight‑decrease |
+|--------|--------------|----------|-----------------|-------------------|--------------------------|
+| GDT (baseline) | 64 | 53.3‑65.9 % | 53.3‑65.9 % | 97.6 % | 99.5 % |
+| GDT (invariance) | 16 | 0.52‑2.02 % | 66.0‑79.0 % | ~99.5 % | – |
+| Message‑passing | 16 | небольшое снижение | небольшое снижение | небольшое увеличение | – |
+
+- На 64‑вершинных графах accuracy падает при invariance‑training, но на 16‑вершинных только контролы показывают потерю чувствительности.  
+- Разделение графа на бiconnected‑blocks устраняет все нарушения без потери точности.
+
+### Ограничения  
+- Эксперименты проводились только на синтетических графах (MST).  
+- Нет данных о переносе на реальные графовые задачи (например, химические молекулы, социальные сети).  
+- Неизвестно, как модель будет вести себя при больших графах (> 64 вершины).  
+- Требуется ручная генерация контролов, что ограничивает масштабируемость.
+
+### Практическое применение  
+1. **Графовые рекомендательные системы**  
+   - *Задача*: оценка устойчивости рекомендаций при добавлении новых связей (пользователь‑пользователь).  
+   - *Встроить*: слой invariance‑regularization в графовый энкодер.  
+   - *Ожидаемый эффект*: уменьшение ложных рекомендаций при небольших изменениях графа.  
+   - *Ограничения*: требуется дополнительная память для хранения контролов, возможна задержка при больших графах.  
+
+2. **Обнаружение аномалий в сетевых графах**  
+   - *Задача*: выявление изменений, меняющих структуру сети (например, кибератаки).  
+   - *Встроить*: runtime‑проверка ответов на certified controls в процессе инференса.  
+   - *Ожидаемый эффект*: повышение чувствительности к критическим изменениям.  
+   - *Ограничения*: необходимость генерации контролов в реальном времени, ограниченная вычислительная мощность на edge‑устройствах.  
+
+3. **Квантование графовых моделей для мобильных устройств**  
+   - *Задача*: сохранить точность после квантования, избегая потери чувствительности.  
+   - *Встроить*: invariance‑training как часть процесса квантования.  
+   - *Ожидаемый эффект*: более стабильные предсказания при низкой точности весов.  
+   - *Ограничения*: дополнительное время обучения, возможное снижение общей точности.  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | Тесты проводились только на графах, нет прямой связи с CV. |
+| LLM/NLP | Нет | Метод ориентирован на графовые структуры, не применим к тексту без графовой репрезентации. |
+| Embedded/MCU | Возможно | Требует небольших моделей, но генерация контролов может быть тяжёлой. |
+| Mobile | Возможно | Модели могут быть небольшими, но контрольные изменения могут добавить задержку. |
+| Robotics | Нет | Нет доказательств применимости к графовым задачам в робототехнике. |
+| CPU inference | Да | Инвариантность реализуется в виде регуляризации, легко запускать на CPU. |
+| GPU/NPU inference | Да | Графовые модели обычно используют GPU/NPU, инвариантность не меняет архитектуру. |
+| Training | Да | Требуется дополнительный loss, но это часть обучения. |
+| Memory | Нет | Нет данных о потреблении памяти. |
+| Energy efficiency | Нет | Нет измерений энергопотребления. |
+| Architectures | Да | Метод применим к любому графовому энкодеру. |
+| Audio/Speech | Нет | Нет прямой связи с аудио‑обработкой. |
+| Time series | Нет | Не применимо без графовой репрезентации. |
+| Generative AI | Нет | Нет доказательств применимости к генеративным моделям. |
+| Reinforcement learning | Нет | Нет данных о применении в RL. |
+| Scientific ML | Возможно | Может применяться к графовым задачам в науке, но требуется эксперимент. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: обученная модель без invariance‑regularization на 32‑вершинных реальных графах (например, графы молекул из QM9).  
+- **Изменение**: добавить два моста, выбранных так, чтобы изменить метку (например, реактивность).  
+- **Датасет**: 500 графов из QM9, где известна истинная реактивность.  
+- **Метрика**: % изменённых предсказаний на контролах + точность на оригинальных графах.  
+- **Критерий успеха**: снижение % изменённых предсказаний на контролах на ≥ 30 % при сохранении точности ≥ 95 % от baseline.  
+
+Этот тест позволит проверить, действительно ли invariance‑training повышает чувствительность к ответ‑меняющим изменениям в реальных графовых задачах.
+
+**Исходная аннотация (EN):**
+
+Invariance training aims to make neural algorithmic reasoners robust to answer-preserving input changes and is judged by accuracy and by how rarely such edits change predictions. We ask whether this evaluation detects lost sensitivity to answer-changing edits on minimum spanning trees of synthetic graphs, where both directions can be certified. Attaching a subgraph through one bridge provably preserves every original label. Attaching it through two edges, oracle-selected to change a label, and lowering one weight inside the graph serve as answer-changing controls; a response is a changed prediction on an edge whose label changes. A reproduced graph transformer (GDT) within its published accuracy range changes a provably fixed label on 53.3-65.9% of the 64-vertex graphs it solves exactly after a 64-vertex bridge attachment; removing the connecting edge changes little. With 16-vertex graphs and attachments, three invariance objectives lower GDT violations from 2.91% to 0.52-2.02% of pairs at essentially unchanged accuracy. Training also lowers the response to two-edge attachments from 97.6% to 66.0-79.0%, while the response to in-base weight edits stays near 99.5%. At 64 vertices accuracy also falls, but on 16-vertex bases only the attachment control reveals the loss. A message-passing network loses some attachment response at small penalty weights but gains little invariance. Running the conventionally trained GDT on each biconnected block separately removes all observed violations and keeps accuracy and both responses, so the task does not force the trade-off. Sensitivity checks for trained invariance should include certified answer-changing edits that attach material as the training edits do.
+
 <!-- paper-id: arxiv:2609.31114 -->
 ## From Shortcut Learning to Discrete Neural Insertion Sort
 http://arxiv.org/abs/2609.31114v1
