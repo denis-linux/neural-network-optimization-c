@@ -1,8 +1,79 @@
 # Neural Network Research Searcher
-2026-12-12T13:40:08
+2026-12-12T13:40:47
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 66), ('pending', 73)]
+[('analyzed', 67), ('pending', 72)]
+
+## Adaptive SLM-Based Guardrails via Hybrid Loss LoRA Fine-tuning for Adversarial Robustness
+http://arxiv.org/abs/2612.12682v1
+
+### Проблема  
+Атаки на языковые модели (LLM) быстро меняются, снижая точность классификации до 29 %. Требуется лёгкая система защиты, которая быстро адаптируется к новым угрозам без существенного увеличения вычислительных затрат.
+
+### Концепция  
+Лёгкая «guardrail»‑система, использующая:
+- **Frozen** небольшую языковую модель (SLM) как извлекатель признаков.
+- **LoRA** для параметрически эффективного дообучения.
+- **Гибридную** цель, объединяющую супервизированное контрастное обучение и кросс‑энтропию с весами, зависящими от сложности примеров.
+
+### Как работает  
+1. Выбирается оптимальный промежуточный слой SLM.  
+2. На его выходе применяются LoRA‑модули, добавляющие лишь небольшое число параметров.  
+3. Обучение проводится с гибридной функцией потерь:  
+   - Кросс‑энтропия для классификации.  
+   - Контрастный компонент, усиливающий различие между «тяжёлыми» примерами, определяемыми статистикой сходства относительно якорей.  
+4. После появления новой атаки модель быстро дообучается за 5 эпох при batch‑size = 32.
+
+### Результаты авторов  
+| Метрика | Бинарный | Мультиклассовый |
+|---------|----------|-----------------|
+| F1‑score | 0.956 | 0.652 |
+| Восстановление производительности | >95 % | — |
+| Улучшение по сравнению с чистой классификацией | +2 % | — |
+| Улучшение по сравнению с чистой репрезентацией | +3.8 % | — |
+
+- Время инференса не изменилось.  
+- Добавлено < 1 % параметров.  
+- Работает на Qwen2.5‑0.5B‑Instruct и Llama‑3.2‑1B‑Instruct.
+
+### Ограничения  
+- Нет данных о работе на больших LLM (> 10 B параметров).  
+- Не проверено, как система реагирует на атаки, не покрытые в обучении.  
+- Показаны только F1‑scores; другие метрики (Precision/Recall, ROC) отсутствуют.  
+
+### Практическое применение  
+Система подходит для сервисов, где критична быстрая адаптация к новым типам атак и ограничены ресурсы инференса (серверы, облака).
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Нет | Модель ориентирована на текст. |
+| LLM/NLP | Да | Использует языковые модели. |
+| Embedded/MCU | Возможно | Параметры небольшие, но не проверено на MCU. |
+| Mobile | Возможно | Параметры < 1 %, но не оценено на мобильных устройствах. |
+| Robotics | Нет | Не связано с робототехникой. |
+| CPU inference | Да | Инференс без изменений, подходит для CPU. |
+| GPU/NPU inference | Да | Лёгкая модель, совместима с GPU/NPU. |
+| Training | Да | Обучение 5 эпох, легко реализуемо. |
+| Memory | Да | Параметры < 1 %. |
+| Energy efficiency | Да | Малый прирост параметров, низкая энергия. |
+| Architectures | Да | Гибридная цель применима к разным архитектурам. |
+| Audio/Speech | Нет | Не тестировалось на аудио. |
+| Time series | Нет | Не ориентировано на временные ряды. |
+| Generative AI | Нет | Фокус на классификации, не генерации. |
+| Reinforcement learning | Нет | Не упоминается RL. |
+| Scientific ML | Нет | Не применено к научным задачам. |
+
+### Эксперимент  
+- Бэкенды: Qwen2.5‑0.5B‑Instruct, Llama‑3.2‑1B‑Instruct.  
+- Параметры обучения: batch = 32, epochs = 5.  
+- Оценка: F1‑score, восстановление производительности после атаки.  
+- Сравнение: гибридная цель против чистой классификации и чистой репрезентации.  
+- Результаты: >95 % восстановление, +2 %/ +3.8 % улучшения, неизменный инференс.
+**Исходная аннотация (EN):**
+
+This work presents a lightweight adaptive guardrail framework that combines supervised contrastive learning with cross-entropy loss through a novel hybrid objective, enabling rapid adaptation to new threats while maintaining computational efficiency. The proposed approach leverages a small language model as a frozen feature extractor using an optimal intermediate layer, then applies Low-Rank Adaptation (LoRA) for parameter-efficient fine-tuning. The hybrid loss mechanism incorporates hardness-aware weighting that emphasizes geometrically challenging samples based on anchor-relative similarity statistics, improving both representation quality and classification performance. When new attack waves emerge and degrade baseline performance by up to 29%, the hybrid approach recovers over 95% of original performance, outperforming purely classification loss-oriented learning maximum by 2% and purely representation-oriented learning by 3.8%. Using efficient training parameters of batch size 32 and 5 epochs, the method achieves F1 scores up to 0.956 for binary and 0.652 for multiclass tasks while maintaining unchanged inference latency with less than 1% additional parameters. The framework generalizes across model families, with consistent recovery patterns on Qwen2.5-0.5B-Instruct and Llama-3.2-1B-Instruct backbones.
+
 
 ## Knack: Sample-Efficient On-the-Job Learning for Fixed-Option and Ranking Tasks
 http://arxiv.org/abs/2612.14239v1
