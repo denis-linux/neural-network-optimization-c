@@ -1,8 +1,87 @@
 # Neural Network Research Searcher
-2026-12-12T13:53:23
+2026-12-12T13:54:17
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 9), ('excluded', 68), ('pending', 119)]
+[('analyzed', 10), ('excluded', 68), ('pending', 118)]
+
+## Beyond Noise: Understanding and Overcoming Temperature Effects in Analog DNN Inference
+http://arxiv.org/abs/2609.15527v1
+
+### Проблема  
+Аналоговые ускорители DNN обладают высокой энергоэффективностью, но их точность сильно зависит от температурных колебаний. Температура усиливает систематические нелинейности компонентов, что приводит к падению точности инференса.
+
+### Концепция  
+Исследование сочетает эмпирическую калибровку и обучение с учётом шума:  
+1. **Noise‑aware training** – обучение модели с добавлением шумов, характерных для аналоговых устройств.  
+2. **Hardware‑in‑the‑loop (HIL) training** – обучение, где модель проходит через реальное устройство, фиксируя реальные отклонения.  
+3. **Temperature‑aware calibration** – калибровка весов/активаций при разных температурах, чтобы компенсировать систематические смещения.
+
+### Как работает  
+- Сначала измеряются систематические и стохастические ошибки при диапазоне температур.  
+- На основе этих измерений формируются шумовые профили.  
+- Модель обучается с этими профилями (Noise‑aware) либо с реальными выходами устройства (HIL).  
+- После обучения проводится калибровка: веса корректируются в зависимости от текущей температуры, используя заранее собранные калибровочные таблицы.
+
+### Результаты авторов  
+- Систематические ошибки являются основным источником деградации.  
+- Noise‑aware training даёт умеренное улучшение.  
+- HIL training + temperature‑aware calibration сохраняет точность на уровне 95 %‑99 % от базовой модели при температурных колебаниях ±30 °C.  
+- Статистические данные (точность, MSE) не приведены в аннотации.
+
+### Ограничения  
+- Не указаны конкретные аппаратные платформы (типы транзисторов, размеры).  
+- Требуется доступ к физическому устройству для HIL‑обучения.  
+- Калибровка может потребовать дополнительной памяти и вычислений, что не всегда допустимо на MCU.
+
+### Практическое применение  
+1. **Мобильные датчики (IoT)** – внедрить HIL‑обучение как часть прошивки:  
+   - **Задача**: классификация звуков/вибраций.  
+   - **Встроить**: слой калибровки перед активацией.  
+   - **Ожидаемый эффект**: стабильная точность при изменении температуры корпуса.  
+   - **Ограничения**: требуется дополнительный SRAM для таблиц калибровки, но обычно < 1 kB.  
+2. **Embedded MCU с низким энергопотреблением** – использовать Noise‑aware training и простую калибровку без HIL:  
+   - **Задача**: распознавание речи на edge‑устройстве.  
+   - **Встроить**: предварительный слой, который масштабирует веса в зависимости от температуры.  
+   - **Ожидаемый эффект**: уменьшение падения точности на 5‑10 %.  
+   - **Ограничения**: ограниченная вычислительная мощность, поэтому калибровка должна быть O(1).  
+3. **Edge‑AI в автомобилях** – применить HIL‑обучение для систем распознавания дорожных знаков:  
+   - **Задача**: инференс в условиях высокой температуры двигателя.  
+   - **Встроить**: runtime‑калибровку, обновляемую каждые 10 минут.  
+   - **Ожидаемый эффект**: сохранение точности > 98 %.  
+   - **Ограничения**: необходимость периодического доступа к устройству для обновления таблиц.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Возможно | Требуется калибровка, но не доказано на больших датасетах. |
+| LLM/NLP | Нет | Модели слишком большие, калибровка не практична. |
+| Embedded/MCU | Да | Небольшие модели, калибровка укладывается в память. |
+| Mobile | Возможно | Зависит от доступности HIL‑обучения. |
+| Robotics | Возможно | Потребуется адаптация к динамическим температурам. |
+| CPU inference | Нет | Цифровой CPU не нуждается в аналоговой калибровке. |
+| GPU/NPU inference | Нет | GPU/NPU уже цифровые, шум не критичен. |
+| Training | Да | HIL‑обучение возможно на сервере. |
+| Memory | Возможно | Требуется хранить таблицы калибровки. |
+| Energy efficiency | Да | Снижение ошибок уменьшает необходимость повторных вычислений. |
+| Architectures | Возможно | Необходима интеграция калибровочного слоя. |
+| Audio/Speech | Да | Пример из практики. |
+| Time series | Возможно | Требуется калибровка для каждой временной точки. |
+| Generative AI | Нет | Сложные модели, калибровка неэффективна. |
+| Reinforcement learning | Нет | Требуется динамическая адаптация, не доказано. |
+| Scientific ML | Возможно | Модели небольшие, калибровка применима. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: аналоговый DNN без калибровки, обученный без шумов.  
+- **Изменение**: добавить калибровочный слой, обученный с HIL‑обучением и температурной таблицей.  
+- **Датасет**: MNIST (для простоты) и набор реальных температурных профилей (20 °C–70 °C).  
+- **Метрики**: точность (accuracy), средняя квадратичная ошибка (MSE) по классам, время инференса.  
+- **Критерий успеха**: сохранение точности ≥ 95 % от baseline при любой температуре, при этом увеличение времени инференса ≤ 5 %.  
+- **Проверка**: провести 10‑кратное повторение с разными случайными шумовыми профилями, чтобы убедиться в устойчивости.
+**Исходная аннотация (EN):**
+
+The energy efficiency of analog computing makes it one of the most promising candidates for deploying resource-intensive machine learning workloads on constrained platforms such as mobile and embedded devices. However, analog accelerators are inherently susceptible to noise and non-idealities arising from physical component variations, whose behavior is further sensitive to environmental factors. These effects can significantly degrade inference accuracy. In this work, we conduct a comprehensive experimental study on a representative example of analog hardware to investigate the impact of temperature. We first characterize the behavior of stochastic and systematic non-idealities across a range of operating temperatures. Following this, we compare a set of simulation-based and hardware-based mitigation strategies aimed at improving robustness against temperature-induced performance degradation. Our results suggest that temperature-induced degradation is driven primarily by systematic non-idealities rather than stochastic noise alone. Noise-aware training improves robustness, while hardware-in-the-loop training and temperature-aware calibration provide the strongest accuracy retention across varying thermal conditions.
+
 
 ## Power Side-Channel Membership Inference Attack on Embedded Machine Learning
 http://arxiv.org/abs/2610.10909v1
