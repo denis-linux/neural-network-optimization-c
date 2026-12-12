@@ -82,3 +82,89 @@ Toolbox Spotter (TBS) – система, объединяющая **встро�
 **Исходная аннотация (EN):**
 
 The majority of fatalities and traumatic injuries in heavy industries involve mobile plant and vehicles, often resulting from a lapse of attention or communication. Existing approaches to hazard identification include the use of human spotters, passive reversing cameras, non-differentiating proximity sensors and tag based systems. These approaches either suffer from problems of worker attention or require the use of additional devices on all workers and obstacles. Whilst computer vision detection systems have previously been deployed in structured applications such as manufacturing and on-road vehicles, there does not yet exist a robust and portable solution for use in unstructured environments like construction that effectively communicates risks to relevant workers. To address these limitations, our solution, the Toolbox Spotter (TBS), acts to improve worker safety and reduce preventable incidents by employing an embedded robotic perception and distributed HMI alert system to augment both detection and communication of hazards in safety critical environments. In this paper we outline the TBS safety system and evaluate its performance based on data from real world implementations, demonstrating the suitability of the Toolbox Spotter for applications in heavy industries.
+
+<!-- paper-id: arxiv:2605.08785 -->
+## A Reconfigurable Multiplier Architecture for Error-Resilient Applications in RISC-V Core
+http://arxiv.org/abs/2605.08785v1
+
+### Проблема  
+Энергопотребление нейронных сетей на энергоограниченных устройствах (MCU, мобильные NPU) остаётся критическим. Традиционные умножители в процессорах работают с фиксированной точностью, что приводит к избыточному энергопотреблению и ограничивает возможности адаптивной точности.
+
+### Концепция  
+Встроить в ядро RISC‑V «реконфигурируемый» умножитель, который может переключаться между точным и приближённым режимом работы в реальном времени. Переключение управляется регистром `mulscr`, позволяющим задавать несколько уровней точности (например, 8‑, 16‑, 32‑битные операции с разной степенью округления). Это даёт возможность динамически балансировать энергию и точность в зависимости от требований конкретной задачи.
+
+### Как работает  
+- **Пайплайн**: умножитель размещён в стандартном арифметическом блоке RISC‑V, поэтому не требует изменения инструкционного набора.  
+- **Конфигурация**: `mulscr` задаёт режим (точный/приближённый) и уровень точности.  
+- **Приближение**: в приближённом режиме используется сокращённый набор битов и упрощённые схемы умножения (например, срезы младших разрядов, округление), что снижает количество вентилей и переходов.  
+- **Контроль энергии**: переключение происходит в рантайме, позволяя менять точность в зависимости от текущей нагрузки (например, более точный режим в критических слоях сети, более «экономичный» в остальных).
+
+### Результаты авторов  
+- **Энергопотребление**: 44‑52 % экономии в точном режиме, 62‑68 % в приближённом.  
+- **Производительность**: 1.89 DMIPS/MHz (сохраняется).  
+- **Энергия на инструкцию**: 1.21 pJ/инструкция для матричного умножения.  
+- **Общие показатели**: до 63 % снижения энергии на задачах 2‑D свёртки и матричного умножения.
+
+### Ограничения  
+- Нет данных о влиянии на латентность и пропускную способность при больших масштабах моделей.  
+- Не указано, как работает с разреженными матрицами или с динамическими диапазонами весов.  
+- Оценка только на RISC‑V; перенос на другие ISA не подтверждён.  
+- Нет информации о влиянии на точность модели (потери качества).
+
+### Практическое применение  
+1. **Edge‑AI на MCU**  
+   - *Задача*: Инференс небольших CNN (например, Tiny‑Yolo).  
+   - *Встроить*: Умножитель в ARM Cortex‑M ядре через совместимый интерфейс (например, CMSIS‑NN).  
+   - *Что изменить*: Добавить регистр конфигурации, изменить инструкции `MUL` на `MULR`.  
+   - *Ожидаемый эффект*: 30‑50 % экономия энергии при сохранении точности модели.  
+   - *Ограничения*: Требуется поддержка в компиляторе и runtime; возможны проблемы с совместимостью старых библиотек.
+
+2. **Мобильный NPU**  
+   - *Задача*: Инференс BERT‑подобных моделей на мобильном устройстве.  
+   - *Встроить*: Умножитель как часть NPU‑сервиса, управляемый через API `mulscr`.  
+   - *Что изменить*: Добавить режимы «экономия» в слои, чувствительные к ошибкам (attention).  
+   - *Ожидаемый эффект*: Снижение энергопотребления на 20‑30 % без заметной потери точности.  
+   - *Ограничения*: Необходимо убедиться, что NPU поддерживает динамическую конфигурацию точности.
+
+3. **Встраиваемый контроллер для робототехники**  
+   - *Задача*: Обработка сигналов от датчиков в реальном времени (SLAM).  
+   - *Встроить*: Умножитель в DSP‑ядре, переключаться между точным и приближённым режимом в зависимости от критичности задачи.  
+   - *Что изменить*: Добавить логическую схему выбора режима в runtime.  
+   - *Ожидаемый эффект*: Снижение энергопотребления на 25 % при сохранении стабильности SLAM‑алгоритма.  
+   - *Ограничения*: Требуется тщательное тестирование на устойчивость к ошибкам.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Возможно | Умножитель полезен в свёрточных слоях, но требуется интеграция в существующие фреймворки. |
+| LLM/NLP | Возможно | Приближённые умножения могут применяться в матричных умножениях, но влияние на точность модели не доказано. |
+| Embedded/MCU | Да | Низкая сложность, подходит для энергоограниченных устройств. |
+| Mobile | Возможно | Требует поддержки в NPU/CPU, но потенциально экономит энергию. |
+| Robotics | Возможно | В реальном времени можно переключать режимы, но нужна проверка устойчивости. |
+| CPU inference | Да | Умножитель в стандартном пайплайне RISC‑V, легко интегрируется. |
+| GPU/NPU inference | Нет | Архитектура GPU отличается, требуется отдельная реализация. |
+| Training | Нет | Приближение может сильно искажать градиенты, не подходит для обучения. |
+| Memory | Неясно | Нет данных о влиянии на использование памяти. |
+| Energy efficiency | Да | Основная цель, доказана экономия энергии. |
+| Architectures | Да | Предложена как модуль, может быть использована в разных ISA. |
+| Audio/Speech | Возможно | Умножения в FFT/conv, но требуется оценка влияния на качество. |
+| Time series | Возможно | Схожие операции, но влияние на точность не проверено. |
+| Generative AI | Нет | Приближение может сильно ухудшить генерацию. |
+| Reinforcement learning | Нет | Требуется точность для стабильности обучения. |
+| Scientific ML | Нет | Научные расчёты требуют высокой точности. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: Инференс модели MobileNet‑V2 на Raspberry Pi 4 (ARM Cortex‑A72) с обычным умножителем.  
+- **Изменение**: Заменить умножитель на реконфигурируемый, настроить `mulscr` на 8‑битный приближённый режим только в слоях, где градиентная чувствительность низкая (например, в последнем fully‑connected слое).  
+- **Датасет**: ImageNet‑validation (10 000 изображений).  
+- **Метрики**:  
+  - Энергопотребление (измерено с помощью INA226).  
+  - Точность Top‑1/Top‑5.  
+  - Время инференса.  
+- **Критерий успеха**: Снижение энергопотребления минимум на 20 % при потере точности не более 1 % по Top‑1.  
+- **План**: Сравнить результаты с базовым режимом и с полностью точным режимом, чтобы оценить компромисс между энергией и качеством.
+
+**Исходная аннотация (EN):**
+
+Neural Networks (NNs) have been widely adopted due to their outstanding efficacy and adaptability across computer vision and deep learning applications. The optimization of NNs is necessary to enable their deployment on energy constrained embedded devices, where the limited available energy poses a significant challenge for efficient inference. This paper presents a runtime reconfigurable multiplier architecture integrated into the RISC-V core, targeting energy efficient neural network inference and edge AI applications. The proposed multiplier supports adaptability for exact and approximate computation with multiple configurable accuracy levels via a dedicated mulscr, enabling fine-grained energy accuracy control within a standard processor pipeline. The proposed design achieves 44%-52% and 62%-68% power reduction in exact and approximate modes respectively, while maintaining the computational performance of 1.89 DMIPS/MHz. Evaluations on error-tolerant workloads including 2d convolution and matrix multiplication demonstrate up to 63% reduction in energy consumption, with the proposed design achieving 1.21 pJ/instruction for matrix multiplication, confirming its effectiveness for energy-constrained edge AI deployments.
