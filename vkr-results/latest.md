@@ -1,8 +1,63 @@
 # Neural Network Research Searcher
-2026-12-12T13:15:21
+2026-12-12T13:15:59
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 28), ('pending', 101)]
+[('analyzed', 29), ('pending', 100)]
+
+## JoyAI-Retail-VL: E-Commerce Native Multimodal Foundation Models
+https://arxiv.org/abs/2612.16321
+
+### Проблема  
+Онлайн‑ритейл требует мультимодальных моделей, способных обрабатывать шумные сцены и специфические задачи покупателей, продавцов и платформ, но при этом соблюдать строгие ограничения по латентности и стоимости, что делает крупные модели недоступными.
+
+### Концепция  
+JoyAI‑Retail‑VL – семейство моделей, балансирующее доменную экспертизу, общую способность и эффективность. Предлагаются три размера: 27 B Dense, 35 B‑A3B MoE и 4 B Dense для низкой задержки.
+
+### Как работает  
+1. **Данные** – три‑уровневая иерархия задач, собственные e‑commerce данные и реалистичное шумовое дополнение.  
+2. **Обучение** – прогрессивный рецепт: доменно‑адаптивный промежуточный этап, итеративное supervised fine‑тюнинг, reinforcement learning и on‑policy distillation для нескольких бизнес‑единиц.  
+3. **Инфраструктура** – асинхронное разделение нагрузки, динамическая упаковка последовательностей, адаптация к отечественным AI‑акселераторам.
+
+### Результаты авторов  
+* JoyAI‑Retail‑VL‑27B занимает первое место на внутреннем бенчмарке JoyAI‑Retail‑VLBench (11 категорий, 59 тестов, 13 109 вопросов).  
+* Все три модели превосходят размер‑сопоставимые открытые модели на общих бенчмарках и задачах fine‑тюнинга в e‑commerce.  
+* Модель развернута в десятках бизнес‑единиц, обслуживает миллиарды запросов.
+
+### Ограничения  
+* Нет публичных данных о точных показателях латентности, энергопотребления и стоимости.  
+* Эффективность MoE и Dense‑вариантов не сравнивается с крупными 100 B+ моделями в открытом доступе.  
+* Показаны только результаты на внутреннем бенчмарке; внешняя валидность не подтверждена.
+
+### Практическое применение  
+* Визуальный поиск, ассистент покупок, модерация контента, контроль качества товаров.  
+* Подходит для систем с высокими требованиями к отклику и масштабируемости.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Мультимодальная архитектура включает визуальные задачи. |
+| LLM/NLP | Да | Обрабатывает текстовые запросы и вопросы. |
+| Embedded/MCU | Нет | Требует 4 B параметров, слишком большой для MCU. |
+| Mobile | Возможно | 4 B Dense может работать на мобильных, но потребует компрессии. |
+| Robotics | Нет | Не ориентирована на робототехнику. |
+| CPU inference | Да | Поддержка CPU‑инференса через оптимизации. |
+| GPU/NPU inference | Да | Адаптирована к отечественным AI‑акселераторам. |
+| Training | Да | Предоставлены методы обучения и инфраструктура. |
+| Memory | Нет | 27 B и 35 B требуют больших VRAM/DRAM. |
+| Energy efficiency | Неясно | Нет данных о энергопотреблении. |
+| Architectures | Да | Представлены Dense и MoE варианты. |
+| Audio/Speech | Нет | Не рассматривается аудио. |
+| Time series | Нет | Не упоминается. |
+| Generative AI | Возможно | Модель может генерировать текст/изображения, но не доказано. |
+| Reinforcement learning | Да | Используется в обучении. |
+| Scientific ML | Нет | Не применима к научным задачам. |
+
+### Эксперимент  
+Внутренний бенчмарк JoyAI‑Retail‑VLBench: 11 категорий, 59 тестовых наборов, 13 109 вопросов. Модель 27 B Dense достигла лучшего результата как в «thinking», так и в «non‑thinking» режимах. Сравнение с открытыми моделями показало превосходство всех трех размеров на общих и специализированных задачах. Модель развернута в реальном сервисе, обрабатывая миллиарды запросов.
+**Исходная аннотация (EN):**
+
+Multimodal large language models are core infrastructure for online retail, powering visual search, shopping assistance, content moderation, and quality inspection. Real-world e-commerce requires both strong general capabilities for noisy open-world scenes and deep domain expertise for shoppers, merchants, and platforms, yet strict latency and cost constraints make hundred-billion-parameter models impractical at scale. We introduce JoyAI-Retail-VL, a retail multimodal model family balancing domain mastery, general capability, and efficiency: a flagship 27B Dense, an efficient 35B-A3B MoE, and a compact 4B Dense model for low-latency, high-concurrency serving. We build JoyAI-Retail-VL across data, training, and infrastructure. For data, we cover heterogeneous scenarios via a three-level capability-to-task hierarchy, curated and validated proprietary e-commerce data, and realistic noise augmentation. For training, to tackle imbalanced task difficulty and cross-business consolidation conflicts, we design a progressive recipe of domain-adaptive mid-training, iterative supervised fine-tuning, reinforcement learning, and multi-business on-policy distillation to incorporate new capabilities while preserving existing ones. For infrastructure, we boost multimodal training throughput via asynchronous workload decoupling and dynamic sequence packing while adapting to domestic AI accelerators. On our in-house e-commerce benchmark, JoyAI-Retail-VLBench (11 categories, 59 test sets, 13,109 questions), JoyAI-Retail-VL-27B ranks first overall in both thinking and non-thinking modes. All three sizes outperform size-matched open-weight baselines on general benchmarks and downstream e-commerce fine-tuning tasks. JoyAI-Retail-VL is deployed across tens of business units and hundreds of teams, handling billions of requests on its shared serving platform.
+
 
 ## Can Coding Agents Build Search Engines?
 https://arxiv.org/abs/2612.16984
