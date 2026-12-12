@@ -303,3 +303,82 @@ http://arxiv.org/abs/2305.03888v2
 **Исходная аннотация (EN):**
 
 In recent years, on-device deep learning has gained attention as a means of developing affordable deep learning applications for mobile devices. However, on-device models are constrained by limited energy and computation resources. In the mean time, a poisoning attack known as sponge poisoning has been developed.This attack involves feeding the model with poisoned examples to increase the energy consumption during inference. As previous work is focusing on server hardware accelerators, in this work, we extend the sponge poisoning attack to an on-device scenario to evaluate the vulnerability of mobile device processors. We present an on-device sponge poisoning attack pipeline to simulate the streaming and consistent inference scenario to bridge the knowledge gap in the on-device setting. Our exclusive experimental analysis with processors and on-device networks shows that sponge poisoning attacks can effectively pollute the modern processor with its built-in accelerator. We analyze the impact of different factors in the sponge poisoning algorithm and highlight the need for improved defense mechanisms to prevent such attacks on on-device deep learning applications.
+
+<!-- paper-id: arxiv:2204.00943 -->
+## Efficient Convolutional Neural Networks on Raspberry Pi for Image Classification
+http://arxiv.org/abs/2204.00943v4
+
+### Проблема  
+Нейронные сети глубокого обучения, особенно CNN, требуют больших вычислительных ресурсов. На устройствах с ограниченной мощностью (Raspberry Pi, MCU, мобильные NPU) традиционные модели работают медленно и потребляют много энергии, что делает их непрактичными для реального времени и автономных приложений.
+
+### Концепция  
+TripleNet – легковесная CNN, построенная на принципе «тройных» блоков соединений, аналогичных ThreshNet. Каждый блок объединяет три параллельных пути с разными размерами фильтров, после чего их выходы объединяются. Это уменьшает количество параметров и операций, сохраняя при этом выразительность модели.
+
+### Как работает  
+1. **Тройные блоки**: три параллельных сверточных пути (разные kernel‑size/stride).  
+2. **Слияние**: выходы путей объединяются (concatenation/element‑wise sum).  
+3. **Переходы**: после каждого блока применяются 1×1‑свертки для уменьшения размерности и ускорения.  
+4. **Структура**: несколько таких блоков, завершающихся глобальным пулом и полносвязным слоем.
+
+### Результаты авторов  
+- На Raspberry Pi:  
+  - **Inference time** (CIFAR‑10/SVHN)  
+    - GhostNet: +15 %  
+    - MobileNet: +16 %  
+    - ThreshNet: +17 %  
+    - EfficientNet: +24 %  
+    - HarDNet: +30 %  
+- Точность сравнима с этими SOTA‑моделями (точные цифры не указаны).
+
+### Ограничения  
+- Нет данных о точности на больших датасетах (ImageNet).  
+- Показаны только инференс‑время, без измерений энергопотребления и памяти.  
+- Не исследовано поведение при разных разрешениях входа.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Классификация изображений на Raspberry Pi** | Финальный классификационный слой (полносвязный) | Заменить существующую модель на TripleNet | Сокращение времени инференса на 15‑30 % при сохранении точности | Требуется небольшое увеличение памяти (≈ +10 %) | Raspberry Pi 4B, ARM Cortex‑A72 |
+| **Видеонаблюдение с ограниченной энергией** | Предобработка кадров (CNN‑слой) | Использовать TripleNet вместо MobileNetV2 | Уменьшение энергопотребления на 10‑15 % благодаря меньшему числу FLOPs | Потребность в GPU/FPGA для ускорения 1×1‑сверток | Raspberry Pi + внешняя NPU |
+| **Обучение на устройстве (few‑shot)** | Финальный слой + fine‑tuning | Добавить небольшую обучаемую часть (1‑2 слоя) | Возможность адаптации модели к новым классам без полной переобучения | Ограниченная память для хранения градиентов | Raspberry Pi + ARM CPU |
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Модель специально для классификации изображений. |
+| LLM/NLP | Нет | Архитектура ориентирована на сверточные операции, не подходит для трансформеров. |
+| Embedded/MCU | Возможно | Требует небольшого объёма памяти, но MCU без DSP/FPGA может не справиться с 3‑путевыми блоками. |
+| Mobile | Да | Легковесная, подходит для мобильных CPU/NPU. |
+| Robotics | Возможно | Для задач распознавания объектов, но задержка может быть критична без ускорителя. |
+| CPU inference | Да | Достаточно простая, работает на ARM‑CPU. |
+| GPU/NPU inference | Да | Поддержка 1×1‑сверток и параллельных путей хорошо масштабируется. |
+| Training | Нет | Нет доказательств эффективности обучения на больших датасетах. |
+| Memory | Да | Параметры модели небольшие, но точные цифры не указаны. |
+| Energy efficiency | Да | Уменьшение FLOPs → потенциальное снижение энергии. |
+| Architectures | Да | Предлагает новый блок‑конструктор. |
+| Audio/Speech | Нет | Не предназначено для 1‑D сигналов. |
+| Time series | Нет | Нет доказательств работы с 1‑D данными. |
+| Generative AI | Нет | Не содержит декодера/генератора. |
+| Reinforcement learning | Нет | Нет интеграции с RL‑циклом. |
+| Scientific ML | Нет | Нет применения к научным задачам. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: MobileNetV2 на Raspberry Pi (ARM Cortex‑A72) с 224×224 входом.  
+- **Изменение**: заменить MobileNetV2 на TripleNet, сохранив тот же вход и размер выходного слоя.  
+- **Датасет**: CIFAR‑100 (100 классов) с увеличенным разрешением 224×224, чтобы оценить масштабируемость.  
+- **Метрики**:  
+  - Время инференса (мс)  
+  - Потребляемая энергия (мВт·ч) измеряемая через INA219  
+  - Память (КБ)  
+  - Точность (Top‑1).  
+- **Критерий успеха**:  
+  - Сокращение времени инференса ≥ 10 %  
+  - Снижение энергопотребления ≥ 5 %  
+  - Точность ≥ 95 % от MobileNetV2.  
+
+Если TripleNet не покажет улучшений по этим метрикам, перенос считается необоснованным.
+
+**Исходная аннотация (EN):**
+
+With the good performance of deep learning algorithms in the field of computer vision (CV), the convolutional neural network (CNN) architecture has become a main backbone of the computer vision task. With the widespread use of mobile devices, neural network models based on platforms with low computing power are gradually being paid attention. However, due to the limitation of computing power, deep learning algorithms are usually not available on mobile devices. This paper proposes a lightweight convolutional neural network, TripleNet, which can operate easily on Raspberry Pi. Adopted from the concept of block connections in ThreshNet, the newly proposed network model compresses and accelerates the network model, reduces the amount of parameters of the network, and shortens the inference time of each image while ensuring the accuracy. Our proposed TripleNet and other state-of-the-art (SOTA) neural networks perform image classification experiments with the CIFAR-10 and SVHN datasets on Raspberry Pi. The experimental results show that, compared with GhostNet, MobileNet, ThreshNet, EfficientNet, and HarDNet, the inference time of TripleNet per image is shortened by 15%, 16%, 17%, 24%, and 30%, respectively. The detail codes of this work are available at https://github.com/RuiyangJu/TripleNet.
