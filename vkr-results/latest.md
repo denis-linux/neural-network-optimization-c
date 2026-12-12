@@ -1,8 +1,71 @@
 # Neural Network Research Searcher
-2026-12-12T13:52:40
+2026-12-12T13:53:23
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 8), ('excluded', 68), ('pending', 120)]
+[('analyzed', 9), ('excluded', 68), ('pending', 119)]
+
+## Power Side-Channel Membership Inference Attack on Embedded Machine Learning
+http://arxiv.org/abs/2610.10909v1
+
+### Проблема  
+Встроенные ML‑системы часто скрывают выходные данные (показатели вероятностей, метки), но при этом их вычисления остаются видимыми через физические каналы, например, потребление энергии. Это открывает возможность атак, которые извлекают информацию о том, использовался ли конкретный пример в обучении модели, без доступа к её выходу.
+
+### Концепция  
+PSCMIA использует измерения потребляемой мощности во время инференса модели. Сравнивая шаблоны мощности для разных входов, атакующий строит «shadow‑модель» и применяет классификатор, чтобы определить, принадлежит ли наблюдаемый пример к обучающей выборке.
+
+### Как работает  
+1. **Сбор данных** – измеряются мощности при инференсе известного набора примеров (обучающей и не‑обучающей выборки).  
+2. **Обучение шадоу‑модели** – на основе этих трасс обучается классификатор (обычно SVM/RandomForest).  
+3. **Атака** – при неизвестном примере измеряется его трасса, классификатор выдаёт вероятность принадлежности к обучающей выборке.
+
+### Результаты авторов  
+- На FC‑моделях ROC‑AUC до **0.907**.  
+- Для CNN‑моделей разница между PSCMIA и традиционной атакой на вектор вероятностей составляет **0.006–0.116**.  
+- В 11 из 16 конфигураций PSCMIA превосходит атаку только на метках.
+
+### Ограничения  
+- Требует точного измерения мощности и стабильной аппаратной среды.  
+- Эффективность зависит от сложности модели и аппаратного ускорителя.  
+- Нет публичных измерений на современных мобильных NPU/CPU, поэтому перенос непроверен.
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Проверка конфиденциальности** | Слой инференса на MCU | Добавить измеритель мощности (ADC) и простую фильтрацию | Возможность обнаружить утечки данных в реальном времени | Требует дополнительной памяти и энергии |
+| **Обнаружение атак** | Runtime‑платформа (ARM Cortex‑M) | Интегрировать lightweight классификатор (TinyML) в pipeline | Предупреждение о возможном MIA, позволяющее принять меры | Ограниченная вычислительная мощность, возможные ложные срабатывания |
+| **Усиление защиты** | Периферийный контроллер (XMEGA) | Синхронно подавлять шумы в цепи питания | Снижает информативность трасс, усложняя атаку | Необходимы дополнительные схемотехнические изменения |
+
+### Применимость по направлениям  
+- Computer Vision – Да, поскольку модели CNN часто применяются.  
+- LLM/NLP – Нет, модели слишком большие и требуют другого типа измерений.  
+- Embedded/MCU – Да, исследование именно на STM32F3/XMEGA.  
+- Mobile – Возможно, но без измерений на мобильных NPU/CPU неясно.  
+- Robotics – Да, если используется MCU‑система с ограниченными выводами.  
+- CPU inference – Возможно, но потребуются специальные профилировщики.  
+- GPU/NPU inference – Нет, т.к. измерения мощности сложнее.  
+- Training – Нет, атака ориентирована на инференс.  
+- Memory – Нет, не затрагивает.  
+- Energy efficiency – Да, измерения мощности напрямую связаны.  
+- Architectures – Да, применимо к FC и CNN.  
+- Audio/Speech – Возможно, но требуется проверка.  
+- Time series – Возможно, но не подтверждено.  
+- Generative AI – Нет, модели слишком большие.  
+- Reinforcement learning – Нет, не исследовано.  
+- Scientific ML – Возможно, но без конкретных примеров.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – традиционная MIA на вектор вероятностей (если доступен).  
+- **Изменение** – заменить измеряемую величину на ток, измеряемый через отдельный токовый датчик.  
+- **Датасет** – FashionMNIST + CIFAR‑10, но с добавлением шумовых примеров (неизвестные модели).  
+- **Метрика** – ROC‑AUC и F1‑score на тестовой выборке.  
+- **Критерий успеха** – улучшение ROC‑AUC на ≥0.05 по сравнению с baseline, при сохранении задержки < 5 мс.  
+
+Такой эксперимент позволит оценить, насколько чувствительна атака к типу измеряемой физической величины и насколько она переносима на другие платформы.
+**Исходная аннотация (EN):**
+
+Membership inference attacks (MIAs) threaten the privacy of machine learning (ML) training data by determining whether a sample was used to train a target model. Existing MIAs rely on model outputs, ranging from prediction probabilities to predicted labels, an assumption that can be restrictive for on-device ML systems with limited or inaccessible outputs. However, suppressing model outputs does not eliminate the data-dependent computations that produce them, which may remain observable through physical side channels. We present PSCMIA, a power side-channel membership inference attack against embedded ML models that can infer membership directly from power traces without requiring prediction probabilities or even the predicted labels. We evaluate PSCMIA across multiple datasets (MNIST, FMNIST, CIFAR10, CINIC10), fully connected (FC) and convolutional neural network (CNN) architectures, and two embedded platforms (STM32F3, XMEGA). PSCMIA achieves ROC-AUC values of up to 0.907 on FC models. For CNN models, the ROC-AUC gap between PSCMIA and probability vector-based shadow MIA ranges from 0.006 to 0.116. Across the FC and CNN evaluations, PSCMIA outperforms label-only MIA in 11 of 16 model-dataset-hardware configurations, demonstrating that physical execution can expose membership information even when conventional model outputs are unavailable through unintended power side-channel leakage.
+
 
 ## Cognitive Zeitgeist: Interactive Framework to map how Tools impact Humans
 http://arxiv.org/abs/2612.17326v1
