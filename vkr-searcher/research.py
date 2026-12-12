@@ -29,7 +29,13 @@ def fetch(url):
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read(8*1024*1024)
 
+def relevant(title,abstract):
+    text=(title+" "+abstract).lower()
+    return bool(re.search(r"\b(neural networks?|deep learning|machine learning|tinyml|transformers?|llms?|language models?|computer vision|object detection|image segmentation|vision models?|neural inference|neural architectures?|neural models?|neural accelerators?|diffusion models?|reinforcement learning|neural processing units?)\b",text))
+
 def save(pid,title,abstract,url,source):
+    if not relevant(title or "",abstract or ""):
+        return
     if pid and title and abstract:
         db.execute("INSERT OR IGNORE INTO papers (id,title,abstract,url,source,discovered) VALUES (?,?,?,?,?,?)",
                    (pid,title,abstract[:16000],url,source,datetime.now(timezone.utc).isoformat()))
@@ -54,10 +60,12 @@ _openalex_pause_until = 0
 
 def openalex(topic):
     global _openalex_pause_until
+    if os.getenv("RESEARCH_OPENALEX","0")!="1":
+        return
     if time.time() < _openalex_pause_until:
         log("OpenAlex rate limited; skipping temporarily")
         return
-    q={"search":topic,"sort":"publication_date:desc","per_page":10}
+    q={"search":topic,"sort":"publication_date:desc","per_page":10,"filter":"primary_topic.field.id:17"}
     if os.getenv("OPENALEX_API_KEY"):
         q["api_key"]=os.environ["OPENALEX_API_KEY"]
     try:
@@ -204,6 +212,10 @@ def cycle():
     report()
     for row in db.execute("SELECT id,title,abstract,url FROM papers WHERE status='pending' ORDER BY coalesce(json_extract(analysis, '$.retry_at'), '') ASC, CASE WHEN lower(title || ' ' || abstract) LIKE '%embedded%' OR lower(title || ' ' || abstract) LIKE '%mobile%' OR lower(title || ' ' || abstract) LIKE '%tinyml%' OR lower(title || ' ' || abstract) LIKE '%on-device%' OR lower(title || ' ' || abstract) LIKE '%edge device%' THEN 0 WHEN lower(title || ' ' || abstract) LIKE '%vision%' OR lower(title || ' ' || abstract) LIKE '%object detection%' THEN 1 ELSE 2 END, discovered LIMIT 20").fetchall():
         try:
+            if not relevant(row[1],row[2] or ""):
+                db.execute("UPDATE papers SET status='excluded' WHERE id=?",(row[0],))
+                db.commit()
+                continue
             log("ANALYZING "+row[1])
             analyze(row)
         except Exception as e:
@@ -215,6 +227,10 @@ def cycle():
 
 if __name__=="__main__":
     if "--reanalyze" in sys.argv:
+        for pid,title,abstract in db.execute("SELECT id,title,abstract FROM papers").fetchall():
+            if not relevant(title,abstract or ""):
+                db.execute("UPDATE papers SET status='excluded' WHERE id=?",(pid,))
+        db.commit()
         db.execute("UPDATE papers SET status='pending' WHERE status='analyzed' AND coalesce(json_extract(analysis, '$.schema_version'),0)!=5")
         db.commit()
         log("Old analyses queued for reanalysis; original abstracts retained")
