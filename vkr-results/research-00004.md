@@ -130,6 +130,73 @@ http://arxiv.org/abs/2602.13106v2
 
 In recent years, there has been growing interest in understanding neural architectures' ability to learn to execute discrete algorithms, a line of work often referred to as neural algorithmic reasoning. The goal is to integrate algorithmic reasoning capabilities into larger neural pipelines. Many such architectures are based on (message-passing) graph neural networks (MPNNs), owing to their permutation equivariance and ability to deal with sparsity and variable-sized inputs. However, existing work is either largely empirical and lacks formal guarantees or it focuses solely on expressivity, leaving open the question of when and how such architectures generalize beyond a finite training set. In this work, we propose a general theoretical framework that characterizes the sufficient conditions under which MPNNs can learn an algorithm from a training set of small instances and provably approximate its behavior on inputs of arbitrary size. Our framework applies to a broad class of algorithms, including single-source shortest paths, minimum spanning trees, and general dynamic programming problems, such as the $0$-$1$ knapsack problem. In addition, we establish impossibility results for a wide range of algorithmic tasks, showing that standard MPNNs cannot learn them, and we derive more expressive MPNN-like architectures that overcome these limitations. Finally, we refine our analysis for the Bellman-Ford algorithm, yielding a substantially smaller required training set and significantly extending the recent work of Nerem et al. [2025] by allowing for a differentiable regularization loss. Empirical results largely support our theoretical findings.
 
+<!-- paper-id: arxiv:2601.05137 -->
+## Neural Algorithmic Reasoning for Approximate $k$-Coloring with Recursive Warm Starts
+http://arxiv.org/abs/2601.05137v1
+
+### Проблема  
+Нахождение приближённого раскраски графа с ограничением на число цветов \(k\) – классическая NP‑трудная задача. В практических сценариях (распределённое планирование, выделение ресурсов) требуется быстрое решение, которое допускает небольшое число конфликтов.
+
+### Концепция  
+Использовать графовую нейронную сеть (GNN) как обучаемый аппроксиматор раскраски, а затем улучшать её вывод локальным жадным поиском. Ключевой инновацией является **рекурсивный «теплый старт»**: сначала решаем \((k-1)\)-раскраску, затем используем её как начальное состояние для поиска \((k)\)-раскраски. Это позволяет локальному алгоритму быстрее сходиться и уменьшить количество конфликтов.
+
+### Как работает  
+1. **Инициализация** – ортогональные признаки узлов.  
+2. **Обучение GNN** – дифференцируемый алгоритм, где функция потерь штрафует конфликтующие ребра пропорционально степени узлов.  
+3. **Жадный поиск** – после предсказания GNN, применяем локальный поиск, меняя цвет узлов, если это уменьшает конфликтов.  
+4. **Рекурсивный warm start** – сначала решаем \((k-1)\)-раскраску (аналогично шагу 3), затем используем полученную раскраску как начальное состояние для \((k)\)-раскраски.
+
+### Результаты авторов  
+- На небольших графах локальный поиск превосходит GNN.  
+- При росте размера графа GNN становится более эффективным.  
+- Рекурсивный warm start улучшает качество раскраски по сравнению с прямым применением GNN + локального поиска.  
+(Точные числовые показатели не приведены в аннотации.)
+
+### Ограничения  
+- Нет измерений на реальных аппаратных платформах.  
+- Эффективность зависит от структуры графа (размер, плотность).  
+- Параметры GNN (слои, размерность) требуют тонкой настройки.  
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| Распределённое планирование задач в дата‑центре | Слой предобучения GNN в системе управления задачами | Добавить GNN‑модуль, затем локальный поиск | Сокращение конфликтов при распределении ресурсов, ускорение планирования | Требуется GPU/CPU для обучения, ограничение памяти при больших графах |
+| Выделение каналов в 5G‑сети | Runtime‑плагин в контроллере сети | Интегрировать GNN как предварительный шаг, затем жадный поиск | Улучшение качества распределения каналов, уменьшение коллизий | Необходима поддержка GPU/CPU, задержка инференса |
+| Планирование маршрутов в робототехнике | Пайплайн планирования | Вставить GNN‑модуль для оценки конфликтов маршрутов, затем локальный поиск | Снижение пересечений траекторий, более быстрый поиск | Ограничения по памяти и вычислительным ресурсам на мобильных платформах |
+
+### Применимость по направлениям  
+- Computer Vision – Нет (задача не связана с изображениями).  
+- LLM/NLP – Нет (не текстовые данные).  
+- Embedded/MCU – Возможно (если графы небольшие, но требуется оптимизация памяти).  
+- Mobile – Возможно (при ограниченных графах и использовании lightweight GNN).  
+- Robotics – Да (распределённые задачи планирования).  
+- CPU inference – Да (GNN можно запускать на CPU).  
+- GPU/NPU inference – Да (оптимально для обучения и инференса).  
+- Training – Да (требуется GPU).  
+- Memory – Нет (требует больших матриц признаков).  
+- Energy efficiency – Нет (не доказано).  
+- Architectures – Да (можно интегрировать в графовые процессоры).  
+- Audio/Speech – Нет.  
+- Time series – Нет.  
+- Generative AI – Нет.  
+- Reinforcement learning – Возможно (можно использовать как аппроксиматор политики).  
+- Scientific ML – Да (распределённые вычисления, графовые модели).
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – чистый жадный поиск без warm start.  
+- **Изменение** – добавить рекурсивный warm start + GNN.  
+- **Датасет** – случайные графы Erdos–Renyi с \(n=5000\), плотностью \(p=0.01\).  
+- **Метрика** – среднее число конфликтов на графе.  
+- **Критерий успеха** – снижение конфликтов более чем на 10 % по сравнению с baseline.  
+- **Оценка** – провести 20 повторений, вычислить среднее и стандартное отклонение.  
+
+Если эксперимент покажет статистически значимое улучшение, это подтвердит перенос идеи на реальные задачи. Если нет, стоит исследовать влияние структуры графа и параметров GNN.
+
+**Исходная аннотация (EN):**
+
+Node coloring is the task of assigning colors to the nodes of a graph such that no two adjacent nodes have the same color, while using as few colors as possible. It is the most widely studied instance of graph coloring and of central importance in graph theory; major results include the Four Color Theorem and work on the Hadwiger-Nelson Problem. As an abstraction of classical combinatorial optimization tasks, such as scheduling and resource allocation, it is also rich in practical applications. Here, we focus on a relaxed version, approximate $k$-coloring, which is the task of assigning at most $k$ colors to the nodes of a graph such that the number of edges whose vertices have the same color is approximately minimized. While classical approaches leverage mathematical programming or SAT solvers, recent studies have explored the use of machine learning. We follow this route and explore the use of graph neural networks (GNNs) for node coloring. We first present an optimized differentiable algorithm that improves a prior approach by Schuetz et al. with orthogonal node feature initialization and a loss function that penalizes conflicting edges more heavily when their endpoints have higher degree; the latter inspired by the classical result that a graph is $k$-colorable if and only if its $k$-core is $k$-colorable. Next, we introduce a lightweight greedy local search algorithm and show that it may be improved by recursively computing a $(k-1)$-coloring to use as a warm start. We then show that applying such recursive warm starts to the GNN approach leads to further improvements. Numerical experiments on a range of different graph structures show that while the local search algorithms perform best on small inputs, the GNN exhibits superior performance at scale. The recursive warm start may be of independent interest beyond graph coloring for local search methods for combinatorial optimization.
+
 <!-- paper-id: arxiv:2509.18930 -->
 ## Tackling GNARLy Problems: Graph Neural Algorithmic Reasoning Reimagined through Reinforcement Learning
 http://arxiv.org/abs/2509.18930v4
