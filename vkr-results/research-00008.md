@@ -376,6 +376,75 @@ http://arxiv.org/abs/2608.16388v1
 
 Physical reservoir computing is a promising approach for fast and energy efficient computer vision, natural language processing, and general pattern recognition. This work presents a physical reservoir based on magnonic-optoelectronic oscillator (MOEO). This approach allowed us to realize short-term memory and nonlinearity as separate system components. The device`s optical path uses a fiber-optic delay line as a short-term-memory element. The microwave path is responsible for nonlinear mapping of input data to a higher-dimensional space. The strong four-wave nonlinearity of spin waves propagating in an yttrium-iron garnet (YIG) ferrite film enables the process. The reservoir performance is evaluated by completing task-independent tests known as short-term memory (STM) and parity-check (PC) tasks. In addition, a numerical model of the MOEO based reservoir is developed. Results of the numerical simulation of the reservoir performance are in good agreement with the experimental data.
 
+<!-- paper-id: arxiv:2508.11517 -->
+## A Real-time Concrete Crack Detection and Segmentation Model Based on YOLOv11
+http://arxiv.org/abs/2508.11517v1
+
+### Проблема  
+Автоматическое обнаружение и сегментация трещин в бетоне в реальном времени, особенно мелких дефектов на сложном фоне, критично для своевременного обслуживания транспортной инфраструктуры. Традиционные методы ручной инспекции медленны, а существующие модели глубокого обучения страдают от низкой точности на малых объектах и высокой вычислительной нагрузки.
+
+### Концепция  
+Модель YOLOv11-KW-TA-FP объединяет три ключевых улучшения в базовую архитектуру YOLOv11n:
+1. **Dynamic KernelWarehouse (KWConv)** – динамическое разделение и совместное использование сверточных ядер в backbone для более богатого представления признаков.
+2. **Triple Attention (TA)** – комбинированное внимание по каналам, пространству и уровню пирамиды, усиливающее взаимодействие признаков.
+3. **FP‑IoU loss** – адаптивная функция потерь для регрессии ограничивающих прямоугольников, повышающая точность локализации.
+
+### Как работает  
+- **Backbone**: заменяет стандартные сверточные слои на KWConv, где набор ядер динамически выбирается в зависимости от входного изображения, тем самым экономя параметры и усиливая представление мелких деталей.
+- **Neck**: Feature Pyramid Network (FPN) дополнен TA‑модулями, которые применяют внимание к каждому уровню, усиливая контраст между трещиной и фоном.
+- **Head**: Использует FP‑IoU loss, который корректирует штрафы за отклонения ограничивающих прямоугольников, особенно для мелких объектов, где ошибки локализации критичны.
+- **Inference**: Сохраняет структуру YOLOv11n, позволяя использовать существующие оптимизации (NMS, плавающие точности).
+
+### Результаты авторов  
+- **Precision**: 91.3 %  
+- **Recall**: 76.6 %  
+- **mAP@50**: 86.4 %  
+Аblation‑стади показали, что каждый модуль (KWConv, TA, FP‑IoU) вносит вклад в общую эффективность, а комбинация всех трёх даёт наибольший прирост. Тесты на малых данных и при шуме подтверждают устойчивость.
+
+### Ограничения  
+- Нет информации о латентности и энергопотреблении на целевых платформах.  
+- Модель остаётся ориентированной на CPU/GPU; эффективность на NPU/MCU не подтверждена.  
+- Размер модели и требования к памяти не уточнены, что затрудняет перенос на ограниченные устройства.  
+- Нет оценки точности сегментации (потенциально низкая, так как модель основана на детекции).
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения / оборудование |
+|----------|--------------|--------------|------------------|---------------------------|
+| **Автоматический мониторинг мостов** | Слой детекции в существующем pipeline инспекции | Заменить YOLOv11n на YOLOv11-KW-TA-FP | Увеличение точности обнаружения мелких трещин, снижение ложных срабатываний | Требуется GPU/CPU с поддержкой FP‑IoU, 1–2 ГБ VRAM |
+| **Портативный инспектор для мобильных устройств** | Runtime на ARM‑CPU с ускорением NEON | Уменьшить количество KWConv‑ядр, использовать quantization | Сохранение точности при снижении размера модели, уменьшение энергопотребления | Ограничения памяти (≤256 МБ), задержка >100 мс без GPU |
+| **Интеграция в системный мониторинг зданий** | Оператор сегментации в pipeline IoT‑устройств | Добавить lightweight TA‑модуль, использовать FP‑IoU | Улучшение локализации трещин, более точные отчёты | Требуется поддержка NPU/FPGA, ограниченная вычислительная мощность |
+
+### Применимость по направлениям  
+- Computer Vision – Да, модель специально для детекции/сегментации.  
+- LLM/NLP – Нет, не применима.  
+- Embedded/MCU – Возможно, но требуется дополнительная оптимизация.  
+- Mobile – Возможно, при quantization и уменьшении ядра.  
+- Robotics – Да, если робот использует компьютерное зрение для инспекции.  
+- CPU inference – Да, но потребует оптимизации для низкой латентности.  
+- GPU/NPU inference – Да, оптимально для GPU, возможна адаптация для NPU.  
+- Training – Да, но требует большого объёма данных.  
+- Memory – Возможно, но размер модели может быть большим.  
+- Energy efficiency – Нет данных, но динамический KWConv может снизить энергию.  
+- Architectures – Да, основана на YOLOv11, легко переносима.  
+- Audio/Speech – Нет.  
+- Time series – Нет.  
+- Generative AI – Нет.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Да, применима в инженерных задачах.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: YOLOv11n (без KWConv, TA, FP‑IoU).  
+- **Изменение**: Внедрить только один модуль (KWConv, TA или FP‑IoU) по очереди.  
+- **Датасет**: 500 изображений трещин с разной освещённостью и фоном, дополнительно с искусственно добавленным шумом.  
+- **Метрики**: mAP@50, FPS на CPU, потребление памяти, энергопотребление (W).  
+- **Критерий успеха**: Улучшение mAP@50 ≥ 5 % при сохранении FPS ≥ 10 и энергопотребление ≤ 2 W по сравнению с baseline.  
+- **Результат**: Ожидается, что KWConv даст наибольший прирост в точности при умеренном росте памяти, TA улучшит устойчивость к шуму, FP‑IoU повысит локализацию без значительного увеличения вычислений.
+
+**Исходная аннотация (EN):**
+
+Accelerated aging of transportation infrastructure in the rapidly developing Yangtze River Delta region necessitates efficient concrete crack detection, as crack deterioration critically compromises structural integrity and regional economic growth. To overcome the limitations of inefficient manual inspection and the suboptimal performance of existing deep learning models, particularly for small-target crack detection within complex backgrounds, this paper proposes YOLOv11-KW-TA-FP, a multi-task concrete crack detection and segmentation model based on the YOLOv11n architecture. The proposed model integrates a three-stage optimization framework: (1) Embedding dynamic KernelWarehouse convolution (KWConv) within the backbone network to enhance feature representation through a dynamic kernel sharing mechanism; (2) Incorporating a triple attention mechanism (TA) into the feature pyramid to strengthen channel-spatial interaction modeling; and (3) Designing an FP-IoU loss function to facilitate adaptive bounding box regression penalization. Experimental validation demonstrates that the enhanced model achieves significant performance improvements over the baseline, attaining 91.3% precision, 76.6% recall, and 86.4% mAP@50. Ablation studies confirm the synergistic efficacy of the proposed modules. Furthermore, robustness tests indicate stable performance under conditions of data scarcity and noise interference. This research delivers an efficient computer vision solution for automated infrastructure inspection, exhibiting substantial practical engineering value.
+
 <!-- paper-id: arxiv:2412.18635 -->
 ## Edge-AI for Agriculture: Lightweight Vision Models for Disease Detection in Resource-Limited Settings
 http://arxiv.org/abs/2412.18635v1
