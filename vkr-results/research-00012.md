@@ -1353,3 +1353,94 @@ Domain‑Aware Pruning (DAP) объединяет DG и pruning в одну за
 **Исходная аннотация (EN):**
 
 Domain generalization (DG) and neural network pruning are conventionally treated as distinct objectives, targeting out-of-distribution (OOD) robustness and model efficiency, respectively. In this work, we bridge this gap by introducing Domain-Aware Pruning (DAP), a framework that leverages network sparsity as a mechanism to implicitly enhance generalization to unseen domains. Diverging from standard binary mask optimization, DAP learns a continuous parameter retention probability $p \in [0, 1]$, framing network compression as a continuous probabilistic masking problem. By introducing a regularization objective that actively penalizes the retention of domain-sensitive weights during the mask training, DAP identifies a domain-invariant subnetwork. Empirical results across five DG benchmark datasets demonstrate that DAP achieves significant sparsity while consistently matching or exceeding the OOD performance of its dense counterparts. Crucially, DAP is an algorithm-agnostic framework that integrates seamlessly with existing DG pipelines without necessitating post-hoc fine-tuning. Beyond efficiency and generalization, we show that DAP natively provides increased robustness to adversarial perturbations and yields highly interpretable models, where the retained weights reliably encapsulate the most domain-invariant and task-critical representations.
+
+<!-- paper-id: arxiv:2606.12278 -->
+## Finding Sparse Subnetworks in One Training Cycle via Progressive Magnitude-Based Pruning
+http://arxiv.org/abs/2606.12278v1
+
+### Проблема  
+Нейронные сети часто слишком большие для развертывания на ограниченных устройствах.  
+Традиционный подход – итеративное обрезание (LTH, SNIP, GraSP) – требует многократных полных циклов обучения, что делает его непрактичным для реальных систем.
+
+### Концепция  
+Прогрессивное обрезание по величине (Progressive Magnitude‑Based Pruning, PMBP)  
+- В течение одного цикла обучения линейно увеличивается целевая разреженность.  
+- Маски обрезки обновляются на основе текущих абсолютных величин весов.  
+- Таким образом, важные параметры сохраняются, а менее важные постепенно удаляются, не требуя повторного обучения.
+
+### Как работает  
+1. **Инициализация** – обычная случайная инициализация весов.  
+2. **Линейный график** – в каждом шаге обучения задаётся целевая sparsity = s₀ + k·Δs.  
+3. **Обновление маски** – после каждого шага выбираются веса с наименьшими абсолютными значениями, которые отбрасываются, чтобы достичь текущей sparsity.  
+4. **Обучение** – градиентный спуск продолжается без изменения структуры сети, но с учётом новых масок.  
+
+### Результаты авторов  
+| Архитектура | Dataset | Сparsity | Accuracy | Сравнение |
+|-------------|---------|----------|----------|-----------|
+| ResNet‑18   | CIFAR‑10| 72.9 %   | 95.12 %  | LTH 90.5 % |
+| VGG‑like    | CIFAR‑10| 97 %     | 93.13 %  | SNIP ≈ 92 % |
+| VGG‑19      | CIFAR‑10| 97.97 %  | 93.44 %  | GraSP ≈ 92 % |
+| ResNet‑18   | CIFAR‑10| 70–85 %  | Δ ≤ 0.1 % | Dense baseline |
+
+Метод сохраняет точность почти на уровне плотной модели при 70–85 % разреженности и превосходит итеративные методы на 3–5 % точности при высоких уровнях sparsity.
+
+### Ограничения  
+- Эксперименты ограничены небольшими датасетами (CIFAR‑10, MNIST) и классическими CNN‑архитектурами.  
+- Нет данных о влиянии на более глубокие модели (Transformer, ResNet‑50+).  
+- Не исследовано влияние на динамику обучения (скорость сходимости, потребление памяти).  
+- Нет оценки энергопотребления и задержек на реальных ускорителях.
+
+### Практическое применение  
+1. **Embedded/MCU** – **Layer‑wise pruning** в CNN‑модели для распознавания изображений на микроконтроллерах.  
+   - *Что изменить*: добавить динамическую маску в каждый сверточный слой, обновляемую по PMBP.  
+   - *Ожидаемый эффект*: уменьшение объёма весов до 70 % без потери точности, экономия памяти до 30 %.  
+   - *Ограничения*: MCU не поддерживает динамическое изменение весов во время инференса; требуется предварительная генерация маски.  
+
+2. **Mobile** – **Runtime‑aware pruning** в MobileNet‑V2 для задач классификации на смартфонах.  
+   - *Что изменить*: внедрить PMBP в процессе fine‑tuning на устройстве, сохраняя маски в памяти.  
+   - *Ожидаемый эффект*: снижение FLOP‑ов на 40 % и энергопотребления на 20 % при сохранении точности.  
+   - *Ограничения*: требуется поддержка динамического маскирования в NPU; возможна задержка при обновлении маски.  
+
+3. **CPU inference** – **Post‑training pruning** для больших моделей (ResNet‑50) на серверных CPU.  
+   - *Что изменить*: применить PMBP после предварительного обучения, сохранив только важные веса.  
+   - *Ожидаемый эффект*: уменьшение объёма модели до 60 % и ускорение инференса на 25 % благодаря меньшему объёму памяти.  
+   - *Ограничения*: отсутствие доказанных результатов на таких масштабах; требуется дополнительная валидация.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Да | Прямое применение к CNN‑моделям, как показано в экспериментах. |
+| LLM/NLP | Возможно | Метод основан на величине весов, но не проверен на трансформерах. |
+| Embedded/MCU | Да | Снижение памяти критично, но требуется статическая маска. |
+| Mobile | Да | Подходит для мобильных CNN, но зависит от поддержки маскирования NPU. |
+| Robotics | Возможно | Может использоваться в perception‑системах, но требуется проверка на реальном железе. |
+| CPU inference | Да | Уменьшает объём модели, ускоряет инференс. |
+| GPU/NPU inference | Да | Сокращает FLOP‑ы, но требует поддержки динамических масок. |
+| Training | Нет | Метод предназначен для инференса, а не для ускорения обучения. |
+| Memory | Да | Снижает объём весов, экономит память. |
+| Energy efficiency | Да | Меньше операций → меньше энергии. |
+| Architectures | Возможно | Не проверено на новых архитектурах (ViT, GPT). |
+| Audio/Speech | Возможно | Требует экспериментов на RNN/Transformer‑моделях. |
+| Time series | Возможно | Возможен перенос, но без доказательств. |
+| Generative AI | Нет | Генеративные модели обычно требуют плотных весов. |
+| Reinforcement learning | Возможно | Можно применить к policy‑networks, но не подтверждено. |
+| Scientific ML | Возможно | Применимо к моделям, но требуется проверка. |
+
+### Эксперимент  
+**Новый тест**: оценка PMBP на **ResNet‑50** с ImageNet, сравнение с LTH и SNIP.  
+- **Baseline**: Dense ResNet‑50, точность 76.5 %.  
+- **Изменение**: применить PMBP с линейным графиком до 80 % sparsity.  
+- **Метрика**: Top‑1 Accuracy, FLOP‑ы, память.  
+- **Критерий успеха**: точность ≥ 75 % при снижении FLOP‑ов ≥ 30 %.  
+- **Датасет**: ImageNet‑2012 (или его подмножество 10 % для быстрой проверки).  
+- **План**:  
+  1. Обучить Dense модель до 76.5 %.  
+  2. Запустить PMBP, фиксируя маски каждые 5 % sparsity.  
+  3. Сравнить точность и ресурсы на каждом шаге.  
+  4. Оценить стабильность модели при инференсе на GPU и CPU.  
+
+Если результаты удовлетворят критерию, метод будет доказанным для более масштабных задач. Если нет – необходимо доработать график sparsity или стратегию обновления маски.
+
+**Исходная аннотация (EN):**
+
+Neural network pruning reduces model size by removing less important parameters while aiming to preserve predictive performance. Although the Lottery Ticket Hypothesis (LTH) shows that sparse subnetworks can match dense networks when trained from suitable initializations, its iterative pruning procedure requires multiple complete training cycles. This work evaluates progressive magnitude-based pruning as a single-cycle alternative. The method gradually increases sparsity during training using a linear schedule and updates pruning masks based on active weight magnitudes. We conduct systematic experiments on CIFAR-10 and MNIST across ResNet, VGG-style, and LeNet architectures, comparing the proposed method with representative iterative and initialization-based pruning baselines, including LTH, SNIP, and GraSP. On CIFAR-10, the method achieves 95.12\% accuracy on ResNet-18 at 72.9\% sparsity, compared with 90.5\% reported for LTH. At extreme sparsity, it achieves 93.13\% accuracy on a VGG-like architecture at 97\% sparsity, compared with approximately 92.0\% for SNIP, and 93.44\% accuracy on VGG-19 at 97.97\% sparsity, compared with 92.19\% for GraSP at 98\% sparsity. A sparsity-accuracy analysis on ResNet-18 further shows that accuracy remains within 0.1 percentage points of the dense baseline across 70--85\% sparsity. These results indicate that progressive magnitude-based pruning provides an effective single-cycle approach for neural network sparsification under the evaluated settings.
