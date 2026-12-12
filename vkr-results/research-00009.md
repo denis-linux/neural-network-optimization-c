@@ -648,3 +648,66 @@ http://arxiv.org/abs/2611.22852v1
 **Исходная аннотация (EN):**
 
 This paper presents the design and implementation of Auriga Robotics' mobile manipulator robot, developed at the Robotics and Intelligent Automation Laboratory, Department of Electrical Engineering, Shahid Beheshti University. Hereafter, this platform is referred to as the @Work Robot. The robot targets industrial tasks, with an emphasis on improving efficiency in repetitive or hazardous work environments. It uses a 4-wheel Mecanum drive for omnidirectional movement and a 5-degree-of-freedom manipulator arm with a 3D-printed gripper for object handling and navigation. The electronics consist of custom PCB boards built around ESP32 microcontrollers, together with an NVIDIA Jetson Orin NX that handles high-level processing and real-time system control. On the software side, Hector SLAM provides mapping and localization, A* handles path planning, and YOLO performs real-time object detection. These modules draw on fused sensor data to deliver robust navigation and reliable collision avoidance. Overall, the system shows effective hardware-software integration, with consistent performance in autonomous navigation, object handling, and task execution in industrial-like settings.
+
+<!-- paper-id: arxiv:2611.15579 -->
+## FoveaDet: Software-Hardware Co-Design of Foveated CNN-Transformer for Object Detection
+http://arxiv.org/abs/2611.15579v1
+
+### Проблема  
+Реализация детекции объектов в реальном времени на энергоограниченных edge‑устройствах затруднена из‑за необходимости обрабатывать кадры в полном разрешении. Большая часть вычислений тратится на фон, который редко содержит объекты интереса, что приводит к избыточным FLOP‑ам и задержкам.
+
+### Концепция  
+FoveaDet – это совместный софт‑хардварный подход, вдохновлённый биологической фовеацией. Алгоритм сначала локализует «салитные» области (fixation points), затем в Vision Transformer (ViT) отбрасывает лишние патчи, оставляя только релевантные. Для ускорения генерации патчей реализованы оптимизированные интерполяция и выборка. В аппаратной части добавлен RISC‑V ядро с специализированными инструкциями, ускоряющими фовеированный пайплайн.
+
+### Как работает  
+1. **Салитность** – быстрый предсказатель выделяет области, где, вероятно, находятся объекты.  
+2. **Фовеация** – в ViT создаются патчи только вокруг этих областей, остальные игнорируются.  
+3. **Оптимизация** – вместо последовательной генерации патчей применяются ускоренные алгоритмы интерполяции и выбора.  
+4. **Аппаратная поддержка** – RISC‑V ядро выполняет ключевые операции (масштабирование, индексацию, суммирование) быстрее, чем обычный CPU.
+
+### Результаты авторов  
+На GPU FoveaDet сократил FLOP‑ы на 65–92 % и ускорил инференс до 4.76×, при этом потеря mAP была «незначительной» (точные цифры не указаны). Встроенное RISC‑V ядро устранило узкие места, но конкретные измерения на целевых платформах не приведены.
+
+### Ограничения  
+- Данные о производительности на реальных edge‑устройствах (ARM, MCU, NPU) отсутствуют.  
+- Требуется дополнительная память для хранения масок фовеации и индексов патчей.  
+- Алгоритм зависит от точности предсказателя фиксации; ошибки могут привести к потере объектов.  
+- Специализированные инструкции RISC‑V требуют поддержки со стороны компиляторов и ОС.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Безопасность в автономных транспортных средствах** | Слой предварительной обработки перед ViT | Добавить модуль фовеации в pipeline камеры | Сокращение FLOP‑ов до 70 %, ускорение до 3–4×, экономия энергии | Необходимо гарантировать, что критические объекты (пешеходы) не пропадут | ARM Cortex‑A + NPU |
+| **Умные камеры наблюдения** | Runtime‑платформа (edge‑NPU) | Интегрировать RISC‑V ускоритель в NPU | Уменьшение энергопотребления на 30 % при сохранении mAP | Требует совместимости с существующим NPU‑SDK | Edge‑NPU (например, HiSilicon Kirin) |
+| **Мобильные AR‑приложения** | Слой предварительной обработки перед GPU | Внедрить фовеацию в графический пайплайн | Снижение задержки до 15 % и экономия батареи | Ограничения памяти на мобильных GPU | Android‑устройства с Mali/Adreno |
+
+### Применимость по направлениям  
+- Computer Vision – Да, напрямую связано с детекцией.  
+- LLM/NLP – Нет, не применимо.  
+- Embedded/MCU – Возможно, но требует дополнительной памяти и поддержки RISC‑V.  
+- Mobile – Да, особенно при наличии NPU.  
+- Robotics – Да, для быстрого реагирования на объекты.  
+- CPU inference – Да, RISC‑V ускоритель может использоваться.  
+- GPU/NPU inference – Да, ускорение уже доказано на GPU.  
+- Training – Нет, метод ориентирован на инференс.  
+- Memory – Возможно, но увеличивает требования к памяти для масок.  
+- Energy efficiency – Да, ожидается экономия энергии.  
+- Architectures – Да, требует кастомного RISC‑V ядра.  
+- Audio/Speech – Нет.  
+- Time series – Нет.  
+- Generative AI – Нет.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Нет.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – стандартный ViT‑обученный на COCO.  
+- **Изменение** – внедрить FoveaDet с предсказателем фиксации, обученным на тех же данных.  
+- **Датасет** – COCO‑2017, но с добавлением синтетических шумов (размытие, искажения).  
+- **Метрика** – mAP@0.5:0.95 + среднее время инференса (ms).  
+- **Критерий успеха** – сохранение mAP ≥ 95 % от baseline и снижение времени инференса минимум на 30 %.  
+- **Оценка** – провести измерения на ARM Cortex‑A55 + Mali‑G78, а также на RISC‑V + NPU, чтобы подтвердить переносимость.
+
+**Исходная аннотация (EN):**
+
+Deploying real-time object detection on power-constrained edge platforms is challenging as processing full-resolution frames is often computationally redundant. Inspired by biological foveation which assigns variable resolution based on visual saliency, we propose a novel software-hardware co-design framework called FoveaDet. On the software side, FoveaDet dynamically identifies salient regions to predict fixation points, followed by aggressive patch pruning in Vision Transformers (ViT) to discard irrelevant background data. To mitigate slowdowns from sequential patch generation, we implement optimized interpolation and patch selection algorithms. Evaluated on standard GPUs, this foveated approach reduces floating-point operations by 65.4% to 92.2% and accelerates inference by 4.76x, while suffering a negligible mAP drop compared to dense baselines. To eliminate hardware bottlenecks, we complement the algorithm with a custom RISC-V core featuring specialized instructions to accelerate the foveated processing pipeline. FoveaDet provides a scalable, efficient architecture capable of unlocking advanced vision processing on severely constrained mobile platforms.
