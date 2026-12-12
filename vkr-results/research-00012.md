@@ -155,6 +155,91 @@ FINN‑Tro использует «пустое» место в последне�
 
 The growing adoption of dataflow accelerators for neural network inference introduces new attack surfaces that existing verification methodologies fail to address. Inference ac- celeration frameworks such as FINN, which transform quantized neural networks into FPGA-deployable dataflow architectures, implicitly assume semantic equivalence between the software model and the synthesized hardware. In this work, we in- troduce the FINN-Tro attack, which identifies and exploits a critical verification gap in the FINN compilation pipeline that enables stealthy hardware Trojan insertion without modifying the original quantized model. The Trojan is placed in the last Matrix-Vector Activation Unit (MVAU) layer and supports two counter-based trigger modes, periodic and persistent, and three payload types: bias addition, logit swapping, and bias subtraction, resulting in six different configurations. FINN-Tro is evaluated on an MNIST feed-forward network and a CIFAR-10 convolutional neural network deployed on a PYNQ-Z1 board. Across the evaluated configurations, accuracy reductions range from 0.90% to 82.84%, while throughput and runtime remain close to the corresponding baseline designs. The most severe configuration, persistent Bias Addition, reduces accuracy from 92.96% to 10.12% on MNIST and from 84.19% to 10.00% on CIFAR-10. The inserted logic introduces modest implementation overhead, with maximum LUT and FF increases of 6.71% and 7.49% for MNIST, and 2.50% and 3.98% for CIFAR-10, respectively. Our findings reveal that widely used pre- and post- compilation verification flows are insufficient for detecting such temporally delayed hardware manipulations, motivating the need for stronger verification mechanisms in accelerator toolchains.
 
+<!-- paper-id: arxiv:2609.19743 -->
+## Syndrome Decoding for Silent Data Corruption in Quantized Integer GPU Arithmetic
+http://arxiv.org/abs/2609.19743v1
+
+### Проблема  
+В инференсе квантованных нейросетей GPU‑тензорные ядра выполняют целочисленные матричные умножения. Их 32‑битовые аккумуляторы не защищены ECC и не имеют контрольных сумм. Транзиторные сбои в этом пути возвращают «правильный» но неверный результат без генерации прерывания. Традиционная ABFT‑проверка может лишь обнаружить ошибку, но не локализовать её и не оценить величину.
+
+### Концепция  
+SProbe – это «пост‑проверочный» kernel, который читает вывод обычного vendor‑GEMM и применяет рандомизированный Freivalds‑гейт в поле 61‑битного простого числа. Если гейт срабатывает, то по строкам вычисляются суммы степеней (power‑sums) по трем простым числам. С помощью цепочки алгоритмов Reed‑Solomon (Berlekamp–Massey, Chien‑search, Forney) декодируется синдром, позволяя восстановить позицию и точную величину до четырёх ошибок в строке. После диагностики SProbe либо исправляет аккумулятор «на месте», либо перезапускает GEMM.
+
+### Как работает  
+1. **Freivalds‑гейт**: случайный вектор `r` и проверка `A·(B·r) == (A·B)·r` в поле 61‑битного простого числа.  
+2. **Синдром**: для каждой строки вычисляются три суммы степеней по трем простым числам.  
+3. **Декодирование**: алгоритм Reed‑Solomon извлекает позиции ошибок и их величины.  
+4. **Восстановление**: либо корректировка аккумулятора, либо повторный вызов GEMM.  
+
+### Результаты авторов  
+* На NVIDIA H100 SProbe обнаруживает все инжектированные ошибки в семи классах и четырёх размерах матриц.  
+* Срабатывает даже в паттернах, которые TR‑ABFT игнорирует, и в паттернах, которые weighted‑grid‑код может обнаружить, но не исправить.  
+* В INT8 медицинском LLM защита устраняет все SDC с 30 % потери пропускной способности.  
+* Время работы Freivalds‑гейта: 49 % времени cuBLASLt GEMM при N=16384, 11 % при N=65536.  
+* Перезапуск GEMM быстрее, чем «на месте» восстановление; диагностика занимает большую часть времени восстановления.
+
+### Ограничения  
+* Требует дополнительного kernel‑а и вычислений в поле 61‑битного простого числа.  
+* Сложность Freivalds‑гейта растёт с размером матрицы.  
+* Не покрывает ошибки, которые не приводят к изменению суммы степеней (например, ошибки, отменяющиеся в обеих осях).  
+* Не проверяет саму проверку (требуются собственные тесты).  
+
+### Практическое применение  
+1. **Инференс медицинских LLM (INT8)**  
+   * **Задача**: защита от SDC в критических медицинских приложениях.  
+   * **Встроить**: SProbe как дополнительный слой после vendor‑GEMM в runtime.  
+   * **Ожидаемый эффект**: полное устранение SDC при ~30 % снижении throughput, что оправдано для медицинских систем с ограниченным бюджетом на энергию.  
+   * **Ограничения**: увеличение задержки, необходимость поддержки 61‑битных полей на целевой GPU.  
+
+2. **Обучение больших моделей на GPU (INT32)**  
+   * **Задача**: защита матричных умножений в фазе обучения, где ошибки могут искажать градиенты.  
+   * **Встроить**: SProbe как «проверочный» kernel после cuBLASLt.  
+   * **Ожидаемый эффект**: предотвращение накопления ошибок в градиентах, сохранение точности модели.  
+   * **Ограничения**: дополнительная нагрузка на GPU, возможное увеличение времени обучения.  
+
+3. **Встраиваемые системы с NPU (INT8)**  
+   * **Задача**: защита инференса на мобильных NPU, где ECC отсутствует.  
+   * **Встроить**: SProbe как часть runtime‑пайплайна, вызываемую после каждого GEMM.  
+   * **Ожидаемый эффект**: снижение риска SDC без существенного увеличения энергопотребления.  
+   * **Ограничения**: ограниченные вычислительные ресурсы NPU, необходимость оптимизации Freivalds‑гейта под ARM‑архитектуру.  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Возможно | В инференсе CV часто используется INT8/INT4, но требуется оценка затрат на Freivalds‑гейт. |
+| LLM/NLP | Да | Пример с медицинским LLM подтверждает эффективность. |
+| Embedded/MCU | Нет | MCU обычно не поддерживают 61‑битные поля и GPU‑тензорные ядра. |
+| Mobile | Возможно | Нужна оптимизация для мобильных NPU, но концепция применима. |
+| Robotics | Возможно | В реальном времени требуется баланс между точностью и задержкой. |
+| CPU inference | Да | Freivalds‑гейт можно реализовать на CPU, но производительность ниже. |
+| GPU/NPU inference | Да | Исходный эксперимент на H100 подтверждает применимость. |
+| Training | Да | Ошибки в градиентах критичны, защита оправдана. |
+| Memory | Нет | Метод не влияет на память, но требует дополнительного буфера для синдромов. |
+| Energy efficiency | Возможно | Дополнительные вычисления повышают энергию, но снижение ошибок может компенсировать. |
+| Architectures | Да | Работает на GPU с tensor‑cores, потенциально на других архитектурах. |
+| Audio/Speech | Возможно | Инференс в аудио часто в INT8, но требуется оценка задержки. |
+| Time series | Возможно | Аналогично аудио, но с меньшими матрицами. |
+| Generative AI | Да | Генеративные модели используют большие матрицы, защита полезна. |
+| Reinforcement learning | Да | Ошибки могут привести к некорректным действиям, защита оправдана. |
+| Scientific ML | Да | Высокоточные расчёты требуют надёжности, метод применим. |
+
+### Эксперимент  
+**Цель**: проверить, насколько Freivalds‑гейт и SProbe работают на мобильном NPU (ARM‑based).  
+
+| Элемент | Описание |
+|---------|----------|
+| **Baseline** | cuBLASLt‑подобный GEMM на NPU без проверки. |
+| **Изменение** | Добавление Freivalds‑гейта (один случайный вектор) и SProbe (синдр. по 3 простым). |
+| **Датасет** | Случайные матрицы 512×512 в INT8, с инжектированными ошибками (1‑4 случайных элемента). |
+| **Метрика** | 1) Точность обнаружения (TPR). 2) Время выполнения (ms). 3) Энергопотребление (мВт·с). |
+| **Критерий успеха** | TPR ≥ 0.99 при увеличении времени ≤ 20 % и энергии ≤ 15 %. |
+
+Если эксперимент покажет, что Freivalds‑гейт и SProbe работают в пределах заданных порогов, можно утверждать, что метод переносим на мобильные NPU. Если нет – необходимо оптимизировать алгоритм или отказаться от применения в этой среде.
+
+**Исходная аннотация (EN):**
+
+Quantized neural network inference runs integer matrix multiplications on GPU tensor cores, and the INT32 accumulators inside those cores have neither parity nor ECC. A transient fault in this datapath returns a valid but wrong integer and raises no interrupt. Checksum based Algorithm Based Fault Tolerance (ABFT) can detect such silent data corruptions (SDCs), but its verdict is binary. It cannot identify the corrupted element or its magnitude, and unweighted row and column checksums are blind by construction to errors that cancel on both axes. We present SProbe, a trailing verification kernel that reads the output of an unmodified vendor GEMM. A randomized Freivalds gate with three independent evaluation points in a 61 bit prime field misses a nonzero error with probability at most $2^{-141}$. When the gate fires, per row power sum syndromes over three primes are decoded with the Reed Solomon chain of Berlekamp Massey, Chien search, and Forney, recovering the column and exact magnitude of up to four colliding errors per row. SProbe then repairs the accumulator in place or recomputes the GEMM. On an NVIDIA H100, SProbe detects every injected fault across seven fault classes and four matrix sizes, including constructed patterns that TR-ABFT never detects and patterns that a weighted grid code detects but cannot correct. The gate costs 49% of the cuBLASLt GEMM time at N=16384 and 11% at N=65536. In an INT8 medical LLM, protection eliminates all observed silent corruptions at a 30% throughput cost. Our measurements also show that recomputation is faster than in place recovery in every configuration we tested, that diagnosis rather than repair dominates recovery cost, and we report the defects we found while validating the verifier itself.
+
 <!-- paper-id: arxiv:2610.15307 -->
 ## FENAS: A Few-Shot Meta-Ensembling Framework for Efficient Neural Architecture Search with Synergized Zero-Cost Proxies
 http://arxiv.org/abs/2610.15307v1
