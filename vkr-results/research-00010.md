@@ -74,6 +74,76 @@ Squeeze‑Aware‑YOLO объединяет три ключевых идеи:
 
 Traffic sign detection plays a vital role in intelligent transportation systems, supporting the safe operation of advanced driver assistance systems and autonomous vehicles. Despite significant progress in real-time object detection, accurately identifying traffic signs under challenging conditions remains difficult. Variations in lighting, adverse weather, motion blur, and partial occlusion often reduce detection performance, especially for small or visually degraded signs where important spatial information can be lost. To address these challenges, we propose Squeeze-Aware-YOLO, a lightweight traffic sign detection framework that introduces a multi-branch bottleneck module combining convolutional kernels of different sizes with a Squeeze-and-Excitation mechanism to improve feature extraction and adaptive channel weighting. In addition, we integrate the Multi-Branch Auxiliary Feature Pyramid Network and Re-parameterized Heterogeneous Multi-Scale modules to strengthen multi-scale feature representation and feature fusion while preserving real-time inference efficiency for practical deployment. The proposed approach is evaluated on the Bangladeshi Traffic Sign Detection Dataset, the CSUST Chinese Traffic Sign Detection Benchmark 2021, and the German Traffic Sign Detection Benchmark, achieving mAP@0.5 scores of 74.7%, 79.4%, and 84.0%, respectively, while consistently outperforming recent state-of-the-art YOLO-based traffic sign detectors. These findings demonstrate that combining multi-scale receptive fields, channel attention, and enhanced feature fusion enables more accurate and robust traffic sign detection while maintaining the computational efficiency required for real-world deployment.
 
+<!-- paper-id: arxiv:2610.08619 -->
+## A Space-Agnostic Visual Game Analytics Tool with Adaptive Spatial Reconstruction for Mixed Reality Game Development
+http://arxiv.org/abs/2610.08619v1
+
+### Проблема  
+В Mixed Reality (MR) играх требуется анализировать взаимодействие игрока с реальным и виртуальным окружением. Существующие инструменты не умеют обобщать данные вне конкретного пространства, а также не поддерживают адаптивную реконструкцию сцены в реальном времени.
+
+### Концепция  
+Предлагается «space‑agnostic» инструмент, который  
+1. **адаптивно реконструирует** 3‑D сцену, используя данные от HoloLens 2;  
+2. **обнаруживает объекты** в реальном времени;  
+3. **интегрируется** в пайплайн разработки MR‑игр, предоставляя аналитические метрики о взаимодействии игрока с окружением.
+
+### Как работает  
+- **Сенсорные данные** (RGB‑камеры, depth‑датчики, IMU) поступают в реальном времени.  
+- Алгоритм **адаптивной реконструкции** строит карту сцены, корректируя её в зависимости от изменений в окружении.  
+- **Объектный детектор** (на базе CNN, оптимизированного под HoloLens 2) выделяет и классифицирует объекты, присутствующие в кадре.  
+- Полученные данные передаются в **аналитический модуль**, который агрегирует метрики (путь игрока, взаимодействия с объектами, время реакции и т.д.).
+
+### Результаты авторов  
+Авторский прототип успешно работал на HoloLens 2, демонстрируя:
+- Стабильную реконструкцию сцены в реальном времени.  
+- Точность обнаружения объектов, достаточную для анализа взаимодействий.  
+- Возможность интеграции в существующие MR‑пайплайны.
+
+### Ограничения  
+- Зависимость от аппаратных возможностей HoloLens 2 (память, вычислительная мощность).  
+- Нет оценок производительности на других MR‑устройствах.  
+- Нет количественных метрик по точности реконструкции и детекции.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Анализ взаимодействия игрока с объектами** | Слой аналитики в игровом движке (Unity/Unreal) | Добавить API для получения координат и статусов объектов | Улучшение баланса и UX за счёт данных о реальном взаимодействии | Требует дополнительной памяти и вычислений на HoloLens 2 |
+| **Оптимизация уровней для MR** | Пайплайн генерации уровней | Интегрировать метрики из инструмента в генератор уровней | Автоматическое подстраивание сложности под реальные условия | Не подходит для офлайн‑тестирования без HoloLens 2 |
+| **Обучение ИИ на реальных данных** | Тренировочный пайплайн ML | Использовать собранные траектории и взаимодействия как обучающие примеры | Повышение реалистичности поведения NPC | Ограничено объёмом доступных данных и временем записи |
+
+### Применимость по направлениям  
+- Computer Vision – Да, требуется детекция и реконструкция.  
+- LLM/NLP – Нет, не используется.  
+- Embedded/MCU – Нет, нецелевое.  
+- Mobile – Возможно, при наличии достаточной GPU‑мощности.  
+- Robotics – Нет, не связано с управлением роботами.  
+- CPU inference – Да, можно использовать CPU‑инференс для детекции.  
+- GPU/NPU inference – Да, оптимизировано под NPU HoloLens 2.  
+- Training – Да, данные могут служить для обучения.  
+- Memory – Возможно, но требует оценки.  
+- Energy efficiency – Нет данных, но важен для MR‑устройств.  
+- Architectures – Да, архитектура адаптивной реконструкции.  
+- Audio/Speech – Нет.  
+- Time series – Да, траектории игрока.  
+- Generative AI – Нет.  
+- Reinforcement learning – Да, можно использовать для обучения агентов.  
+- Scientific ML – Нет.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – существующий MR‑анализатор без адаптивной реконструкции.  
+- **Изменение** – добавить адаптивный слой реконструкции и детектор.  
+- **Датасет** – набор реальных MR‑игр с разными уровнями сложности (3‑5 уровней).  
+- **Метрики** –  
+  1. **Покрытие сцены** (процент точек, корректно реконструированных).  
+  2. **Точность детекции** (Precision/Recall).  
+  3. **Время отклика** (latency).  
+- **Критерий успеха** – ≥ 10 % улучшение покрытия сцены и ≥ 5 % точности детекции при сохранении latency < 50 мс.
+
+**Исходная аннотация (EN):**
+
+Recent years have seen an increasing need for MR tools for game development and visual game analytics. However, the number of visual game analytics tools for MR games remains scarce due to the unique complexities in integrating real components from both the physical and the digital worlds in MR games. Existing visual analytics tools for such games are not suitable for space-agnostic generalization. To tackle this problem, we introduce a space-agnostic visual game analytics tool that incorporates adaptive spatial reconstruction and real-time object detection built for the Microsoft HoloLens 2 MR headset. We believe that the outcomes of our work will increase insights into player environment and pave a new direction for visual game analytics for MR game development.
+
 <!-- paper-id: arxiv:2506.19154 -->
 ## Lightweight RGB-T Tracking with Mobile Vision Transformers
 http://arxiv.org/abs/2506.19154v2
