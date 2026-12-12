@@ -1,5 +1,90 @@
 # Research archive
 
+<!-- paper-id: arxiv:2612.14114 -->
+## Preserving Task Principles in Recursive Self-Play
+https://arxiv.org/abs/2612.14114
+
+### Проблема  
+В рекурсивном самоподобном обучении (self‑play) модели улучшают общую точность, но при этом теряют соблюдение «принципов задачи» (протокол, привязка к реальности, представление). Это приводит к «забыванию принципов» и снижению надёжности решения.
+
+### Концепция  
+Retention‑Guided Self‑Play (RGSP) вводит два ключевых механизма:  
+1. **Верификация** – проверка, решаем ли текущая модель задачу, и сохранение только тех пар «задача‑ответ», которые она может решить.  
+2. **Ограничение обновлений** – комбинирование отрицательной лог‑вероятности (NLL) по референсным задачам с проекцией градиента, чтобы не нарушать уже сохранённые принципы.
+
+### Как работает  
+- **Questioner** генерирует новые задачи.  
+- **Verification**: Solver пытается решить их; если успешно, пара добавляется в референс‑банк.  
+- При обучении Solver использует два потока градиентов:  
+  - стандартный по текущей задаче.  
+  - «принцип‑сохраняющий» по NLL референсных задач, после проекции градиента, чтобы не противоречить сохранённым принципам.  
+
+### Результаты авторов  
+- На наборах API‑Bank, ZebraLogic, MATH, DeepMath с моделями Qwen и Gemma RGSP превосходит Skill Self‑Play.  
+- Пример: +4.61 % точности на Qwen API‑Bank и улучшение соблюдения протокола на BFCL.  
+- Нет подробных метрик по энерго‑ и ресурсной эффективности.
+
+### Ограничения  
+- Оценка проводится только на больших языковых моделях (Qwen, Gemma).  
+- Нет измерений памяти, вычислительной нагрузки и задержки.  
+- Эффект на более мелких моделях не проверен.  
+
+### Практическое применение  
+1. **Интеграция в pipeline обучения LLM**  
+   - *Задача*: поддержание корректного протокола взаимодействия с API.  
+   - *Место*: слой обучения, добавление RGSP‑проверки к существующему self‑play.  
+   - *Ожидаемый эффект*: снижение ошибок в вызовах API без потери общей точности.  
+   - *Ограничения*: требуется дополнительный вычислительный ресурс для верификации и проекции градиента.  
+
+2. **Runtime‑контроль в мобильных LLM**  
+   - *Задача*: гарантировать, что модель не «забывает» правила форматирования ответов.  
+   - *Место*: runtime‑обёртка, проверка NLL по небольшому набору контрольных примеров.  
+   - *Ожидаемый эффект*: более надёжные ответы при ограниченных вычислениях.  
+   - *Ограничения*: дополнительная память для референс‑банка, возможная задержка.  
+
+3. **Обучение специализированных моделей (например, для финансовых отчётов)**  
+   - *Задача*: удерживать строгие правила представления данных.  
+   - *Место*: слой обучения, интеграция RGSP в процесс fine‑tuning.  
+   - *Ожидаемый эффект*: уменьшение ошибок в форматировании и интерпретации.  
+   - *Ограничения*: требуется ручная подготовка контрольных примеров.  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | RGSP ориентирован на текстовые задачи, нет прямой связи с CV. |
+| LLM/NLP | Да | Метод разработан для языковых моделей. |
+| Embedded/MCU | Нет | Требует больших моделей и вычислений, не подходит для MCU. |
+| Mobile | Возможно | Можно использовать в runtime‑контроле, но потребует оптимизации. |
+| Robotics | Нет | Нет прямой связи с управлением роботами. |
+| CPU inference | Да | RGSP можно применить в процессе обучения на CPU. |
+| GPU/NPU inference | Да | Верификация и проекция градиента выполняются на GPU/NPU. |
+| Training | Да | Основная цель – улучшить обучение. |
+| Memory | Нет | Не рассматривается в работе, но потребует дополнительной памяти. |
+| Energy efficiency | Нет | Нет данных о снижении энергопотребления. |
+| Architectures | Да | Может применяться к любой архитектуре LLM. |
+| Audio/Speech | Нет | Нет прямой связи с аудио‑обработкой. |
+| Time series | Нет | Не рассматривается. |
+| Generative AI | Да | Улучшает генерацию, сохраняя принципы. |
+| Reinforcement learning | Нет | Метод не основан на RL. |
+| Scientific ML | Нет | Нет доказательств применимости. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: Skill Self‑Play на модели Gemma 2B.  
+- **Изменение**: добавить RGSP с референс‑банком из 200 проверенных задач.  
+- **Датасет**: набор из 50 задач по финансовому анализу (таблицы, графики).  
+- **Метрики**:  
+  - *Точность решения* (accuracy).  
+  - *Соблюдение принципов* (показатель Constraint Fidelity, измеряемый как доля правильных протоколов).  
+  - *Задержка* (время inference).  
+- **Критерий успеха**: увеличение Constraint Fidelity на ≥ 10 % при сохранении точности ≥ 95 % от baseline.  
+
+Если RGSP не покажет улучшения по принципам, это укажет на необходимость доработки механизма проекции градиента.
+
+**Исходная аннотация (EN):**
+
+Task-generating recursive self-play enables language models to improve through iterative task generation and learning. However, its learning objective primarily focuses on performance over evolving curricula, without explicitly accounting for continued adherence to the principles governing valid reasoning and behavior. Models can improve overall task performance while becoming less reliable at following task principles they previously followed, a phenomenon we call principle forgetting. We operationalize adherence to these principles as Constraint Fidelity, covering Protocol, Grounding, and Representation. We propose Retention-Guided Self-Play (RGSP), a framework in which a Questioner generates reference tasks, a verification step validates candidate task-response pairs, and only tasks solvable by the current Solver are admitted into a dynamically refreshed reference bank. RGSP combines reference negative log-likelihood (NLL) with gradient projection to constrain learning updates that conflict with retained references. We evaluate RGSP on API-Bank, ZebraLogic, MATH, and DeepMath using Qwen and Gemma models. Results show improvements over Skill Self-Play across the evaluated domains. RGSP gains 4.61 percentage points on Qwen API-Bank and improves call-stage protocol adherence on BFCL. These findings highlight the importance of accounting for principle adherence alongside capability acquisition in recursive self-improvement.
+
 <!-- paper-id: arxiv:2612.16400 -->
 ## B-MEM: Belief-Grounded Procedural Knowledge Use for LLM Agents
 https://arxiv.org/abs/2612.16400
