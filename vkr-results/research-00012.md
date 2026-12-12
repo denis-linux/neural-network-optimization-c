@@ -89,6 +89,72 @@ Spiking Neural Networks (SNN) часто рассматриваются как �
 
 Spiking neural networks are attractive for low-power speech command recognition, yet their latency has received far less attention than their energy efficiency, and their multi-timestep execution is widely assumed to make them slower than quantized neural networks. This paper challenges the assumption that more local timesteps necessarily imply higher network latency. By overlapping computation across adjacent layers at the timestep level, SNNs may complete execution in less time than comparable bit-serial QNNs. However, this overlap relies on spikes firing on incomplete inputs, and a spike once generated cannot be withdrawn, so its error persists and reduces accuracy. Waiting for more input before firing would seem to improve accuracy at the cost of reduced overlap. Yet we find and prove that this intuition fails at some layers, where even a small increase in waiting can change spike timing and downstream computation, making the network both slower and less accurate. We therefore propose a Pipeline Delay Search method which selects each layer's delay by balancing task-level accuracy gains against added network latency. We then adapt the selected configurations through spike-based quantization-aware training and bounded tuning of firing thresholds and initial membrane potentials. Together, these steps form Falcon, a framework for Fine-grained Analysis of Latency and Controlled firing which systematically analyzes and optimizes SNN latency under a spatial analog compute-in-memory mapping with shared digital engines. We evaluate Falcon on GSCV2 and SSC, achieving competitive accuracies of 96.31 and 83.02 at modeled network-core latencies of 119.64 and 124.00us, respectively. Together, our analysis and results show that SNNs can compute more yet finish faster, and wait longer yet predict worse, highlighting why Falcon matters for both latency and accuracy.
 
+<!-- paper-id: arxiv:2609.26824 -->
+## FINN-Tro: Exploiting Verification Gaps in Dataflow Inference Accelerators
+http://arxiv.org/abs/2609.26824v1
+
+### Проблема  
+В современных dataflow‑акселераторах нейросетей, например в FINN, отсутствует надёжный механизм проверки того, что сгенерированный аппаратный код действительно соответствует исходной модели. Это открывает возможность скрытого внедрения Trojans, которые не меняют программный вес, но влияют на выводы только при определённых условиях.
+
+### Концепция  
+FINN‑Tro использует «пустое» место в последнем слое MVAU (Matrix‑Vector Activation Unit) для вставки небольшого логического блока. Блок содержит счётчик, который при достижении заданного порога активирует один из трёх payload‑ов: добавление/вычитание смещения к выходу, перестановка логитов. Триггер может быть периодическим (каждые k итераций) или постоянным (после первого срабатывания остаётся активным).
+
+### Как работает  
+1. **Внедрение** – в RTL‑код MVAU вставляется дополнительный логический блок без изменения весов модели.  
+2. **Триггер** – счётчик, который не виден в исходном описании модели, но считывается в процессе выполнения.  
+3. **Payload** – при активации блок модифицирует выходные данные MVAU, меняя итоговую классификацию.  
+4. **Скрытность** – поскольку изменения происходят только после определённого количества проходов, стандартные тесты, которые используют небольшое число примеров, не обнаруживают Trojan.
+
+### Результаты авторов  
+- **MNIST**: снижение точности от 0.90 % до 82.84 % (наиболее тяжёлый случай – 92.96 % → 10.12 %).  
+- **CIFAR‑10**: снижение от 0.90 % до 82.84 % (наиболее тяжёлый случай – 84.19 % → 10.00 %).  
+- **Память/логика**: увеличение LUT/FF до 6.71 %/7.49 % (MNIST) и 2.50 %/3.98 % (CIFAR‑10).  
+- **Производительность**: throughput и runtime почти не меняются.
+
+### Ограничения  
+- Тесты проведены только на двух небольших сетях (feed‑forward и CNN).  
+- Не показано, как Trojan проявляется на более глубоких архитектурах или в реальных задачах.  
+- Оценка безопасности ограничена только изменением точности; другие метрики (например, латентность) не исследованы.
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Проверка целостности** | Встроенный модуль в RTL‑компилятор FINN | Добавить статический анализ, который проверяет наличие «пустых» слоёв MVAU | Уменьшить риск скрытых Trojans | Требует пересмотра компилятора, может добавить задержку | FPGA (Xilinx/Intel) |
+| **Обнаружение Trojans** | Runtime‑проверка на FPGA | Добавить мониторинг счётчиков в MVAU и сравнение с ожидаемыми значениями | Позволит выявлять аномалии в работе | Дополнительные LUT/FF, возможная задержка | FPGA, возможно ARM‑CPU |
+| **Обучение защищённых моделей** | На этапе quantization | Включить проверку совместимости весов с RTL‑кодом | Снизить вероятность несовпадения | Требует доработки pipeline | CPU/GPU + FPGA |
+
+### Применимость по направлениям  
+- Computer Vision – Да, поскольку MVAU используется в CNN.  
+- LLM/NLP – Нет, MVAU не типичен для трансформеров.  
+- Embedded/MCU – Возможно, но требует поддержки FPGA‑платформы.  
+- Mobile – Нет, не применимо без FPGA‑интеграции.  
+- Robotics – Да, если используется FPGA‑акселератор.  
+- CPU inference – Нет, Trojan специфичен для FPGA‑синтеза.  
+- GPU/NPU inference – Нет, не покрывает GPU‑архитектуры.  
+- Training – Нет, атака ориентирована на inference.  
+- Memory – Да, небольшое увеличение LUT/FF.  
+- Energy efficiency – Нет, изменения незначительны.  
+- Architectures – Да, выявляет уязвимость в dataflow‑архитектуре.  
+- Audio/Speech – Да, если применяются CNN‑модели на FPGA.  
+- Time series – Да, если используют MVAU‑основанные модели.  
+- Generative AI – Нет, не типичен.  
+- Reinforcement learning – Нет, не типичен.  
+- Scientific ML – Да, если применяются dataflow‑акселераторы.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – стандартный FINN‑компилятор без Trojan.  
+- **Изменение** – вставка Trojan в последнем MVAU, как описано выше.  
+- **Датасет** – ImageNet‑часть (1000 классов) с 10 000 изображений, чтобы проверить масштабируемость.  
+- **Метрики** – Top‑1/Top‑5 точность, latency, LUT/FF увеличение, energy per inference (измеряется на Xilinx Ultra96).  
+- **Критерий успеха** – Trojan должен изменить точность более чем на 20 % при сохранении latency ≤ 5 % от baseline и LUT/FF ≤ 10 %.  
+
+Такой эксперимент покажет, насколько масштабируемой и скрытой остаётся атака на более сложных сетях и реальном оборудовании.
+
+**Исходная аннотация (EN):**
+
+The growing adoption of dataflow accelerators for neural network inference introduces new attack surfaces that existing verification methodologies fail to address. Inference ac- celeration frameworks such as FINN, which transform quantized neural networks into FPGA-deployable dataflow architectures, implicitly assume semantic equivalence between the software model and the synthesized hardware. In this work, we in- troduce the FINN-Tro attack, which identifies and exploits a critical verification gap in the FINN compilation pipeline that enables stealthy hardware Trojan insertion without modifying the original quantized model. The Trojan is placed in the last Matrix-Vector Activation Unit (MVAU) layer and supports two counter-based trigger modes, periodic and persistent, and three payload types: bias addition, logit swapping, and bias subtraction, resulting in six different configurations. FINN-Tro is evaluated on an MNIST feed-forward network and a CIFAR-10 convolutional neural network deployed on a PYNQ-Z1 board. Across the evaluated configurations, accuracy reductions range from 0.90% to 82.84%, while throughput and runtime remain close to the corresponding baseline designs. The most severe configuration, persistent Bias Addition, reduces accuracy from 92.96% to 10.12% on MNIST and from 84.19% to 10.00% on CIFAR-10. The inserted logic introduces modest implementation overhead, with maximum LUT and FF increases of 6.71% and 7.49% for MNIST, and 2.50% and 3.98% for CIFAR-10, respectively. Our findings reveal that widely used pre- and post- compilation verification flows are insufficient for detecting such temporally delayed hardware manipulations, motivating the need for stronger verification mechanisms in accelerator toolchains.
+
 <!-- paper-id: arxiv:2610.15307 -->
 ## FENAS: A Few-Shot Meta-Ensembling Framework for Efficient Neural Architecture Search with Synergized Zero-Cost Proxies
 http://arxiv.org/abs/2610.15307v1
