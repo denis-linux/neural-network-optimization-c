@@ -533,6 +533,73 @@ AutoHGNN – NAS‑фреймворк, специально адаптирова
 
 Hypergraph neural networks have achieved significant success in recent years. However, manual architecture crafting is labor-intensive and often fails to capture complex, higher-order relations, making the automation of hypergraph neural network structure design crucial. To improve the automation and adaptability of hypergraph learning, this paper proposes AutoHGNN, a neural architecture search framework tailored for hypergraph neural networks. First, we introduce a Hyper-Interaction Module (HIM) into the search space to address the mismatch between conventional graph neural network designs and hypergraph data. Second, we propose Hypergraph Stable Topological Distance (HyperSTD) as a structural selection criterion to identify architectures that best preserve the intrinsic structural affinities of the original hypergraph during differentiable search. Extensive experiments on various benchmark datasets demonstrate that AutoHGNN consistently outperforms manually designed and automatically searched baselines in classification accuracy and time efficiency, proving that the discovered architectures are significantly more effective.
 
+<!-- paper-id: arxiv:2609.21567 -->
+## Weighted Quantum Signal Processing: Low-Depth Polynomial Approximation with Applications to Kolmogorov-Arnold Networks
+http://arxiv.org/abs/2609.21567v4
+
+### Проблема  
+Классический Quantum Signal Processing (QSP) позволяет генерировать произвольные однобайтовые полиномы, но его эффективность ограничена глубиной цепи и строгими паритетными ограничениями. Это приводит к большому количеству параметров и высоким требованиям к квантовым ресурсам, что затрудняет применение QSP в практических квантовых нейросетях и других задачах машинного обучения.
+
+### Концепция  
+Weighted Quantum Signal Processing (WQSP) вводит весовую функцию, присваиваемую центральному оператору поворота. Выбор весов меняет структуру и выразительные возможности схемы. При натуральных весах > 1 схема упрощается до «прuned» версии QSP, устраняя избыточные параметры. Для целочисленных весов WQSP может уменьшить количество параметров линейно‑экспоненциально, сохраняя качество аппроксимации. Для произвольных весов авторы дают оценки ошибки и показывают, что во многих случаях аппроксимация точна.
+
+### Как работает  
+1. **Определение весов** – выбирается набор целых (или произвольных) весов для центрального поворота.  
+2. **Формулировка линейной системы** – генерация полинома сводится к решению линейной системы, где коэффициенты зависят от весов.  
+3. **Синтез схемы** – из решения строится квантовая схема с уменьшенным числом параметров.  
+4. **Интеграция в ML** – WQSP используется как структурированный слой (или оператор) в квантовых нейросетях, например, для параметризации активационных функций в Kolmogorov–Arnold сетях.
+
+### Результаты авторов  
+- **Экономия параметров**: при целочисленных весах > 1 достигается линейно‑экспоненциальное сокращение количества параметров по сравнению с классическим QSP.  
+- **Точность аппроксимации**: для многих весов аппроксимация полинома точна, а при произвольных весах предоставлены строгие оценки ошибки.  
+- **Практическая реализация**: авторы применили WQSP для параметризации активационных функций в Kolmogorov–Arnold сетях, получив более компактные и выразительные модели.
+
+### Ограничения  
+- **Требования к точности**: при произвольных весах точность может ухудшаться, если не соблюдены условия аппроксимации.  
+- **Сложность решения линейной системы**: для больших полиномов решение может стать вычислительно затратным.  
+- **Квантовый ресурс**: хотя количество параметров уменьшается, глубина цепи может оставаться значительной, особенно при сложных весах.  
+- **Проверка на реальных устройствах**: пока нет экспериментальных данных на настоящих квантовых компьютерах.
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------|--------------|--------------|------------------|-------------|
+| **Количественная аппроксимация функций** | Подгонка сложных нелинейных функций в квантовых нейросетях | Слой активации (Kolmogorov–Arnold) | Заменить традиционный полином QSP на WQSP с целочисленными весами | Сокращение числа параметров, сохранение точности | Требуется решение линейной системы, ограничение глубины |
+| **Квантовый классификатор** | Вычисление вероятностных оценок | Финальный слой классификации | Использовать WQSP для генерации полинома, аппроксимирующего softmax | Уменьшение параметров, потенциально более быстрый запуск | Не доказана совместимость с конкретным NPU, возможны ограничения по глубине |
+| **Квантовый генератор случайных чисел** | Аппроксимация распределения | Генератор случайных чисел | Встроить WQSP как оператор, генерирующий нужный полином | Улучшенная гибкость распределения, меньшая память | Необходима точная настройка весов, возможны проблемы с шумом |
+
+### Применимость по направлениям  
+- Computer Vision – **Неясно** – WQSP напрямую не решает задачи CV; возможна интеграция в квантовые модели, но без доказательств.  
+- LLM/NLP – **Неясно** – требуется дополнительная работа по адаптации к NLP‑архитектурам.  
+- Embedded/MCU – **Нет** – квантовые схемы не совместимы с MCU.  
+- Mobile – **Нет** – ограниченные квантовые ресурсы на мобильных устройствах.  
+- Robotics – **Неясно** – потенциально в квантовых контроллерах, но без экспериментальных данных.  
+- CPU inference – **Да** – WQSP можно реализовать как классический алгоритм для CPU, экономя параметры.  
+- GPU/NPU inference – **Да** – линейная система и генерация полинома могут быть ускорены на GPU/NPU.  
+- Training – **Да** – WQSP служит как обучаемый слой, уменьшая число обучаемых параметров.  
+- Memory – **Да** – меньше параметров → меньше памяти.  
+- Energy efficiency – **Да** – потенциально меньше операций, но зависит от глубины цепи.  
+- Architectures – **Да** – WQSP предоставляет новый строительный блок для квантовых архитектур.  
+- Audio/Speech – **Неясно** – возможна интеграция в квантовые модели обработки речи, но без доказательств.  
+- Time series – **Неясно** – требуется исследование.  
+- Generative AI – **Да** – WQSP может использоваться в квантовых генеративных моделях.  
+- Reinforcement learning – **Неясно** – потенциально в квантовых RL‑агентах, но без подтверждения.  
+- Scientific ML – **Да** – WQSP подходит для научных задач, требующих точных полиномиальных аппроксимаций.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: классический QSP с одинаковой глубиной и количеством параметров.  
+- **Изменение**: заменить QSP на WQSP с целочисленными весами {2,3,4}.  
+- **Датасет**: набор синтетических функций (полиномы 5‑й степени, синусы, экспоненты) с шумом.  
+- **Метрика**: среднеквадратичная ошибка (MSE) на тестовой выборке и количество обучаемых параметров.  
+- **Критерий успеха**: MSE не выше, чем у baseline, при уменьшении параметров минимум на 30 %.  
+- **Проверка**: реализация на CPU (NumPy) и на GPU (CUDA) для оценки ускорения.  
+
+Если эксперимент покажет, что WQSP удовлетворяет критерию, это подтвердит практическую ценность метода в реальных квантовых и классических системах.
+
+**Исходная аннотация (EN):**
+
+Quantum Signal Processing is a powerful quantum framework for generating and approximating univariate polynomials. However, QSP is often limited by circuit-depth bottlenecks and parity constraints on the class of realizable polynomials. In this work, we introduce Weighted Quantum Signal Processing, an extension of QSP in which a weight function is assigned to the central rotation operator. This formulation provides a deeper understanding of QSP, which emerges as the special case of WQSP with unit weights. The choice of weights determines the structure and expressive capabilities of WQSP circuits. When the weights are natural numbers greater than one, WQSP reduces to a pruned version of QSP, revealing parameter redundancies in the standard framework. Through appropriate selection of integer weights, WQSP achieves linear-to-exponential reductions in the number of parameters required to realize arbitrary bounded univariate polynomials while preserving approximation quality. For generic weights, we establish corresponding approximation error bounds and show that, in many cases, the approximation is exact. We analyze WQSP from both a deterministic perspective, where polynomial generation is formulated as the solution of a linear system, and a quantum machine learning perspective, where WQSP serves as a structured and expressive quantum learning model. We further employ this learning framework to parameterize learnable activation functions in Kolmogorov--Arnold Networks for multivariate function approximation. Our results show that WQSP provides a compact, flexible, and theoretically grounded framework for realizing arbitrary univariate polynomials while requiring significantly fewer trainable parameters than conventional QSP. This yields expressive and parameter-efficient neural architectures, highlighting the potential of WQSP as a scalable primitive for quantum-enhanced machine learning.
+
 <!-- paper-id: arxiv:2608.27794 -->
 ## Node-wise Feature Encoding for Neural Performance Prediction
 http://arxiv.org/abs/2608.27794v1
