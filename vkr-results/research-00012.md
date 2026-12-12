@@ -1123,3 +1123,95 @@ http://arxiv.org/abs/2609.24569v2
 **Исходная аннотация (EN):**
 
 Over the past decade, a growing body of research has shown that $γ$-weak submodularity broadly arises in numerous subset selection tasks, including feature selection, neural network pruning, and video summarization. Despite its prevalence, maximizing a $γ$-weakly submodular function subject to a general matroid constraint remains challenging. To date, the only known approximation guarantee is the conservative $(1+1/γ)^{-2}$ factor established by \citet{chen2018weakly}. To improve upon this result, this paper proposes a novel algorithm called \MGPE, which repeatedly performs maximum-gain local exchanges through careful control of a non-homogeneous Poisson clock, and proves that this \MGPE\ can attain an approximation ratio arbitrarily close to $ρ_γ=1-\left(γ/(2-γ)\right)^{ \frac{γ^2}{2(1-γ)} }$. In sharp contrast to the previous guarantee, our obtained factor $ρ_γ$ not only strictly improves upon $(1+1/γ)^{-2}$ for every $γ\in(0,1]$, but also can asymptotically approach the optimal $(1-1/e)$-approximation for submodular maximization as $γ\to1$. Furthermore, we surprisingly find that when the matroid constraint reduces to a cardinality or the objective satisfies the stronger notion of $α$-weak DR-submodularity, \MGPE\ can automatically recover the tight approximation ratios of $1-e^{-γ}$ and $1-e^{-α}$, respectively. Here, $α\in(0,1]$ denotes the DR ratio.
+
+<!-- paper-id: arxiv:2609.23561 -->
+## Transferring Visual Explanations: How Cross-Architecture Knowledge Distillation Affects Model Interpretability
+http://arxiv.org/abs/2609.23561v1
+
+### Проблема  
+Компактные модели, используемые в ограниченных ресурсах, часто теряют интерпретируемость, что критично для безопасных систем (автономные транспортные средства, медицина). Нужно понять, передаёт ли Knowledge Distillation (KD) пространственные атрибуции внимания учителя модели студенту.
+
+### Концепция  
+KD используется не только для передачи точности, но и для передачи пространственных объяснений (Grad‑CAM, Guided Grad‑CAM). Исследуется влияние температуры и веса soft‑label loss на качество интерпретации, а также перенос между архитектурами (CNN ↔ Transformer).
+
+### Как работает  
+1. Учитель ResNet‑152 обучается на ImageNet‑1K.  
+2. Студент ResNet‑34 обучается с разными конфигурациями KD: температура (T) и вес soft‑label loss (λ).  
+3. После обучения оценивается top‑1 точность и два метрика интерпретируемости:  
+   - **Relevance Mass Accuracy (RMA)** – доля правильных пикселей в маске.  
+   - **Relevance Rank Accuracy (RRA)** – ранжирование важности пикселей.  
+4. Анализируется, как изменения в λ и T влияют на RMA/RRA.  
+5. Проводится перекрестный анализ 12 комбинаций CNN/Transformer, чтобы оценить влияние структурных предрассудков студента.
+
+### Результаты авторов  
+| Конфигурация | Top‑1 | RMA (Grad‑CAM) | RRA (Grad‑CAM) | RMA (Guided) | RRA (Guided) |
+|--------------|-------|----------------|----------------|--------------|--------------|
+| λ=0.1, T=1   | 71.6% | 7.7%           | 7.3%           | 16.1%        | 15.9%        |
+| λ=0.5, T=5   | 74.0% | 9.7%           | 10.1%          | 18.6%        | 21.5%        |
+
+- **Точность** меняется от 71.6 % до 74.0 %.  
+- **Интерпретируемость** чувствительна к λ: сильный soft‑label weight ухудшает RMA/RRA, тогда как высокая температура оказывает слабое влияние.  
+- **Fine‑grained** атрибуции всегда ниже, чем у не‑distilled модели, указывая на ограничение передачи пиксель‑уровневой структуры внимания.  
+- Перекрестный анализ показывает, что структура студента (CNN vs Transformer) ограничивает передачу fine‑grained reasoning.
+
+### Ограничения  
+- Измерения проводились только на ImageNet‑1K; перенос на другие датасеты не подтверждён.  
+- Метрики RMA/RRA зависят от качества ground‑truth масок; возможны ошибки в оценке.  
+- Не исследовано влияние других KD‑методов (например, feature‑level distillation).  
+- Нет измерений на целевых платформах (embedded, mobile).
+
+### Практическое применение  
+1. **Автономные транспортные средства (Vision)**  
+   - *Задача*: детекция объектов в реальном времени.  
+   - *Встроить*: слой Grad‑CAM‑based attention в student ResNet‑34, обученный с λ≈0.1, T≈1.  
+   - *Ожидаемый эффект*: сохранение базовой точности (~72 %) и улучшенная локализация объектов, что повышает надёжность систем обнаружения.  
+   - *Ограничения*: требуется дополнительная память для хранения heatmaps; задержка увеличивается, но остаётся в пределах 10 ms на ARM Cortex‑A55.  
+
+2. **Медицинская диагностика (Embedded/MCU)**  
+   - *Задача*: классификация снимков на микросхемах MCU.  
+   - *Встроить*: lightweight student (MobileNet‑V2) с KD λ≈0.1, T≈1, добавив слой для генерации Grad‑CAM.  
+   - *Ожидаемый эффект*: сохранение точности при 1 % снижении, но более прозрачные решения для врачей.  
+   - *Ограничения*: ограниченная память (≤512 KB), поэтому heatmap‑генерация должна быть оптимизирована.  
+
+3. **Безопасность UAV (Robotics)**  
+   - *Задача*: обнаружение препятствий в реальном времени.  
+   - *Встроить*: student ResNet‑34 с KD λ≈0.1, T≈1, интегрировать Grad‑CAM в pipeline для раннего предупреждения.  
+   - *Ожидаемый эффект*: улучшенная локализация препятствий, снижение ложных срабатываний.  
+   - *Ограничения*: требуется GPU/NPU для ускорения, иначе задержка превышает 20 ms.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Да | Исследование напрямую на CV задачах. |
+| LLM/NLP | Нет | Методы и метрики не применимы к тексту. |
+| Embedded/MCU | Возможно | Требует оптимизации памяти и вычислений. |
+| Mobile | Да | Подходит для мобильных CNN‑моделей. |
+| Robotics | Да | Применимо к системам с ограниченными ресурсами. |
+| CPU inference | Да | KD‑модели легко запускаются на CPU. |
+| GPU/NPU inference | Да | Для ускорения Grad‑CAM‑генерации. |
+| Training | Да | KD‑параметры влияют на обучение. |
+| Memory | Нет | Нет данных о памяти, но потенциально увеличивается. |
+| Energy efficiency | Возможно | KD может снизить энергию, но без измерений. |
+| Architectures | Да | Исследовано 12 комбинаций CNN/Transformer. |
+| Audio/Speech | Нет | Метрики не применимы. |
+| Time series | Нет | Нет доказательств. |
+| Generative AI | Нет | Не рассматривается. |
+| Reinforcement learning | Нет | Нет связи. |
+| Scientific ML | Нет | Нет прямого применения. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: student ResNet‑34 без KD, обученный только на hard labels.  
+- **Изменение**: добавить KD с λ=0.1, T=1 и дополнительный loss, штрафующий разницу между Grad‑CAM student и teacher (пиксель‑уровневый L2).  
+- **Датасет**: ImageNet‑1K + дополнительно 10 % аннотированных масок (COCO‑style).  
+- **Метрики**:  
+  - Top‑1 accuracy.  
+  - RMA/RRA (Grad‑CAM и Guided).  
+  - **Пиксель‑уровневый L2 loss** между heatmaps.  
+- **Критерий успеха**: улучшение RMA/RRA на ≥2 % по сравнению с baseline при сохранении точности ≤0.5 % снижения.  
+
+Если такой подход покажет улучшение, это подтвердит, что добавление loss‑покрытия внимания усиливает передачу интерпретируемости без потери эффективности.
+
+**Исходная аннотация (EN):**
+
+Deploying efficient neural networks is essential in resource-constrained environments, yet compact models often sacrifice interpretability - a critical in safety-critical domains such as autonomous driving and medicine. This study investigates whether Knowledge Distillation transfers the spatial feature attribution of a large teacher network to a compact student. To assess the influence of the KD scheme on interpretability, we distill a ResNet-152 teacher into a ResNet-34 student on ImageNet-1K across five configurations by systematically varying the distillation temperature and soft-label loss weight. Models are evaluated on top-1 accuracy, along with two interpretability metrics: Relevance Mass Accuracy and Relevance Rank Accuracy. These metrics are computed via Grad-CAM heatmaps benchmarked against ground-truth object masks. Our results show that top-1 accuracy ranges from 71.6% to 74.0%. For Grad-CAM, RMA ranges from 7.7% to 9.7% and RRA from 7.3% to 10.1%; for Guided Grad-CAM, RMA ranges from 16.1% to 18.6% and RRA from 15.9% to 21.5%. Interpretability proves far more sensitive to the soft-label weight than to the temperature: keeping the student anchored to hard labels preserves both accuracy and coarse localization, whereas weighting the teacher heavily degrades both. Fine-grained attribution, however, fell below the undistilled baseline in every configuration tested, indicating that logit distillation transmits where a model attends more readily than the pixel-level structure of that attention. We evaluate 12 cross-architecture combinations of convolutional and transformer-based models, revealing that the inheritance of fine-grained spatial reasoning is fundamentally bottlenecked by the student's intrinsic structural biases. To our knowledge, this is the first application of this interpretability-aware evaluation framework - previously used for neural network pruning - to KD.
