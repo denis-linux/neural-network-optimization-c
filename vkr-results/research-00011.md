@@ -390,6 +390,82 @@ FraCT превосходит существующие методы без обу
 
 Training-free visual token compression enables efficient video understanding with large language models (LLMs) by reducing the number of visual tokens processed by the LLM. Existing question-aware methods typically operate at either the token level, scoring and selecting individual tokens, or the frame level, allocating token budgets or selecting entire frames based on frame-level relevance. In this work, we show that frames are better suited for relevance scoring, while tokens are better suited for selection. Contrastive vision-language encoders, such as CLIP and SigLIP, primarily align text with global image representations rather than individual patch representations. Consequently, we find that question-token similarity often fails to identify relevant tokens, resulting in worse performance than question-agnostic selection. While frame-level scoring provides more reliable relevance estimates, selecting entire frames is too coarse to preserve the information needed to answer a question. Motivated by these observations, we propose FraCT (Frame-Relevance-guided Coverage of Tokens), which weights a cross-frame facility location objective by question-frame similarity to select representative tokens and merges unselected tokens into them to preserve additional information. Experiments with LLaVA-OneVision, LLaVA-Video, and Qwen3-VL demonstrate that FraCT achieves state-of-the-art accuracy among training-free, pre-LLM visual token compression methods across token budgets ranging from 10% down to 1%.
 
+<!-- paper-id: arxiv:2612.05546 -->
+## Constrained Search Spaces for Cost-Efficient Video Understanding Harnesses
+http://arxiv.org/abs/2612.05546v1
+
+### Проблема  
+Видеобезопасность и понимание видео ограничены фиксированным «визуальным бюджетом» – количеством кадров, которые можно обработать. Нужно выбирать, какие кадры смотреть, сохранять и повторно использовать, чтобы максимизировать точность без увеличения вычислений.
+
+### Концепция  
+VideoHarness‑SPACE – это пространство исполняемых графов навыков (skill graphs) вокруг замороженной модели vision‑language (VLM). Графы состоят из заранее реализованных навыков, их входных категорий и ограничений по ресурсам. Проводится поиск графа, который удовлетворяет заданному бюджету и максимизирует производительность.
+
+### Как работает  
+1. **Определение навыков** – пользователь задаёт набор навыков (например, детекция объектов, сегментация, OCR) и их входные типы.  
+2. **Построение графа** – «пропозер» редактирует связи, условия активации и параметры навыков.  
+3. **Проверка бюджета** – статические и динамические проверки гарантируют, что каждый вход не превышает лимит кадров.  
+4. **Выполнение** – граф исполняется над видео, используя frozen VLM (Qwen3.6‑27B, Qwen3‑VL‑8B‑Instruct) без изменения весов.
+
+### Результаты авторов  
+- При бюджете 64 кадров (стандартного разрешения) выбранный граф достиг 76.14 % точности на 15 072 вопросах, что на 0.96 % лучше Uniform‑64, при почти неизменном объёме вычислений.  
+- Для Qwen3‑VL‑8B‑Instruct граф улучшил результат на 1.52 % по сравнению с Uniform‑64 без дополнительного поиска.  
+- Улучшения достигаются без обновления весов модели.
+
+### Ограничения  
+- Не показано, как графы работают на реальном железе (CPU/NPU) и в реальном времени.  
+- Параметры бюджета фиксированы; гибкая адаптация к меняющимся условиям не исследована.  
+- Требуется ручная спецификация навыков и их соединений, что может быть трудозатратным.
+
+### Практическое применение  
+1. **Интеллектуальная видеонаблюдение** – вставить граф как слой «предобработки» перед VLM, чтобы выбирать только релевантные кадры для детекции.  
+   - *Что изменить*: добавить условие «если объект найден, сохранять кадр».  
+   - *Ожидаемый эффект*: снижение количества кадров, обрабатываемых VLM, без потери точности.  
+   - *Ограничения*: требуется MCU/ARM CPU с достаточной памятью для хранения графа.  
+
+2. **Анализ спортивных трансляций** – использовать граф как часть пайплайна для извлечения ключевых моментов (событий).  
+   - *Что изменить*: добавить навыки «распознавание действий» и «сегментация сцены».  
+   - *Ожидаемый эффект*: уменьшение нагрузки на GPU, ускорение инференса.  
+   - *Ограничения*: требуется GPU/NPU с поддержкой динамического графа.  
+
+3. **Видеосвязь в мобильных устройствах** – внедрить граф в runtime мобильного NPU, чтобы ограничить передачу кадров по сети.  
+   - *Что изменить*: добавить условие «только кадры с изменением сцены».  
+   - *Ожидаемый эффект*: экономия пропускной способности и энергии.  
+   - *Ограничения*: мобильный NPU должен поддерживать кастомные операторы.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Да | Графы напрямую управляют обработкой кадров. |
+| LLM/NLP | Возможно | VLM используется, но NLP‑часть не оптимизирована. |
+| Embedded/MCU | Возможно | Требует небольшого графа, но ограниченная память. |
+| Mobile | Возможно | Нужно поддержка динамического графа и низкая задержка. |
+| Robotics | Да | Возможна интеграция в пайплайн восприятия. |
+| CPU inference | Да | Графы можно исполнять на CPU без обновления весов. |
+| GPU/NPU inference | Да | Графы могут быть ускорены на GPU/NPU. |
+| Training | Нет | Модель не обучается, только графы. |
+| Memory | Возможно | Зависит от размера графа и кэша. |
+| Energy efficiency | Да | Ограничение кадров снижает энергопотребление. |
+| Architectures | Да | Графы можно реализовать в разных архитектурах. |
+| Audio/Speech | Нет | Не затрагивается аудио. |
+| Time series | Возможно | Видео как временной ряд, но не исследовано. |
+| Generative AI | Нет | Не генерирует контент. |
+| Reinforcement learning | Нет | Нет обучения агента. |
+| Scientific ML | Нет | Не применимо напрямую. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – Uniform‑64 (выбор 64 случайных кадров).  
+- **Изменение** – применить VideoHarness‑SPACE с графом, включающим навыки детекции и сегментации, но ограниченным до 32 кадров.  
+- **Датасет** – UCF‑101 (переходы действий) + 5 000 видео из YouTube‑VOS.  
+- **Метрики** – точность классификации действий, среднее время инференса, потребление энергии (мВт·ч).  
+- **Критерий успеха** – ≥ 5 % прирост точности при ≤ 50 % снижения энергопотребления по сравнению с baseline.  
+
+Такой эксперимент покажет, насколько графы могут экономить ресурсы и повышать точность на реальных видео‑данных.
+
+**Исходная аннотация (EN):**
+
+Under a fixed visual budget, video harnesses have to decide what to observe, retain, and revisit. We introduce VideoHarness-SPACE, a search space of executable skill graphs around a frozen vision-language model (VLM). Human-specified skill implementations, input categories, and resource limits define the space; a proposer edits graph connections, activation conditions, and skill parameters. Typed outputs support reuse, while static and runtime checks enforce budgets for every input. With Qwen3.6-27B and a visual budget equivalent to 64 standard-resolution frames, the selected harness achieves 76.14% on 15,072 questions across four benchmarks, exceeding Uniform-64 by 0.96 points at nearly unchanged estimated base model computation. The same graph improves Qwen3-VL-8B-Instruct over Uniform-64 by 1.52 points without further search. Constrained program search improves video understanding while enforcing fixed visual budgets, without updating model weights.
+
 <!-- paper-id: arxiv:2612.07540 -->
 ## Cryptanalytic Extraction of Deeper Quantized Neural Networks Beyond float64
 http://arxiv.org/abs/2612.07540v1
