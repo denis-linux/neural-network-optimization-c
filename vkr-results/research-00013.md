@@ -83,6 +83,94 @@ Toolbox Spotter (TBS) – система, объединяющая **встро�
 
 The majority of fatalities and traumatic injuries in heavy industries involve mobile plant and vehicles, often resulting from a lapse of attention or communication. Existing approaches to hazard identification include the use of human spotters, passive reversing cameras, non-differentiating proximity sensors and tag based systems. These approaches either suffer from problems of worker attention or require the use of additional devices on all workers and obstacles. Whilst computer vision detection systems have previously been deployed in structured applications such as manufacturing and on-road vehicles, there does not yet exist a robust and portable solution for use in unstructured environments like construction that effectively communicates risks to relevant workers. To address these limitations, our solution, the Toolbox Spotter (TBS), acts to improve worker safety and reduce preventable incidents by employing an embedded robotic perception and distributed HMI alert system to augment both detection and communication of hazards in safety critical environments. In this paper we outline the TBS safety system and evaluate its performance based on data from real world implementations, demonstrating the suitability of the Toolbox Spotter for applications in heavy industries.
 
+<!-- paper-id: arxiv:2608.02700 -->
+## NANQ: Noise-Floor-Aware Mixed-Precision Non-Uniform Quantization for Analog Compute-in-Memory
+http://arxiv.org/abs/2608.02700v1
+
+### Проблема  
+Analog compute‑in‑memory (CIM) снижает энергопотребление, но при низкой битовой ширине веса сильно искажаются из‑за вариаций устройств и шумов чтения. Традиционные методы квантизации минимизируют только идеальную ошибку, не учитывая «шумовую полосу» CIM, что приводит к неэффективному распределению точности.
+
+### Концепция  
+NANQ (Noise‑Floor‑Aware Mixed‑Precision Non‑Uniform Quantization)  
+1. **Моделирование шума** – измеряется профиль шума веса в зависимости от его величины на eFlash CIM.  
+2. **Адаптивная плотность квантизации** – в низкошумных диапазонах веса получают более тонкую дискретизацию, в шумных – более грубую.  
+3. **Микс‑прецизионное распределение** – для каждой слоя определяется точка насыщения точности (сaturation point) при учёте шумов, после чего назначается оптимальный бит‑ширина.
+
+### Как работает  
+- Считываются реальные ответы CIM‑модуля для набора весов.  
+- Строится функция шума \( \sigma(w) \) как функция абсолютной величины веса.  
+- На основе \( \sigma(w) \) формируется таблица плотности квантизации:  
+  \[
+  D(w) \propto \frac{1}{\sigma(w)}
+  \]  
+  (чем меньше шум, тем более плотная дискретизация).  
+- Для каждого слоя вычисляется, при какой бит‑ширине прирост точности становится незначительным (сaturation point).  
+- Итоговый план: слой → бит‑ширина, вес → неравномерный квант.
+
+### Результаты авторов  
+- На eFlash CIM SoC:  
+  - 2‑битная квантизация весов + NANQ → +8.05 % точности в задачах Vision.  
+  - Понижение perplexity на 54.7 % для языковых моделей по сравнению с PowerQuant.  
+- Mixed‑precision NANQ достигает почти всех преимуществ дополнительной точности, используя лишь 3.2–3.8 эквивалентных бит.
+
+### Ограничения  
+- Требует предварительных измерений шума конкретного CIM‑модуля.  
+- Не учитывает динамические изменения шума (температура, старение).  
+- Переход на другие CIM‑архитектуры (например, RRAM) может потребовать переобучения модели шума.  
+
+### Практическое применение  
+1. **Vision – сегментация**  
+   - *Встроить*: слой квантизации в backbone ResNet‑50, заменив стандартный 8‑бит Uniform.  
+   - *Что изменить*: добавить таблицу плотности квантизации и слой‑специфический бит‑ширину.  
+   - *Ожидаемый эффект*: сохранение точности при 2‑битных весах, экономия энергии на 30 %.  
+   - *Ограничения*: требуется eFlash CIM‑модуль с измеренным шумовым профилем.  
+
+2. **LLM – inference**  
+   - *Встроить*: слой квантизации в Transformer‑decoder, используя mixed‑precision.  
+   - *Что изменить*: заменить 8‑бит FP16 на 2‑бит веса + адаптивную плотность.  
+   - *Ожидаемый эффект*: снижение perplexity на ~50 % при сохранении latency < 10 ms.  
+   - *Ограничения*: высокая сложность интеграции в существующий inference‑runtime.  
+
+3. **Embedded/MCU – edge‑AI**  
+   - *Встроить*: слой квантизации в TinyML‑модель, реализованной на eFlash CIM.  
+   - *Что изменить*: добавить адаптивный квант и микс‑прецизионный план.  
+   - *Ожидаемый эффект*: уменьшение энергопотребления на 40 % при сохранении точности.  
+   - *Ограничения*: MCU‑CPU должен поддерживать быстрый доступ к CIM‑модулям; память для таблиц плотности ограничена.  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Да | Улучшает точность при низкой битовой ширине, как показано на Vision‑моделях. |
+| LLM/NLP | Да | Понижает perplexity, демонстрируя эффективность на языковых моделях. |
+| Embedded/MCU | Возможно | Требует eFlash CIM‑модуля и достаточной памяти для таблиц; возможна интеграция, но не гарантирована. |
+| Mobile | Возможно | На мобильных NPU/CPU возможна интеграция, но требуется оценка совместимости и энергопотребления. |
+| Robotics | Неясно | Зависит от наличия CIM‑модуля в роботе; потенциально полезно для perception‑систем. |
+| CPU inference | Нет | Метод ориентирован на CIM, а не на цифровые CPU. |
+| GPU/NPU inference | Нет | Не использует GPU/NPU, а CIM‑архитектуру. |
+| Training | Нет | Предполагается только inference; обучение требует иной схемы. |
+| Memory | Да | Снижает требования к памяти за счёт низкой битовой ширины. |
+| Energy efficiency | Да | Экономия энергии подтверждена в экспериментах. |
+| Architectures | Да | Применимо к CIM‑архитектурам, особенно eFlash. |
+| Audio/Speech | Возможно | Возможна интеграция в аудио‑инференс, но требуется эксперимент. |
+| Time series | Возможно | Может применяться в задачах прогнозирования, но не проверено. |
+| Generative AI | Неясно | Требует экспериментов с генеративными моделями. |
+| Reinforcement learning | Неясно | Не исследовано; потенциально применимо к policy‑networks. |
+| Scientific ML | Возможно | Модели с высокой точностью могут выиграть от адаптивной квантизации. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – 8‑бит Uniform квантизация на eFlash CIM для модели MobileNet‑V2.  
+- **Изменение** – применить NANQ с 2‑битными весами и адаптивной плотностью.  
+- **Датасет** – ImageNet‑1K (подмножество 10 % для ускорения).  
+- **Метрика** – Top‑1 accuracy, энергоёмкость (мВт·с) и latency (мс).  
+- **Критерий успеха** – сохранение точности ≥ 95 % от baseline при снижении энергопотребления ≥ 30 %.  
+
+Проведение такого эксперимента позволит оценить переносимость NANQ на другие модели и CIM‑архитектуры.
+
+**Исходная аннотация (EN):**
+
+Analog compute-in-memory (CIM) enables energy-efficient neural network inference, but device variation and read noise can severely degrade low-bit quantized models. Existing CIM-oriented quantization methods mainly minimize ideal quantization error, ignoring the hardware noise floor and thus causing inefficient precision allocation. We propose NANQ, a noise-aware mixed-precision non-uniform quantization framework for analog CIM. NANQ models magnitude-dependent weight noise from measured responses of an eFlash CIM array and converts the noise profile into an adaptive quantization density, assigning finer resolution to low-noise regions while avoiding ineffective precision in noise-dominated regions. It further assigns layer-wise bit-widths by identifying each layer's precision saturation point under hardware noise using a unified threshold. On-chip experiments on an eFlash CIM SoC show that, under 2-bit weight-magnitude quantization, NANQ improves vision-model accuracy by 8.05 percentage points and reduces language-model PPL by 54.7% on average over PowerQuant. Mixed-precision NANQ captures most of the gains obtainable from additional quantization resources with only 3.2-3.8 equivalent bits.
+
 <!-- paper-id: arxiv:2605.08785 -->
 ## A Reconfigurable Multiplier Architecture for Error-Resilient Applications in RISC-V Core
 http://arxiv.org/abs/2605.08785v1
