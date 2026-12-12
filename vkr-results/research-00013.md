@@ -409,6 +409,84 @@ http://arxiv.org/abs/2611.31436v1
 
 Staging sleep on a wearable device keeps the raw electroencephalogram (EEG) private and saves the energy needed to transmit it. It also requires small, energy-efficient neural networks. We benchmark 13 post-training quantization (PTQ) configurations, from FP16 to the block-scaled 4-bit formats MXFP4 and NVFP4, for five-stage sleep staging from single-channel Fpz-Cz EEG. We use Sleep-EDF-78 (78 subjects), subject-wise cross-validation, three training seeds, value-exact emulation, and per-subject paired statistics. All 8- and 16-bit formats stay within 0.45 percentage points (pp) of FP32 Macro-F1. With 4-bit weights and activations, an epoch-wise CNN loses 1.98 to 3.04 pp, and a temporal-context network loses at most 1.19 pp. A same-encoder ablation shows that temporal context explains little of this gap. At equal block size, NVFP4 outperforms MXFP4. The first layer, which quantizes the raw EEG, is the most sensitive layer in both networks. Keeping the first and last layers in FP8 brings both tested 4-bit formats within 0.48 pp of FP32. This recipe adds at most 2.1% weight storage, needs no retraining, and is equivalent to quantization-aware training (QAT) within an exploratory 1-pp margin. The 4-bit losses fall on the same subjects across architectures (Spearman correlation coefficient = 0.69 to 0.79), and they reduce N3 recall the most. On the nested Sleep-EDF-20 subset, NVFP4 with FP8 first and last layers again stays within 0.25 pp of FP32. Under MXFP4, however, the ranking of the architectures reverses, and FP8 first and last layers do not fully recover two of the three tested models. In our emulation, NVFP4 with FP8 first and last layers thus loses little accuracy without QAT in both cohorts.
 
+<!-- paper-id: arxiv:2610.33522 -->
+## Optimizing Physical Neural Networks through Device Variable Selection
+http://arxiv.org/abs/2610.33522v1
+
+### Проблема  
+Физические нейронные сети (PNN) используют физические свойства устройств вместо традиционных линейных операций. Однако их эффективность ограничена фиксированным сопоставлением входных сигналов с переменными устройств, что снижает экспрессивность модели и не позволяет полностью использовать потенциал физической трансформации.
+
+### Концепция  
+Предлагается **выбор переменных устройства** (device variable selection) как обучаемый параметр маршрутизации сигналов к переменным. Это расширяет гибкость на уровне устройства, позволяя системе выбирать наиболее информативные переменные для каждой операции. Маршрутизация реализуется как дискретный выбор, оптимизируемый через Gumbel‑Softmax.
+
+### Как работает  
+1. **Моделирование**: создаётся дифференцируемая модель физической трансформации (например, RNPUs).  
+2. **Маршрутизация**: для каждой операции задаётся категориальное распределение, указывающее, какие переменные использовать.  
+3. **Обучение**: распределения оптимизируются вместе с весами сети, используя Gumbel‑Softmax для градиентного прохода через дискретный выбор.  
+4. **Inference**: после обучения фиксируется оптимальный набор переменных, добавляя лишь минимальный накладной расход.
+
+### Результаты авторов  
+- MNIST (маленькая CNN): точность ↑ от 94.5 % до 96.9 %.  
+- CIFAR‑10: точность ↑ от 62.8 % до 68.0 %.  
+Указано, что прирост достигается без заметного увеличения времени инференса.
+
+### Ограничения  
+- Эксперименты ограничены только двумя датасетами и конкретными RNPUs.  
+- Нет данных о влиянии на энергоёмкость, память и задержку.  
+- Метод требует предварительного калибровки дифференцируемой модели устройства, что может быть трудоемким.
+
+### Практическое применение  
+1. **Embedded/MCU** – интеграция в микроконтроллеры, где ограничены ресурсы.  
+   - *Задача*: классификация простых изображений (например, датчики безопасности).  
+   - *Встроить*: слой выбора переменных в существующий RNP‑инференсный runtime.  
+   - *Ожидаемый эффект*: повышение точности без существенного роста памяти (только небольшая таблица маршрутов).  
+   - *Ограничения*: требуется поддержка Gumbel‑Softmax на MCU, что может потребовать дополнительного кода.
+
+2. **GPU/NPU inference** – ускорение инференса на мобильных NPU.  
+   - *Задача*: ускоренная сегментация изображений в реальном времени.  
+   - *Встроить*: оператор выбора переменных в графе модели.  
+   - *Ожидаемый эффект*: более глубокая модель при той же вычислительной нагрузке благодаря более эффективному использованию физических трансформаций.  
+   - *Ограничения*: необходимо, чтобы NPU поддерживал динамическое изменение маршрутизации, иначе потребуется статический компиляция.
+
+3. **CPU inference** – улучшение точности при низкой энергопотреблении.  
+   - *Задача*: классификация текста на сервере с ограниченными ресурсами.  
+   - *Встроить*: слой выбора переменных в LLM‑подобной модели, использующей физические устройства для активаций.  
+   - *Ожидаемый эффект*: увеличение точности без роста FLOP‑ов.  
+   - *Ограничения*: пока не доказана совместимость с LLM‑архитектурами.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Возможно | Улучшение точности на MNIST/CIFAR‑10, но требуется проверка на сложных задачах. |
+| LLM/NLP | Неясно | Нет доказательств применения к языковым моделям. |
+| Embedded/MCU | Да | Малый накладной расход, подходит для ограниченных ресурсов. |
+| Mobile | Возможно | Требуется поддержка динамической маршрутизации на NPU. |
+| Robotics | Неясно | Не исследовано в контексте роботов. |
+| CPU inference | Возможно | Возможна интеграция в существующие CPU‑runtime, но без измерений. |
+| GPU/NPU inference | Да | Параллельные физические трансформации совместимы с GPU/NPU. |
+| Training | Нет | Метод ориентирован на инференс, обучение требует дополнительного калибровки. |
+| Memory | Да | Таблица маршрутов небольшая, не увеличивает память существенно. |
+| Energy efficiency | Возможно | Физические устройства обычно энергоэффективны, но нет измерений. |
+| Architectures | Да | Расширяет существующие PNN‑архитектуры. |
+| Audio/Speech | Неясно | Нет экспериментов в аудио‑области. |
+| Time series | Неясно | Не исследовано. |
+| Generative AI | Неясно | Нет данных о генеративных задачах. |
+| Reinforcement learning | Неясно | Нет экспериментов. |
+| Scientific ML | Возможно | Физические модели могут быть полезны в научных задачах, но требуется проверка. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: стандартный RNP‑CNN без выбора переменных.  
+- **Изменение**: добавить слой выбора переменных, обученный через Gumbel‑Softmax.  
+- **Датасет**: Fashion‑MNIST (похожий по сложности на MNIST, но более разнообразный).  
+- **Метрика**: точность классификации + измерение энергопотребления (мВт·ч) на целевой MCU.  
+- **Критерий успеха**: увеличение точности минимум на 2 % при не более чем 10 % росте энергопотребления.  
+- **Пояснение**: Fashion‑MNIST проверит переносимость метода на более сложные данные, а измерения энергии дадут практическую оценку эффективности для embedded‑систем.
+
+**Исходная аннотация (EN):**
+
+Physical neural networks (PNNs) leverage device physics in electronics, optics, and related domains to enable energy-efficient neural networks. Broken-isomorphism PNNs replace linear operations with multivariate physical transformations, modifying how input signals are mapped to device variables. We exploit network architectures emerging from these mappings by treating the routing between signals and input variables of physical devices as trainable parameters. This approach expands device-level tunability of the physical transformations while, at the system level, demonstrating improved expressivity of PNNs with negligible additional inference overhead. This discrete routing is optimized by training a categorical distribution using Gumbel-Softmax reparametrization. We evaluate this approach using experimentally calibrated differentiable models of multivariate electronic RNPUs for MNIST and CIFAR-10 classification. Using variable selection, we improve the MNIST classification accuracy for a small CNN model from 94.5% to 96.9% and the accuracy of CIFAR-10 from 62.8% to 68.0%. Our method uniquely leverages the induced biases of broken-isomorphism PNN architectures, paving the way towards more efficient physics-based neural network inference.
+
 <!-- paper-id: arxiv:2608.02700 -->
 ## NANQ: Noise-Floor-Aware Mixed-Precision Non-Uniform Quantization for Analog Compute-in-Memory
 http://arxiv.org/abs/2608.02700v1
