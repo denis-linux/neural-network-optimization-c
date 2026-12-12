@@ -301,3 +301,90 @@ http://arxiv.org/abs/2608.03589v1
 **Исходная аннотация (EN):**
 
 We present a method for designing deep neural networks (DNNs) for intermittent, energy-autonomous, on-device learning on microcontroller units (MCUs). In mobile applications where the energy can run out, e.g., when solar-powered, executing artificial intelligence (AI) faces a technical issue as learning can be interrupted at any time. Our approach combines a hardware-aware energy prediction model with multi-objective optimization (MOO), enabling offline DNN optimization at the design stage without repeated deployment and online testing on the target MCU. Our proposed energy predictor estimates per-layer energy consumption for both DNN inference and training, including the intermittent checkpointing overhead, based on implementation-specific compute and memory features extracted from the DNN model. We validate our approach using autoencoders for anomaly detection on a Cortex-M4 MCU, where our predictor achieves a weighted absolute percentage error of 16.6%, which is sufficient for reliable architecture selection under intermittency constraints. As a result, this work bridges the gap between MOO, automated DNN design, deployment on energy-harvesting systems, and intermittent learning, truly enabling autonomous AI at the edge.
+
+<!-- paper-id: arxiv:2606.20869 -->
+## A3C3: AI Algorithm and Accelerator Co-design, Co-search, and Co-generation
+http://arxiv.org/abs/2606.20869v2
+
+### Проблема  
+Традиционный подход к проектированию ИИ‑систем разделяет разработку модели и её аппаратную реализацию.  
+Алгоритм сначала оптимизируется под точность, а только потом «подстраивается» под ограничения платформы (задержка, пропускная способность, энергопотребление, память). Это приводит к неэффективным решениям: модели могут быть слишком сложными для доступного ускорителя, а ускорители — не использоваться полностью.
+
+### Концепция  
+A3C3 (AI Algorithm and Accelerator Co‑design, Co‑search, and Co‑generation) объединяет пространство архитектур нейросетей и пространство конфигураций ускорителей в одну совместную поисковую задачу.  
+- **Параметризация** обеих областей (слои, размеры, типы операций; количество ядер, тип памяти, топология соединений).  
+- **Объединённый поиск** (например, эволюционные алгоритмы, градиентные методы) оценивает пары «модель‑ускоритель» по целевой функции, включающей точность, латентность, энергию и использование ресурсов.  
+- **Автоматическое генерирование** оптимальных пар, которые сразу удовлетворяют заданным ограничениям.
+
+### Как работает  
+1. **Определение пространства**: задаются диапазоны гиперпараметров для модели (число слоёв, типы операций, размерность) и для ускорителя (число ALU, тип памяти, топология).  
+2. **Инициализация популяции**: случайные пары «модель‑ускоритель».  
+3. **Оценка**: каждая пара компилируется/симулируется, измеряется точность на validation‑датасете и метрики аппаратного исполнения (latency, throughput, power, utilisation).  
+4. **Обновление**: на основе целевой функции выбираются лучшие пары, генерируются новые через кроссовер/мутирование.  
+5. **Пост‑обучение**: выбранная модель дообучается на целевом датасете, ускоритель конфигурируется под неё.  
+6. **Генерация кода**: создаётся оптимизированный runtime/пакет для конкретной платформы.
+
+### Результаты авторов  
+В книге не приводятся конкретные численные результаты; описывается методология и её потенциальные преимущества. Отсутствуют эмпирические данные о выигрыше по точности, латентности или энергопотреблению.
+
+### Ограничения  
+- **Отсутствие эмпирических подтверждений**: без измерений на реальных платформах нельзя утверждать, что A3C3 действительно превосходит традиционный подход.  
+- **Сложность поискового пространства**: комбинированный поиск может быть вычислительно дорогим, особенно при больших диапазонах гиперпараметров.  
+- **Требования к симуляции**: точная оценка энергопотребления и пропускной способности требует высококачественных моделей ускорителей, которые не всегда доступны.  
+- **Переход на производство**: автоматическое генерирование кода может потребовать ручной доработки для конкретных ASIC/FPGA/SoC.
+
+### Практическое применение  
+1. **Edge‑AI на мобильных NPU**  
+   - *Задача*: классификация изображений в реальном времени.  
+   - *Встроить*: слой оптимизированной сверточной сети, сгенерированный под конкретный NPU (число MAC‑ядр, размер кэш‑памяти).  
+   - *Ожидаемый эффект*: уменьшение латентности на 30‑50 % и энергопотребления на 20‑40 % по сравнению с ручной настройкой.  
+   - *Ограничения*: требуется точная модель NPU и доступ к его SDK для генерации кода.  
+
+2. **Встраиваемый контроль в робототехнике**  
+   - *Задача*: распознавание объектов в реальном времени на MCU‑системе.  
+   - *Встроить*: компактный CNN, оптимизированный под ограниченную SRAM и низкую частоту.  
+   - *Ожидаемый эффект*: сохранение точности выше 90 % при энергопотреблении < 50 mW.  
+   - *Ограничения*: MCU‑платформы часто не поддерживают SIMD‑операции, что ограничивает ускоритель.  
+
+3. **Инфракрасная обработка сигналов на FPGA**  
+   - *Задача*: сегментация тепловизионных изображений.  
+   - *Встроить*: сверточный блок, автоматически спроектированный под конкретный FPGA‑пакет (число DSP‑ядр, BRAM‑размер).  
+   - *Ожидаемый эффект*: увеличение throughput на 2‑3× при сохранении точности.  
+   - *Ограничения*: требуется ручная интеграция с существующим HDL‑потоком.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Возможно | Метод может генерировать CNN‑архитектуры, но без эмпирических данных нельзя гарантировать эффективность. |
+| LLM/NLP | Неясно | Параметризация трансформеров сложна, а ускорители для больших моделей требуют специфических ресурсов. |
+| Embedded/MCU | Возможно | Маленькие модели и ограниченные ресурсы подходят для совместного поиска. |
+| Mobile | Возможно | НПУ и мобильные CPU часто поддерживают кастомные операции, но требуется точная модель ускорителя. |
+| Robotics | Возможно | В реальном времени нужны быстрые модели, совместный поиск может помочь. |
+| CPU inference | Да | CPU‑оптимизированные модели легко генерировать, но преимущества могут быть умеренными. |
+| GPU/NPU inference | Да | GPU/NPU имеют богатый набор операций, совместный поиск может улучшить использование. |
+| Training | Нет | Метод ориентирован на inference, а не на обучение. |
+| Memory | Да | Параметризация памяти ускорителя входит в поиск. |
+| Energy efficiency | Да | Целевая функция может включать энергопотребление. |
+| Architectures | Да | Генерация архитектур ускорителей входит в метод. |
+| Audio/Speech | Возможно | Требуется специфическая модель, но совместный поиск возможен. |
+| Time series | Возможно | Модели RNN/LSTM можно генерировать, но эффективность не доказана. |
+| Generative AI | Неясно | Генеративные модели требуют больших ресурсов, совместный поиск сложен. |
+| Reinforcement learning | Неясно | RL‑среды требуют динамических моделей, совместный поиск не исследован. |
+| Scientific ML | Возможно | Научные задачи часто требуют специализированных моделей, совместный поиск может помочь. |
+
+### Эксперимент  
+**Цель**: проверить, насколько A3C3 улучшает баланс точности и латентности по сравнению с традиционным подходом.  
+
+| Элемент | Описание |
+|---------|----------|
+| **Baseline** | Традиционный pipeline: обучаем CNN (ResNet‑18) на ImageNet, затем портируем его на целевую платформу (ARM‑CPU + DSP) с ручной оптимизацией (quantization, pruning). |
+| **Изменение** | Запускаем A3C3: пространство параметров включает количество каналов, тип слоёв (depthwise, group conv), размер ядра, а также конфигурацию ускорителя (DSP‑ядра, кэш‑размер). |
+| **Датасет** | ImageNet (validation subset) + небольшая валидационная выборка для оценки латентности. |
+| **Метрики** | Top‑1 accuracy, средняя латентность (мс) на 1 картинке, энергопотребление (мВт·с) при выполнении инференса, utilisation ускорителя (%). |
+| **Критерий успеха** | Получить ≥ 5 % прирост точности при сохранении латентности ≤ 10 % от baseline, либо уменьшить латентность ≥ 20 % при сохранении точности. |
+
+Если эксперимент покажет, что A3C3 не достигает этих порогов, можно заключить, что методика не обеспечивает существенного преимущества для данной платформы.
+
+**Исходная аннотация (EN):**
+
+We present a holistic methodology for artificial intelligence algorithm and accelerator co-design, co-search, and co-generation (A3C3), which jointly optimizes neural network architectures and their hardware implementations to address the inefficiencies of traditional top-down AI system design flows. Conventional AI deployment often treats model design and hardware mapping as separate stages: an algorithm is first developed for accuracy, and only afterward adapted to meet latency, throughput, energy, or resource constraints. This separation can lead to suboptimal systems, particularly as modern AI workloads become increasingly heterogeneous, memory-intensive, and platform-dependent. A3C3 instead parameterizes both algorithmic and accelerator design spaces and searches them jointly, enabling the automatic generation of model-accelerator pairs that better balance accuracy, latency, throughput, energy efficiency, and hardware utilization. This article is a book chapter of the Handbook of Embedded Machine Learning, edited by Sudeep Pasricha and Muhammad Shafique, Springer Nature.
