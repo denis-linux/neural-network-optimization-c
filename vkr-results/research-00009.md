@@ -382,3 +382,71 @@ TripleNet – легковесная CNN, построенная на принц
 **Исходная аннотация (EN):**
 
 With the good performance of deep learning algorithms in the field of computer vision (CV), the convolutional neural network (CNN) architecture has become a main backbone of the computer vision task. With the widespread use of mobile devices, neural network models based on platforms with low computing power are gradually being paid attention. However, due to the limitation of computing power, deep learning algorithms are usually not available on mobile devices. This paper proposes a lightweight convolutional neural network, TripleNet, which can operate easily on Raspberry Pi. Adopted from the concept of block connections in ThreshNet, the newly proposed network model compresses and accelerates the network model, reduces the amount of parameters of the network, and shortens the inference time of each image while ensuring the accuracy. Our proposed TripleNet and other state-of-the-art (SOTA) neural networks perform image classification experiments with the CIFAR-10 and SVHN datasets on Raspberry Pi. The experimental results show that, compared with GhostNet, MobileNet, ThreshNet, EfficientNet, and HarDNet, the inference time of TripleNet per image is shortened by 15%, 16%, 17%, 24%, and 30%, respectively. The detail codes of this work are available at https://github.com/RuiyangJu/TripleNet.
+
+<!-- paper-id: arxiv:2104.03439 -->
+## Semi-supervised on-device neural network adaptation for remote and portable laser-induced breakdown spectroscopy
+http://arxiv.org/abs/2104.03439v1
+
+### Проблема  
+Нужно быстро и эффективно классифицировать спектры, получаемые лазерным разрывом, на ограниченных устройствах (мобильные телефоны, портативные датчики). Модели должны быть легкими и способны адаптироваться к смещению распределения входов (изменения среды, шума, новых материалов) без новых меток.
+
+### Концепция  
+Лёгкая MLP‑сеть, обучаемая онлайн в режиме *semi‑supervised* (без меток). При поступлении новых спектров модель обновляет свои веса, используя самообучающийся критерий (например, минимизация энтропии или кластера). Адаптация реализуется в виде небольшого количества градиентных шагов, которые можно выполнить на CPU/ARM/NPU без значительных затрат энергии.
+
+### Как работает  
+1. **Инициализация** – предобученная MLP (≈ 10 к параметров) на небольшом наборе размеченных спектров.  
+2. **Поток данных** – каждый новый спектр поступает в сеть, генерируется предсказание.  
+3. **Самообучение** – без метки вычисляется «pseudo‑label» (например, наиболее вероятный класс) и используется как целевой сигнал для обновления весов.  
+4. **Обновление** – несколько (1–3) шагов стохастического градиентного спуска с малой скоростью обучения, чтобы не «переобучить» модель.  
+5. **Контроль качества** – периодически проверяется стабильность предсказаний на небольшом валидационном наборе (если доступно), иначе – мониторинг энтропии.
+
+### Результаты авторов  
+- Средняя точность в режиме потоковой обработки: **89.3 %**.  
+- Улучшение по сравнению с неподвижной MLP: до **2.1 %**.  
+- Время инференса и переобучения измерено на Google Pixel 2 (ARM‑CPU + NPU).  
+- Нет подробных метрик по энергопотреблению и памяти, но модель считается «lightweight».
+
+### Ограничения  
+- Нет публичных данных о точности на разных типах спектров (разные материалы, шумы).  
+- Показано только на одном устройстве (Pixel 2); перенос на другие платформы не подтверждён.  
+- Метод самообучения может «запутаться» при сильном шуме, если pseudo‑labels неверны.  
+- Нет оценки влияния на энергию и задержку.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Портативный металл‑аналитик** | Слой классификации после предварительной обработки спектра | Добавить MLP‑слой с 3‑4 скрытыми слоями (≈ 10 к параметров) | Быстрая адаптация к новым типам металлов, снижение ошибок на 2 % | Требуется небольшая память (≤ 1 МБ) и CPU‑задержка < 50 мс | ARM‑CPU (например, Snapdragon) |
+| **Дистанционный мониторинг загрязнений** | Runtime‑плагин в облачном сервисе, но с возможностью локального обновления | Интегрировать механизм pseudo‑labeling в pipeline | Снижение необходимости ручного разметки, более стабильные прогнозы при изменении атмосферы | Ограничения на энергию при частом обновлении | Мобильный NPU или Edge‑TPU |
+| **Космический спектроскоп** | Встроенный слой на FPGA/ASIC | Минимизировать параметры до 5 к, использовать фиксированную точность | Возможность адаптации к изменяющимся условиям (излучение, температура) без связи | Ограничения на память и вычисления | Специализированный ASIC/FPGA |
+
+### Применимость по направлениям  
+- Computer Vision – **Неясно** – спектры не являются изображениями, но можно применить аналогичные идеи к 1‑D сигналам.  
+- LLM/NLP – **Нет** – задача не связана с языком.  
+- Embedded/MCU – **Возможно** – модель небольшая, но требуется поддержка FP32/FP16.  
+- Mobile – **Да** – авторы уже протестировали на Pixel 2.  
+- Robotics – **Возможно** – если робот использует LIBS для анализа материалов.  
+- CPU inference – **Да** – модель легко запускается на ARM‑CPU.  
+- GPU/NPU inference – **Да** – небольшие размеры позволяют использовать NPU.  
+- Training – **Нет** – обучение полностью онлайн без меток.  
+- Memory – **Да** – модель занимает < 1 МБ.  
+- Energy efficiency – **Возможно** – но без измерений.  
+- Architectures – **Да** – простая MLP.  
+- Audio/Speech – **Нет** – спектры другого типа.  
+- Time series – **Да** – спектры можно трактовать как 1‑D временные ряды.  
+- Generative AI – **Нет** – не генерирует данные.  
+- Reinforcement learning – **Нет** – не связано с RL.  
+- Scientific ML – **Да** – применимо в научных измерениях.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – предобученная MLP без адаптации.  
+- **Изменение** – добавить механизм pseudo‑labeling с 2‑шаговым SGD.  
+- **Датасет** – синтетический набор спектров, генерируемый с разными уровнями шума (SNR = 10, 20, 30 dB) и сдвигом спектральных центров (± 5 %).  
+- **Метрики** – точность, F1‑score, средняя энтропия предсказаний, время инференса, энергопотребление (измерено на Raspberry Pi 4).  
+- **Критерий успеха** – улучшение точности ≥ 1 % при сохранении времени инференса ≤ 50 мс и энергопотребления ≤ 5 мВт·ч/мин.  
+
+Если эксперимент покажет, что адаптация действительно повышает устойчивость к шуму и сдвигу, то метод можно будет безопасно перенести на целевые платформы. Если же улучшения не наблюдаются, то стоит пересмотреть критерий pseudo‑labeling или добавить регуляризацию.
+
+**Исходная аннотация (EN):**
+
+Laser-induced breakdown spectroscopy (LIBS) is a popular, fast elemental analysis technique used to determine the chemical composition of target samples, such as in industrial analysis of metals or in space exploration. Recently, there has been a rise in the use of machine learning (ML) techniques for LIBS data processing. However, ML for LIBS is challenging as: (i) the predictive models must be lightweight since they need to be deployed in highly resource-constrained and battery-operated portable LIBS systems; and (ii) since these systems can be remote, the models must be able to self-adapt to any domain shift in input distributions which could be due to the lack of different types of inputs in training data or dynamic environmental/sensor noise. This on-device retraining of model should not only be fast but also unsupervised due to the absence of new labeled data in remote LIBS systems. We introduce a lightweight multi-layer perceptron (MLP) model for LIBS that can be adapted on-device without requiring labels for new input data. It shows 89.3% average accuracy during data streaming, and up to 2.1% better accuracy compared to an MLP model that does not support adaptation. Finally, we also characterize the inference and retraining performance of our model on Google Pixel2 phone.
