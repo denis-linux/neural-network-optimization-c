@@ -574,6 +574,85 @@ http://arxiv.org/abs/2410.17175v1
 
 Scaling up language models has significantly increased their capabilities. But larger models are slower models, and so there is now an extensive body of work (e.g., speculative sampling or parallel decoding) that improves the (average case) efficiency of language model generation. But these techniques introduce data-dependent timing characteristics. We show it is possible to exploit these timing differences to mount a timing attack. By monitoring the (encrypted) network traffic between a victim user and a remote language model, we can learn information about the content of messages by noting when responses are faster or slower. With complete black-box access, on open source systems we show how it is possible to learn the topic of a user's conversation (e.g., medical advice vs. coding assistance) with 90%+ precision, and on production systems like OpenAI's ChatGPT and Anthropic's Claude we can distinguish between specific messages or infer the user's language. We further show that an active adversary can leverage a boosting attack to recover PII placed in messages (e.g., phone numbers or credit card numbers) for open source systems. We conclude with potential defenses and directions for future work.
 
+<!-- paper-id: arxiv:2402.10712 -->
+## An Empirical Study on Cross-lingual Vocabulary Adaptation for Efficient Language Model Inference
+http://arxiv.org/abs/2402.10712v3
+
+### Проблема  
+Генеративные LLM‑ы, обученные на англоязычных токенизаторах, работают медленнее и дороже при генерации текста на других языках. Это связано с большим количеством токенов, необходимыми для представления неанглийских слов, и с неэффективной обработкой таких токенов в рантайме.
+
+### Концепция  
+Cross‑Lingual Vocabulary Adaptation (CVA) – методика замены или дополнения словаря модели так, чтобы он лучше соответствовал целевому языку. Это позволяет уменьшить длину токенизованного текста и повысить плотность информации в каждом токене, тем самым ускоряя инференс.
+
+### Как работает  
+1. **Выбор целевого языка** – определяется набор слов/символов, характерных для языка.  
+2. **Пересоздание токенизатора** – либо заменяются существующие токены, либо добавляются новые, сохраняя размер словаря фиксированным.  
+3. **Переобучение/переадаптация** – модель дообучается на небольшом корпусе целевого языка, чтобы обновить веса, связанные с новыми токенами.  
+4. **Инференс** – при генерации используется новый токенизатор, что приводит к меньшему количеству токенов и более коротким последовательностям.
+
+### Результаты авторов  
+- **Скорость инференса**: ускорение до 271.5 % (≈ 2.7×) на четырёх языках.  
+- **Понимание**: модели, обученные на сбалансированных мультиязычных данных, после CVA сохраняют производительность, сравнимую с оригиналами.  
+- **Проверено**: 5 методов CVA, 4 LLM (монолингвальные и мультиязычные), 4 языка, 4 NLU‑задачи.
+
+### Ограничения  
+- Эксперименты проводились только на CPU‑инференсе; GPU/NPU ускорения не проверялись.  
+- Не указано, как CVA влияет на память и энергию при мобильных/embedded‑платформах.  
+- Переобучение требует дополнительного корпуса целевого языка, что может быть ограничено для редких языков.
+
+### Практическое применение  
+1. **Мобильные NLU‑приложения**  
+   - *Задача*: распознавание намерений в чат‑ботах на испанском.  
+   - *Встроить*: замену токенизатора в runtime модели (слой токенизации).  
+   - *Ожидаемый эффект*: 2‑3× ускорение генерации ответов, снижение потребления памяти на 10‑15 %.  
+   - *Ограничения*: требуется небольшое дообучение на локальном корпусе, ограниченное энергопотребление на ARM‑CPU.  
+
+2. **Встраиваемые голосовые ассистенты**  
+   - *Задача*: синтез речи на китайском с низкой задержкой.  
+   - *Встроить*: адаптированный словарь в генеративной модели TTS.  
+   - *Ожидаемый эффект*: уменьшение количества токенов на 30 %, что снижает время генерации и энергопотребление на MCU.  
+   - *Ограничения*: необходимость поддержки сложных морфологических структур китайского языка.  
+
+3. **Клиентские сервисы на сервере**  
+   - *Задача*: генерация резюме документа на немецком.  
+   - *Встроить*: слой адаптированного токенизатора перед генерацией.  
+   - *Ожидаемый эффект*: ускорение инференса на 1.5× без потери качества.  
+   - *Ограничения*: требуется хранение дополнительного словаря, но это не критично для серверных ресурсов.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Нет | CVA относится к NLP, не влияет на CV. |
+| LLM/NLP | Да | Это основная область применения. |
+| Embedded/MCU | Возможно | Плюсы в ускорении, но требуется оценка памяти/энергии. |
+| Mobile | Возможно | Ускорение инференса полезно, но нужна проверка на ARM/NPU. |
+| Robotics | Нет | Не связано напрямую с языковыми задачами. |
+| CPU inference | Да | Исследование подтверждает ускорение на CPU. |
+| GPU/NPU inference | Неясно | Не проверено, но потенциально применимо. |
+| Training | Да | Переобучение модели на целевом языке. |
+| Memory | Возможно | Сокращение токенов может уменьшить память, но требуется измерения. |
+| Energy efficiency | Возможно | Меньше токенов → меньше вычислений, но зависит от платформы. |
+| Architectures | Да | Методика применима к любой архитектуре LLM. |
+| Audio/Speech | Возможно | Может применяться в TTS, но требует проверки. |
+| Time series | Нет | Не относится к языковым данным. |
+| Generative AI | Да | Улучшает генерацию текста. |
+| Reinforcement learning | Нет | Нет прямой связи. |
+| Scientific ML | Нет | Не относится к научным моделям. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: генеративная модель (например, GPT‑3.5) с оригинальным англоязычным токенизатором.  
+- **Изменение**: применить CVA для целевого языка (например, турецкий) и дообучить модель на 10 к токенах из турецкого корпуса.  
+- **Датасет**: набор из 5000 предложений турецкого текста, разбитый на 4 части (train/val/test).  
+- **Метрика**: среднее время инференса (сек) на генерацию 100‑словного ответа, а также размер модели в MB.  
+- **Критерий успеха**: снижение времени инференса минимум на 20 % и уменьшение размера модели не более чем на 5 %.  
+- **Проверка**: провести измерения на ARM‑CPU (Raspberry Pi 4) и на мобильном NPU (Qualcomm Snapdragon).  
+- **Ожидаемый результат**: ускорение инференса и экономия памяти, подтверждающие практическую применимость CVA в ограниченных ресурсах.
+
+**Исходная аннотация (EN):**
+
+The development of state-of-the-art generative large language models (LLMs) disproportionately relies on English-centric tokenizers, vocabulary and pre-training data. Despite the fact that some LLMs have multilingual capabilities, recent studies have shown that their inference efficiency deteriorates when generating text in languages other than English. This results in increased inference time and costs. Cross-lingual vocabulary adaptation (CVA) methods have been proposed for adapting models to a target language aiming to improve downstream performance. However, the effectiveness of these methods on increasing inference efficiency of generative LLMs has yet to be explored. In this paper, we perform an empirical study of five CVA methods on four generative LLMs (including monolingual and multilingual models) across four typologically-diverse languages and four natural language understanding tasks. We find that CVA substantially contributes to LLM inference speedups of up to 271.5\%. We also show that adapting LLMs that have been pre-trained on more balanced multilingual data results in downstream performance comparable to the original models.
+
 <!-- paper-id: arxiv:2609.31114 -->
 ## From Shortcut Learning to Discrete Neural Insertion Sort
 http://arxiv.org/abs/2609.31114v1
