@@ -610,6 +610,78 @@ dPRO (Discreteness Profiling by Guided Perturbation) – метод, котор�
 
 Chronic diseases such as multiple sclerosis (MS) unfold over years but are often described as a succession of distinct phases. State models formalise such descriptions but cannot show which states the data support and which partition a continuum. To locate discrete structure in disease trajectories, we introduce Discreteness Profiling by Guided Perturbation (dPRO). dPRO refits a state model to random subsets and guided subsets enriched for state-like trajectories. Discrete states should recur in both, while states cut from a continuum should be easier to recover in the guided ones. Model certainty or a large language model guides selection, and recovery is calibrated against simulated discrete and continuous courses. In 2,310 patients with MS, the relapse phase, a positive control derived from a binary indicator, behaved most like a discrete state. Other phases lay between the benchmarks, consistent with simulated relapse episodes interrupting continuous progression or with patient heterogeneity. Thus, dPRO shows where, rather than whether, disease courses support discrete representations.
 
+<!-- paper-id: arxiv:2612.17241 -->
+## FM-Pochi-32B: Beyond Open Weights With A Fully Open IMO-Medalist LLM to Study Emergent Math Reasoning
+http://arxiv.org/abs/2612.17241v1
+
+### Проблема  
+Математическое рассуждение в больших языковых моделях (LLM) остаётся плохо понимаемым и трудно воспроизводимым.  
+Нужен открытый, полностью воспроизводимый пример, который демонстрирует, как из базовой модели можно получить компетентность в решении задач уровня IMO, а также как оценивать и проверять такие способности.
+
+### Концепция  
+FM‑Pochi‑32B – 32‑млн параметров LLM, построенный на Olmo‑3.1‑32B‑Think, обученный с использованием  
+1. **Supervised fine‑tuning** на математических задачах.  
+2. **Multi‑agent on‑policy full‑vocabulary distillation** – несколько агентов генерируют решения, которые затем «дистиллируются» в модель.  
+3. **Proof‑search procedure** – генерация, проверка, уточнение и выбор доказательств.  
+Все веса, данные, код и промежуточные чекпоинты открыты, что позволяет исследователям полностью воспроизводить процесс.
+
+### Как работает  
+1. **Fine‑tuning**: модель обучается на наборе математических задач, получая базовую способность генерировать решения.  
+2. **Distillation**: несколько агентов (с разными стратегиями) генерируют решения, которые затем используются как «истинные» ответы для обучения модели.  
+3. **Proof‑search**: после генерации решения модель проверяет его корректность, уточняет и выбирает наиболее надёжный вариант.  
+4. **Оценка**: экспертный человек вручную оценивает решения по шкале IMO, подтверждая, что модель действительно решает задачи уровня IMO.
+
+### Результаты авторов  
+- **IMO26**: 21/42 очков (полный балл по задачам 1, 4, 5), превысив порог Bronze (16/42).  
+- **IMO2025**: 28/42 очков, эквивалент Silver.  
+- Результаты подтверждены независимым экспертом.  
+- Все веса и данные опубликованы до начала экзамена, исключая возможность обучения на новых задачах.
+
+### Ограничения  
+- Размер модели (32 B) требует GPU с большим объёмом памяти (≥48 GB).  
+- Нет публичных измерений латентности и энергопотребления.  
+- Методика proof‑search сложна и может не масштабироваться без существенных вычислительных ресурсов.  
+- Показанные результаты ограничены только математическими задачами; перенос на другие домены не доказан.
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------|--------------|--------------|------------------|-------------|--------------|
+| **Автоматическое решение экзаменационных задач** | Генерация решений для школьных/университетских тестов | Слой генерации (prompt‑engineering) | Добавить шаблоны вопросов и контекст | Улучшение точности ответов до уровня эксперта | Требует GPU ≥48 GB, высокая латентность | GPU (NVIDIA A100) |
+| **Интерактивный tutor** | Подсказки и доказательства в реальном времени | Runtime‑плагин в IDE/чат‑бот | Интеграция API, кэширование промежуточных доказательств | Быстрый доступ к проверенным решениям | Ограничения по памяти, задержка | GPU + CPU |
+| **Проверка корректности кода** | Автоматическая проверка математических доказательств в коде | Оператор проверки в CI/CD | Встраивание proof‑search как статический анализ | Снижение количества ошибок в научных публикациях | Высокая вычислительная нагрузка | GPU + CPU |
+
+### Применимость по направлениям  
+- Computer Vision – Нет (модель не обучена на изображениях).  
+- LLM/NLP – Да (основная область).  
+- Embedded/MCU – Нет (модель слишком велика).  
+- Mobile – Нет (требует GPU).  
+- Robotics – Нет (не предназначена для управления).  
+- CPU inference – Возможно (с компромиссами в точности).  
+- GPU/NPU inference – Да (требуется GPU).  
+- Training – Да (требует больших ресурсов).  
+- Memory – Нет (требует ≥48 GB).  
+- Energy efficiency – Нет (не измерено).  
+- Architectures – Да (показан новый подход distillation + proof‑search).  
+- Audio/Speech – Нет (не обучена на аудио).  
+- Time series – Нет (не обучена на временных рядах).  
+- Generative AI – Да (генерация решений).  
+- Reinforcement learning – Нет (не использовано).  
+- Scientific ML – Да (применение в научных задачах).
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: базовая Olmo‑3.1‑32B‑Think без fine‑tuning.  
+- **Изменение**: добавить только supervised fine‑tuning (без distillation и proof‑search).  
+- **Датасет**: набор из 50 задач средней сложности (не из IMO).  
+- **Метрика**: точность решения (accuracy) и среднее время генерации.  
+- **Критерий успеха**: увеличение точности на ≥10 % при сохранении времени генерации ≤ 2 × baseline.  
+- **Оборудование**: GPU 40 GB, 4‑х CPU.  
+- **Результат**: сравнение точности и латентности позволит оценить вклад каждого компонента (distillation, proof‑search) в общую эффективность.
+
+**Исходная аннотация (EN):**
+
+We present FM-Pochi-32B, a fully open 32B-parameter model built on Olmo-3.1-32B-Think and, to our knowledge, the first fully open language model (releasing not only weights but also training data, code, and intermediate checkpoints) to achieve the equivalent of an IMO medal under expert human assessment. Our model exists first and foremost as a research artifact: It enables the community, for the first time in detail, to assess how mathematical competence emerges in a language model. The competition results serve primarily to show that it clears a meaningful bar of mathematical performance: In a complete six-problem evaluation the system scored 21 / 42 points on the IMO26 problems, receiving full credit on Problems 1, 4, and 5, exceeding the Bronze threshold of 16 / 42. Higher-budget reruns reproduced full-credit solutions on Problems 1, 4, and 5 The same human expert verified our 28 / 42 result on IMO 2025, equivalent to a Silver medal. Our approach combines supervised fine-tuning, multi-agent on-policy full-vocabulary distillation, and a proof-search procedure that generates, verifies, refines, and selects candidate solutions. We completed training and publicly released the evaluated weights before the IMO 2026 examination began, establishing a verifiable cutoff that rules out training on the subsequently released competition problems and solutions. We release model weights, intermediate checkpoints, training data and code, selected proofs, complete reasoning traces, grading records, and a containerized inference harness. By fixing the weights before IMO26, opening every stage of the pipeline, and having an expert human grader verify our results, we set a standard for transparent and reproducible development and evaluation of AI mathematical reasoning.
+
 <!-- paper-id: arxiv:2612.17231 -->
 ## Typed Plans, Lightweight Judges: Rethinking Representation and Verification in Tool-Calling Agents
 http://arxiv.org/abs/2612.17231v1
