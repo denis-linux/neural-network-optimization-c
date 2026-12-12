@@ -1147,6 +1147,85 @@ http://arxiv.org/abs/2612.07540v1
 
 Cryptanalytic model extraction recovers the parameters of a neural network, up to its symmetries, from black-box queries alone. Since the paper of Carlini, Jagielski and Mironov at CRYPTO 2020, a line of work has made these attacks faster and able to reach deeper networks. This progress raises a practical question: can they be applied to models that are actually deployed? Two limitations stand in the way. The attacks have only been demonstrated on small networks, and end-to-end black-box extraction assumes a target evaluated in high precision, typically 64-bit floating point. The first limitation still leaves real targets: small networks with quantized weights are exactly what runs on Edge devices. The second limitation has so far kept these targets out of reach of such attacks, because models on the Edge compute their activations in lower precision: either 32-bit floating point (float32), or 16-bit integers (int16). It is tempting to hope that this low precision, adopted for efficiency, also protects the model. We show that it does not. We present, to our knowledge, the first end-to-end cryptanalytic extraction of fully connected ReLU networks with weights quantized to 4 or 8 bits under float32 activations, and to 4 bits under int16 activations. For example, we extract a 256-64-64-64-1 network with 8-bit weights and float32 activations, and a 128-64-64-16-1 network with 4-bit weights and int16 activations. Weight quantization also lets an offline search recover weights that previous attacks cannot reach, and giving up a known part of the input space extends the extraction to 8 hidden layers.
 
+<!-- paper-id: arxiv:2611.32128 -->
+## Bit-Flip Attacks on Quantized Neural Networks without Knowledge of Model Parameters
+http://arxiv.org/abs/2611.32128v2
+
+### Проблема  
+Квантованные нейронные сети (QNN) используют небольшие высокоточные тензоры для численной стабильности. Эти тензоры становятся узким местом: при ошибках в битах (например, из‑за Rowhammer‑атак) они быстро приводят к падению точности модели. Существующие методы атаки требуют знания параметров модели, что ограничивает их применимость.
+
+### Концепция  
+CoarseHammer – это *data‑independent* атака, которая выбирает произвольный целевой бит в памяти модели без доступа к её параметрам, градиентам или данным. Атака опирается на асимметрию квантования: небольшие высокоточные тензоры содержат больше критических битов, чем остальные части модели. При идеальном размещении битов атака может вывести модель в состояние случайного угадывания.
+
+### Как работает  
+1. **Выбор целевого бита** – случайный бит в памяти, где, по предположению, находится высокоточный тензор.  
+2. **Формирование бит‑flip‑сета** – набор битов, которые нужно инвертировать, чтобы максимизировать влияние на модель.  
+3. **Выполнение flips** – через Rowhammer‑подобный механизм (или любой доступный способ) инвертируются выбранные биты.  
+4. **Проверка результата** – оценка точности модели после flips; при падении до случайного угадывания атака считается успешной.
+
+### Результаты авторов  
+- На симуляции: 81.5–100 % успешных запусков для 6 CNN и 4 LLM, медианное число flips ≤ 24.  
+- На DRAM‑моделях с низкой восприимчивостью (0.01 flippable bits/млн): до 84 % успешных запусков, в то время как BFA, DeepHammer и B3FA не достигают успеха.  
+- На реальном системе (с ASLR и без файла модели): медианная точность всех 10 моделей приближается к случайному угадыванию (± 2.2 %).
+
+### Ограничения  
+- Эффективность сильно зависит от точного расположения критических битов в памяти; в реальных системах это может быть непредсказуемо.  
+- Требуется доступ к памяти с возможностью Rowhammer‑подобного воздействия, что не всегда возможно.  
+- Атака не учитывает динамическое изменение модели (например, fine‑tuning) и может быть менее эффективна на постоянно обновляемых системах.  
+
+### Практическое применение  
+1. **Проверка устойчивости QNN в облачных сервисах**  
+   - *Задача*: оценка уязвимости модели, развернутой в облаке, к физическим ошибкам памяти.  
+   - *Встроить*: слой проверки после загрузки модели, который генерирует случайные flips в критических тензорах и измеряет падение точности.  
+   - *Ожидаемый эффект*: выявление слабых точек до эксплуатации злоумышленниками.  
+   - *Ограничения*: требует доступа к памяти сервера, что возможно только в контролируемой среде.  
+
+2. **Разработка защитных механизмов для Edge‑устройств**  
+   - *Задача*: внедрение простого механизма мониторинга бит‑flips в памяти MCU/ARM.  
+   - *Встроить*: runtime‑проверку, которая периодически читает контрольные суммы критических тензоров.  
+   - *Ожидаемый эффект*: раннее обнаружение ошибок, позволяющее перезапустить модель или перейти в безопасный режим.  
+   - *Ограничения*: дополнительная память и вычислительная нагрузка, возможные ложные срабатывания.  
+
+3. **Тестирование устойчивости LLM на мобильных NPU**  
+   - *Задача*: оценка влияния квантования и Rowhammer‑подобных атак на LLM, работающих на мобильных NPU.  
+   - *Встроить*: слой, который после загрузки модели генерирует flips в критических тензорах и измеряет изменение perplexity.  
+   - *Ожидаемый эффект*: понимание, насколько квантование защищает от физических атак.  
+   - *Ограничения*: мобильные NPU часто не позволяют произвольный доступ к памяти; требуется специализированный SDK.  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Возможно | Атака может снизить точность классификации, но требуется доступ к памяти модели. |
+| LLM/NLP | Да | Авторы показали успешные атаки на 4 LLM. |
+| Embedded/MCU | Возможно | Требуется поддержка Rowhammer‑подобного механизма, редко в MCU. |
+| Mobile | Неясно | Зависит от архитектуры NPU и доступа к памяти. |
+| Robotics | Возможно | Если модель загружается в контроллер с доступом к памяти, атака применима. |
+| CPU inference | Да | В большинстве серверных CPU доступ к DRAM позволяет Rowhammer. |
+| GPU/NPU inference | Возможно | Не все GPU/NPU позволяют произвольный доступ к памяти; возможны ограничения. |
+| Training | Нет | Атака ориентирована на инференс, а не на обучение. |
+| Memory | Да | Атака напрямую воздействует на память. |
+| Energy efficiency | Нет | Атака не улучшает энергоэффективность, а наоборот повышает риск. |
+| Architectures | Возможно | Зависит от конкретной архитектуры памяти. |
+| Audio/Speech | Возможно | Если модель для распознавания речи квантована, атака применима. |
+| Time series | Возможно | Аналогично другим задачам инференса. |
+| Generative AI | Да | Авторы показали атаки на LLM, которые часто используются в генеративных задачах. |
+| Reinforcement learning | Возможно | Если RL‑модель квантована и загружается в память, атака возможна. |
+| Scientific ML | Возможно | Зависит от конкретной модели и доступа к памяти. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: QNN, обученная на CIFAR‑10, с 8‑битным квантованием и 32‑битными контрольными тензорами.  
+- **Изменение**: применить CoarseHammer, выбирая 10 случайных битов в контрольных тензорах.  
+- **Датасет**: 1000 изображений из тестового набора CIFAR‑10.  
+- **Метрика**: точность классификации (Top‑1) и среднее время инференса.  
+- **Критерий успеха**: падение точности ниже 10 % от baseline при сохранении времени инференса ≤ 5 % от baseline.  
+
+Такой эксперимент позволит оценить, насколько атака влияет на практическую производительность модели в реальном сценарии инференса, а не только на случайные угадывания.
+
+**Исходная аннотация (EN):**
+
+Model quantization improves the efficiency of deep neural networks (DNNs) and their resilience to random bit flips. However, quantized DNNs retain small high-precision tensors for numerical stability. We show that this quantization asymmetry concentrates bit-flip vulnerability in these tensors. We propose CoarseHammer, a data-independent attack that accepts any target bit without knowing parameter values, gradients, or data. Under ideal fault placement, CoarseHammer reduces six CNNs and four LLMs to random-guess accuracy in 81.5-100% of runs, with median successful runs requiring at most 24 flips. On DRAM models with ultra-low Rowhammer vulnerability (0.01 flippable bits per million), CoarseHammer outperforms BFA, DeepHammer, and B3FA across six evaluated models, succeeding in up to 84% of runs while none of the baselines succeed. On a real system, despite address space layout randomization and without the model file, CoarseHammer brings the median accuracy of all ten models within 2.2% of random-guess accuracy.
+
 <!-- paper-id: arxiv:2611.02042 -->
 ## SANAI: Secure ECC Distributed Keyed Parity Embedded in Weights for Protecting Neural Networks against Bit-Flip Attacks
 http://arxiv.org/abs/2611.02042v1
