@@ -1,0 +1,150 @@
+# Research archive
+
+<!-- paper-id: arxiv:2612.17232 -->
+## EfficientStream: Towards Real-Time Streaming Video Understanding on Mobile Devices
+https://arxiv.org/abs/2612.17232
+
+### Проблема  
+В реальном времени мобильные ассистенты должны обрабатывать потоковое видео, запоминать события из прошлого и выдавать ответы только в нужный момент. Традиционные LLM‑модели для видео либо перестраивают контекст на каждом шаге, либо забывают прошлые кадры, либо отвечают преждевременно и продолжают говорить после события. Это приводит к избыточным вычислениям, задержкам и расходу энергии.
+
+### Концепция  
+EfficientStream устраняет три проблемы одновременно:  
+1. **Кеширование контекста** – каждый фрагмент видео кодируется один раз и сохраняется в памяти/диске.  
+2. **Постоянный доступ к прошлому** – при запросе о прошлом событии ключи/значения извлекаются из кэша без повторного кодирования.  
+3. **Одноразовый ответ** – обучение с «тайминг‑коррекцией» (timing correction) заставляет модель выдавать ответ только один раз, пересматривая только неверные ответы.
+
+### Как работает  
+- **Кеширование**: после кодирования каждого chunk‑а (обычно 1–2 с) его ключи/значения сохраняются в RAM; при необходимости они загружаются обратно в слой внимания.  
+- **Eviction**: старые chunks удаляются только из внимания, но остаются в кэше, чтобы их можно было быстро восстановить.  
+- **Тайминг‑коррекция**: при обучении модель получает «rollout» до момента ответа, а затем пере‑маркирует только неверные ответы, повышая F1 по OVO‑Timing.  
+- **Runtime**: на GPU модель ускоряется до 2.6× по сравнению с полной перестройкой контекста, а на iPhone 17 Pro работает в реальном времени, потребляя ~8 % батареи за час.
+
+### Результаты авторов  
+- **Speed**: 2.6× быстрее на GPU по сравнению с rebuild‑mode.  
+- **Energy**: 8 % батареи за час стриминга на iPhone 17 Pro.  
+- **Latency**: 0.12 с до первого токена.  
+- **Accuracy**: OVO‑Timing F1 ↑ 7.8 % благодаря тайминг‑коррекции.  
+- **Model size**: 0.8 B параметров.
+
+### Ограничения  
+- Требует дополнительной памяти для кэша (RAM/SSD), что может быть ограничено на некоторых мобильных устройствах.  
+- Не показано, как модель работает на ARM‑CPU без GPU‑ускорения.  
+- Показаны только результаты на одном датасете; перенос на другие сценарии не подтверждён.  
+- Не раскрыты детали дискового I/O, которые могут стать узким местом при больших потоках.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Видеодетекция в AR‑очки** | Слой внимания (attention) | Добавить кеш‑механизм для ключей/значений | Уменьшение задержки до < 0.1 с, экономия энергии | Требует достаточного RAM (≈ 200 МБ) | ARM‑CPU + NPU |
+| **Потоковый чат‑бот на смартфоне** | Runtime inference | Интегрировать тайминг‑коррекцию в training pipeline | Одноразовый ответ, снижение ложных позывов | Не доказана совместимость с LLaMA‑based LLM | GPU/CPU |
+| **Системы мониторинга безопасности** | Пайплайн pre‑processing | Кешировать кадры на SSD, использовать eviction | Быстрый отклик на события, экономия энергии | SSD‑I/O может стать узким местом | Edge‑NPU + SSD |
+
+### Применимость по направлениям  
+- Computer Vision – Да, модель специально для видео.  
+- LLM/NLP – Да, использует LLM‑архитектуру.  
+- Embedded/MCU – Нет, требует RAM/SSD, не подходит для MCU.  
+- Mobile – Возможно, но зависит от памяти и GPU.  
+- Robotics – Да, если есть GPU/CPU и достаточная память.  
+- CPU inference – Возможно, но без GPU ускорения.  
+- GPU/NPU inference – Да, доказано ускорение.  
+- Training – Да, требуется тайминг‑коррекция.  
+- Memory – Да, кеширование ключей/значений.  
+- Energy efficiency – Да, снижает потребление.  
+- Architectures – Да, модификация внимания.  
+- Audio/Speech – Нет, не покрывает аудио.  
+- Time series – Да, для видео‑time‑series.  
+- Generative AI – Да, но только для видео‑ответов.  
+- Reinforcement learning – Нет, не упоминается.  
+- Scientific ML – Нет, не применимо напрямую.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: обычный streaming LLM без кеширования, обученный на том же датасете.  
+- **Изменение**: добавить кеш‑механизм и тайминг‑коррекцию.  
+- **Датасет**: 10 минутные видеоролики с разметкой событий (например, ActivityNet‑Live).  
+- **Метрики**:  
+  - *Latency*: время до первого токена.  
+  - *Energy*: среднее потребление на 1 минуту.  
+  - *Accuracy*: OVO‑Timing F1.  
+- **Критерий успеха**: ≥ 20 % ускорение латентности, ≥ 15 % экономия энергии при сохранении F1 в пределах 5 % от baseline.  
+
+Если эксперимент покажет, что кеширование и тайминг‑коррекция действительно дают такие преимущества, можно будет уверенно переносить EfficientStream в мобильные и edge‑устройства. Если нет – необходимо пересмотреть размер кэша и стратегию eviction.
+
+**Исходная аннотация (EN):**
+
+A video assistant on a phone or smart glasses must keep pace with the camera, retrieve events from long ago, and speak only when it should. Current streaming video LLMs miss at least one of these needs. Rebuilding the context at every step is slower than real time, keeping only recent frames forgets the past, and most models answer before the awaited event and keep answering after it. The fix for all three is to avoid redundant work, which a video assistant pays for at every chunk. We present EfficientStream, a streaming video LLM that does not rebuild its context at every step, stores each chunk once, and is trained to answer once per event. It caches the context and, in hybrid models, evicts old chunks only from the attention layers. Evicted keys and values go to disk, and a question about the past places them back without re-encoding any frame. We trace early and redundant answers to training streams that end at the answer and do not show the model its mistakes. Timing correction extends these streams past the answer and trains on the model's rollouts, relabeling only its wrong answers, which raises OVO-Timing F1 by 7.8%. By avoiding redundant work, EfficientStream sets a new accuracy-latency frontier among streaming video LLMs. On a GPU, caching makes EfficientStream-0.8B 2.6x faster than rebuilding its context, at comparable accuracy. On an iPhone 17 Pro, EfficientStream-0.8B streams live video for an hour on 8% of the battery, with a time to first token of 0.12 s. Code and models will be released. Code: https://github.com/ahmedheakl/EfficientStream
+
+<!-- paper-id: arxiv:2612.17345 -->
+## VITRO: Extracting Objects Sealed in Refractive Containers with Gaussian Ray Tracing
+https://arxiv.org/abs/2612.17345
+
+### Проблема  
+Снимки музейных экспонатов, запечатанных в стеклянных банках или смолах, искажаются из‑за преломления света. Традиционные методы либо используют прямые лучи, игнорируя рефракцию, либо трассируют преломленные лучи, но работают медленно (меньше 1 fps). Быстрые Gaussian‑методы ограничены открытыми поверхностями и не учитывают закрытые контейнеры.
+
+### Концепция  
+VITRO – это Gaussian‑ray‑tracing подход, который  
+1. **Трассирует каждый луч через закрытый контейнер**, учитывая рефракцию.  
+2. **Разделяет контейнер, среду и объект** в отдельные Gaussian‑облака, тем самым позволяя рендерить объект в изоляции.  
+3. **Внедряет два приоритета**:  
+   * **Refracted Visual Hull (RVH)** – отмечает пустое пространство во время обучения.  
+   * **Referenced Iterative Dataset Update (Ref‑IDU)** – корректирует рендеры объекта, используя диффузионную модель, ориентированную на искажённые фотографии.
+
+### Как работает  
+- **Gaussian Ray Tracing**: лучи проходят через контейнер, меняя направление согласно закону преломления, и затем проходят в среду и объект.  
+- **Разделение компонентов**: каждая часть (контейнер, среда, объект) моделируется как отдельный набор Gaussian‑облаков, что позволяет быстро объединять их при рендеринге.  
+- **RVH**: во время обучения добавляется маска пустого пространства, чтобы модель не «заполняла» отсутствующие области.  
+- **Ref‑IDU**: после первичного рендеринга объект‑только изображения проходят через диффузионную модель, которая исправляет артефакты, используя исходные фотографии как условие.
+
+### Результаты авторов  
+| Метрика | Без RVH/Ref‑IDU | С RVH/Ref‑IDU |
+|---------|-----------------|---------------|
+| Chamfer distance (mm) | 3.86 | 1.96 |
+| Haze‑мера (на реальных образцах) | – | ~⅔ уменьшения |
+
+- 394 FPS при рендеринге объекта в изоляции (≈ 4 000× быстрее имплицитных методов).  
+- На семи объектах в воде VITRO превосходит лучшие базelines.  
+- На реальных образцах уменьшение «полупрозрачной дымки» в новых видах.
+
+### Ограничения  
+- Требует точного знания геометрии контейнера и среды.  
+- При сильных отражениях и частичном покрытии лучей остаётся «полупрозрачная» дымка.  
+- Диффузионная модель Ref‑IDU может быть чувствительна к качеству исходных фотографий.  
+- Не доказана совместимость с мобильными или MCU‑платформами; требуется дополнительная оптимизация.
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Восстановление 3D‑моделей музейных экспонатов** | Слой рендеринга в pipeline реконструкции | Добавить Gaussian‑ray‑tracing и RVH/Ref‑IDU | Быстрый (≈ 400 fps) и точный (≈ 2 mm) рендер без дымки | Нужно предварительно сканировать контейнер; высокая память для Gaussian‑облаков |
+| **Визуализация биологических образцов в лаборатории** | Runtime на десктопе | Интегрировать VITRO как модуль в 3D‑viewer | Быстрый просмотр с корректировкой преломления, без необходимости открывать контейнер | Требует GPU‑ускорения; не подходит для MCU |
+| **Обучение моделей распознавания объектов в реальном времени** | Предобучение датасета | Использовать Ref‑IDU для генерации чистых изображений | Улучшение качества датасета, снижение ошибок из‑за преломления | Не доказана эффективность на мобильных NPU |
+
+### Применимость по направлениям  
+- Computer Vision – Да, улучшает качество реконструкций.  
+- LLM/NLP – Нет, не относится.  
+- Embedded/MCU – Нет, требует GPU‑ускорения.  
+- Mobile – Возможно, но потребует значительной оптимизации.  
+- Robotics – Да, может использоваться для восприятия объектов в контейнерах.  
+- CPU inference – Нет, Gaussian‑ray‑tracing слишком тяжёлый для чистого CPU.  
+- GPU/NPU inference – Да, основной целевой платформой.  
+- Training – Да, Ref‑IDU используется в процессе обучения.  
+- Memory – Нет, требует большого объёма памяти для Gaussian‑облаков.  
+- Energy efficiency – Нет, высокая потребляемость GPU.  
+- Architectures – Да, можно интегрировать в графические пайплайны.  
+- Audio/Speech – Нет.  
+- Time series – Нет.  
+- Generative AI – Да, Ref‑IDU использует диффузионную модель.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Да, полезно для биологических и материаловедческих исследований.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: традиционный прямой‑ray‑рендеринг без преломления.  
+- **Изменение**: добавить VITRO с RVH и Ref‑IDU.  
+- **Датасет**: 10 объектов, запечатанных в стеклянных банках с разной прозрачностью жидкости (вода, масло, гель).  
+- **Метрика**: средняя точность сегментации объекта (IoU) и средняя ошибка расстояния (Chamfer).  
+- **Критерий успеха**: увеличение IoU минимум на 10 % и уменьшение Chamfer минимум на 20 % по сравнению с baseline.  
+- **Оценка**: провести измерения на GPU‑сервере и на мобильном NPU (если возможно), чтобы оценить переносимость и энергоэффективность.
+
+**Исходная аннотация (EN):**
+
+Museum specimens sealed in jars of preserving fluid or embedded in resin can only be photographed through their containers, where straight-ray methods bake the refraction into the object. Implicit methods trace refracted rays through a closed container but render at less than one frame per second, while fast Gaussian methods handle only one open water surface or thin glass that does not bend light. We present VITRO, a Gaussian ray tracing method that refracts each ray through a closed container and confines a medium to its interior. With the container, medium, and object kept separate, the object renders alone at 394 FPS, over 4,000x faster than implicit methods. In real captures, however, occluders and reflections leave some directions poorly observed, wrapping the extracted object in a semi-transparent haze that the medium hides until the container is removed. We suppress this haze by adapting two priors to refracted rays: a Refracted Visual Hull (RVH) that marks empty space during training, and a Referenced Iterative Dataset Update (Ref-IDU) that repairs object-only renders with a diffusion model guided by the distorted photographs. On seven objects captured in water-filled containers with pseudo ground truth, VITRO halves the Chamfer distance of the best implicit, Gaussian, or coding-agent baseline (1.96 vs. 3.86 mm). On real specimens, including three jars we imaged, adding RVH and Ref-IDU reduces haze magnitude by about two-thirds, particularly in novel views. Project page: https://sytwu.github.io/VITRO/

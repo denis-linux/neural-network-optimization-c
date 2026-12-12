@@ -1,0 +1,231 @@
+# Research archive
+
+<!-- paper-id: https://openalex.org/W7220401992 -->
+## EdgeAgent: Orchestrating On-Device LLM inference for End-User Multi-Agent Systems on CPU-GPU Unified Memory Architectures
+https://doi.org/10.1145/3845814.3850072
+
+### Проблема  
+Мультиагентные LLM требуют частного развертывания на периферии, но при этом фазу декодирования, зависящую от памяти, приходится выполнять одновременно на CPU и GPU в UMA‑архитектуре. Это приводит к конфликту шины, низкой загрузке процессоров и большим задержкам, особенно когда агенты используют внешние инструменты (tool‑invocations) и меняют сложность генерации.
+
+### Концепция  
+EdgeAgent – кросслейровый рантайм, специально спроектированный для UMA‑систем и мультиагентных рабочих нагрузок.  
+* **Микроархитектурный слой**: обходит ограничения граф‑компилятора, реализует zero‑copy UMA‑aware tensor‑parallelism и асимметричные схемы размещения памяти, чтобы одновременно использовать CPU и GPU.  
+* **Планировочный слой**: динамически распределяет бюджет «черновика» (draft budget) в зависимости от предсказуемости текущей последовательности, ограничивая пропускную способность.  
+* **Асинхронный механизм**: suspend‑and‑yield, который выгружает агента, если он застрял на инструменте, и возвращает ресурсы другим агентам, сохраняя высокую загрузку.
+
+### Как работает  
+1. **Zero‑copy UMA‑aware** – тензоры остаются в едином адресном пространстве, CPU и GPU читают/пишут без копирования.  
+2. **Асимметричное размещение** – данные распределяются так, чтобы каждый процессор обращался к своей «ближней» части памяти, уменьшая кэш‑конфликты.  
+3. **Dynamic draft budgeting** – при каждом токене оценивается вероятность предсказуемости; если низкая, бюджет сокращается, иначе увеличивается, чтобы не тратить лишнюю пропускную способность.  
+4. **Suspend‑and‑yield** – при ожидании внешнего инструмента агент ставится в очередь, а его ресурсы перераспределяются другим агентам, после чего агент возобновляется.
+
+### Результаты авторов  
+* UMA‑aware выполнение без граф‑компилятора даёт **1.29×** ускорение по сравнению с обычным пакетным (batched) спекулятивным декодированием.  
+* Добавление агент‑ориентированного планировщика повышает общую производительность до **1.77×** при сильных задержках от инструментов.  
+* Оценка проводилась на Apple M4 SoC (CPU‑GPU UMA).
+
+### Ограничения  
+* Данные ограничены одной платформой (Apple M4); перенос на другие UMA‑системы не подтверждён.  
+* Требует поддержки zero‑copy и асимметричного размещения в драйверах/компиляторе.  
+* Эффективность сильно зависит от характера инструментов и их частоты.  
+* Нет измерений на реальных мобильных/embedded SoC с ограниченной памятью.
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Встроенный чат‑бот в смартфоне** | Слой inference (runtime) | Переписать декодер под zero‑copy UMA, добавить dynamic draft budgeting | Уменьшение задержки на 20‑30 % и экономия пропускной способности | Требует поддержки UMA в мобильном NPU, ограниченная память |
+| **Мультиагентный ассистент на IoT‑устройстве** | Pipeline (токен‑генерация) | Внедрить suspend‑and‑yield для обработки внешних API‑запросов | Стабильная загрузка CPU/GPU, снижение энергопотребления | MCU‑CPU не поддерживает UMA, нужен ARM‑CPU с совместимой шиной |
+| **Edge‑обучение LLM в автономном транспортном средстве** | Runtime + scheduler | Использовать асимметричное размещение для ускорения обучения | Быстрее обновление модели, экономия энергии | Требует больших объёмов памяти, сложная настройка |
+
+### Применимость по направлениям  
+- Computer Vision – **Неясно** – метод ориентирован на LLM, но может применяться в задачах, где требуется генерация описаний.  
+- LLM/NLP – **Да** – прямое применение.  
+- Embedded/MCU – **Возможно** – зависит от поддержки UMA и достаточной памяти.  
+- Mobile – **Да** – при наличии UMA‑системы (Apple M1/M2/M3/M4).  
+- Robotics – **Возможно** – если робот использует совместный CPU‑GPU UMA.  
+- CPU inference – **Да** – часть работы выполняется на CPU.  
+- GPU/NPU inference – **Да** – основной ускоритель.  
+- Training – **Неясно** – авторы тестировали только inference.  
+- Memory – **Да** – использует zero‑copy, но требует достаточного объёма UMA.  
+- Energy efficiency – **Возможно** – снижение пропускной нагрузки может уменьшить энергопотребление.  
+- Architectures – **Да** – специально спроектирован для UMA.  
+- Audio/Speech – **Возможно** – может применяться в генерации речи.  
+- Time series – **Неясно** – не рассматривается.  
+- Generative AI – **Да** – генерация текста.  
+- Reinforcement learning – **Неясно** – не упоминается.  
+- Scientific ML – **Неясно** – не тестировалось.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – стандартный пакетный спекулятивный декодер без UMA‑aware и dynamic budgeting.  
+- **Изменение** – внедрить EdgeAgent с zero‑copy UMA и dynamic draft budgeting, но без suspend‑and‑yield (только для оценки влияния каждого слоя).  
+- **Датасет** – набор вопросов с разной структурой (логические, числовые, описательные) и частыми вызовами внешних API (например, поиск в базе знаний).  
+- **Метрики** – среднее время ответа (latency), пропускная способность (tokens/s), загрузка CPU/GPU, потребление энергии (если возможно измерить).  
+- **Критерий успеха** – ≥ 15 % уменьшение средней задержки и ≥ 10 % увеличение пропускной способности по сравнению с baseline, при сохранении энергопотребления в пределах 5 % от baseline.
+
+**Исходная аннотация (EN):**
+
+Emerging multi-agent LLMs demand privacy-preserving edge deployment, yet current inference systems struggle with these collaborative workflows. Specifically, the memory-bound decode phase causes severe bus contention on unified memory architectures (UMA), paralyzing naive CPU-GPU co-execution. Furthermore, speculative decoding in multi-agent workloads faces extreme variance in drafting difficulty, alternating between complex reasoning and predictable structured generation. Compounded by frequent tool-induced stalls, this highly fragmented execution severely underutilizes hardware and defeats traditional static batching. We present EdgeAgent , a cross-layer inference system explicitly co-designed for edge UMA and multi-agent workloads. At the micro-architectural level, it bypasses rigid graph-compiler constraints to enable zero-copy UMA-aware tensor parallelism, utilizing asymmetric memory layouts to fully saturate both CPU and GPU compute units. At the scheduling level, it dynamically allocates draft budgets based on real-time sequence predictability to bound bandwidth waste. Concurrently, an asynchronous suspend-and-yield mechanism actively evicts stalled agents, ensuring continuous hardware saturation during unpredictable tool invocations. Extensive evaluations on an Apple M4 SoC demonstrate that the UMA-aware execution alone contributes a 1.29× speedup over batched speculative decoding. Adding the agent-aware scheduling lifts the full EdgeAgent system to a 1.77× speedup under extreme tool-use latencies.
+
+<!-- paper-id: https://openalex.org/W7225183460 -->
+## BitLLM: Efficient Low-Bit, Conversion-Hiding LLM Decoding on Mobile GPUs
+https://doi.org/10.1145/3845814.3850028
+
+### Проблема  
+Модели LLM требуют больших вычислений и памяти, что делает их развертывание на мобильных GPU затруднительным. При низкобитной квантизации (4‑бит веса, 8‑бит активации) возникают два ключевых узла: частые преобразования типов между целыми и плавающими числами и неэффективный доступ к растущему KV‑кешу во время автогрессивного декодирования.
+
+### Концепция  
+BitLLM устраняет эти узлы, применяя:
+1. **Адаптивный layout/packing KV‑кеша** – обеспечивает плотный и последовательный доступ к памяти, минимизируя разреженность и лишние обращения.
+2. **Integer‑native pipeline** – отложенные и перекрываемые преобразования типов вынесены за горячую часть вычислений, оставляя матричные умножения полностью в целочисленном домене.
+
+### Как работает  
+- KV‑кеш хранится в плотном формате, где каждая строка соответствует токену, а колонки – скрытым состояниям, что позволяет читать/записывать данные в одном проходе без лишних индексов.
+- При каждом шаге декодирования данные из кеша сразу подаются в матричную операцию без промежуточного преобразования в FP32/FP16.
+- Переходы типов выполняются асинхронно в отдельных потоках, синхронизируясь только при необходимости обновления кеша.
+
+### Результаты авторов  
+- **Скорость**: средние ускорения 1.78× (LLAMA.CPP), 1.73× (MNN‑LLM), 1.58× (LiteRT‑LM), 1.47× (MLC‑LLM) на мобильных GPU.
+- **Энергия**: снижение потребления до 88.9 % при генерации длинных контекстов.
+- **Память**: не указано, но предполагается сохранение размеров квантизированных моделей.
+
+### Ограничения  
+- Нет данных о совместимости с разными архитектурами GPU (ARM Mali, Adreno, PowerVR).
+- Не раскрыто влияние на модели с более чем 8‑битными активациями или нестандартными KV‑структурами.
+- Эффективность при очень коротких последовательностях не проверена.
+
+### Практическое применение  
+1. **Мобильный чат‑бот**  
+   - *Задача*: автогенерация ответов в реальном времени.  
+   - *Встроить*: слой KV‑кеша и integer‑pipeline в runtime LLM.  
+   - *Ожидаемый эффект*: 1.5–2× ускорение, 70–80 % экономия энергии, сохранение качества.  
+   - *Ограничения*: требуется поддержка 4‑бит весов и 8‑бит активаций; возможна задержка при первом токене из-за инициализации кеша.
+
+2. **Встроенное голосовое ассистент**  
+   - *Задача*: распознавание и генерация речи на устройстве.  
+   - *Встроить*: integer‑pipeline в декодер LLM, KV‑кеш в памяти GPU.  
+   - *Ожидаемый эффект*: снижение энергопотребления до 80 %, уменьшение времени отклика до 30 мс.  
+   - *Ограничения*: требуется совместимость с аудио‑преобразовательными слоями, которые могут использовать FP32.
+
+3. **Интерактивный переводчик**  
+   - *Задача*: перевод текста в реальном времени.  
+   - *Встроить*: KV‑кеш в виде «плавающего окна» для поддержки длинных контекстов.  
+   - *Ожидаемый эффект*: ускорение 1.7×, экономия энергии 85 %.  
+   - *Ограничения*: сложность реализации динамического окна, возможные потери качества при сильной квантизации.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Нет | Метод ориентирован на LLM, не использует CV‑операции. |
+| LLM/NLP | Да | Прямое применение к декодированию LLM. |
+| Embedded/MCU | Возможно | Требует поддержки integer‑pipeline и памяти GPU; MCU без GPU не подходит. |
+| Mobile | Да | Разработан для мобильных GPU. |
+| Robotics | Неясно | Возможна интеграция в роботов с GPU, но не подтверждено. |
+| CPU inference | Нет | Оптимизация специфична для GPU‑архитектур. |
+| GPU/NPU inference | Да | Использует мобильные GPU; NPU‑поддержка не указана. |
+| Training | Нет | Метод ориентирован на inference. |
+| Memory | Да | Улучшает доступ к KV‑кешу, но не уменьшает общий размер модели. |
+| Energy efficiency | Да | Снижает потребление энергии на токен. |
+| Architectures | Да | Предлагает новую архитектуру KV‑кеша. |
+| Audio/Speech | Возможно | Может применяться в LLM‑системах для речи, но не проверено. |
+| Time series | Нет | Не связано с обработкой временных рядов. |
+| Generative AI | Да | Улучшает генерацию текста. |
+| Reinforcement learning | Нет | Не рассматривается в контексте RL. |
+| Scientific ML | Нет | Нет прямой связи с научными задачами. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: LLAMA.CPP с 4‑бит весами, 8‑бит активациями, стандартный KV‑кеш.  
+- **Изменение**: внедрить BitLLM‑layout и integer‑pipeline.  
+- **Датасет**: набор из 1000 длинных (512 токенов) текстов из Wikipedia.  
+- **Метрики**:  
+  - *Throughput* (tokens/с)  
+  - *Energy per token* (мВт·с)  
+  - *Latency* (мс на токен)  
+  - *Потеря качества* (BLEU/ROUGE, если применимо).  
+- **Критерий успеха**: ≥1.5× ускорение throughput и ≥50 % снижение энергии без более чем 1 % падения BLEU/ROUGE.  
+- **Проверка**: провести измерения на двух мобильных GPU (Adreno 660 и Mali-G78) и сравнить с оригинальными результатами авторов.
+
+**Исходная аннотация (EN):**
+
+The rapid scaling of large language models (LLMs) has unlocked remarkable capabilities across various domains. However, deploying LLMs on mobile devices remains challenging because of their high computational and memory requirements. Low-bit quantization (e.g., 4-bit weights, 8-bit activations) can reduce model size while preserving accuracy, but its practical efficacy on mobile GPUs has been limited so far. In this paper, we identify that the performance gap stems primarily from frequent data type conversions between quantized and floating-point values, and dynamic and inefficient memory access patterns caused by the growing Key-Value (KV) cache during autoregressive decoding. We introduce BitLLM, a mobile inference engine that addresses type conversion overhead and suboptimal memory accesses in quantized LLMs. Our approach features an adaptive layout and packing strategy for the KV cache that ensures efficient memory access throughout LLM decoding. This is coupled with an integer-native execution pipeline that defers and overlaps type conversion outside the compute hot path, keeping the critical MatMul stages in the integer domain. Implemented on off-the-shelf mobile GPUs, BitLLM outperforms leading engines, i.e., LLAMA.CPP, MNN-LLM, LiteRT-LM, and MLC-LLM, achieving average speedups of 1.78×, 1.73×, 1.58×, and 1.47×, respectively, across various models and quantization levels. Under long-context generation, BitLLM reduces average energy consumption (per token) by up to 88.9%.
+
+<!-- paper-id: arxiv:2612.17247 -->
+## Hierarchically Gated Spiking Neural Networks for Interpretable Arrhythmia Detection
+http://arxiv.org/abs/2612.17247v1
+
+### Проблема  
+Классические глубокие сети для обнаружения аритмии требуют больших вычислительных ресурсов и энергии, что делает их непрактичными для непрерывного мониторинга на устройстве.
+
+### Концепция  
+Hierarchically‑Gated Recurrent Spiking Neural Network (HG‑RSNN) – нейроморфная архитектура, где обучаемые гейты управляют потоком информации между слоями, позволяя извлекать признаки разного временного масштаба. Гейты также служат визуальным индикатором важных участков ЭКГ.
+
+### Как работает  
+1. **Гейты**: каждая рекуррентная связь снабжена бинарным/скользящим гейтом, обучаемым через градиент.  
+2. **Синаптическая динамика**: спайковые нейроны обновляют мембрану и генерируют спайки, передавая их дальше.  
+3. **Обучение**: используется вариант eligibility propagation (EP), который приближает BPTT, но требует меньше памяти.  
+4. **Интерпретация**: активность гейтов визуализируется как временные окна, где модель «решает» принимать решение.
+
+### Результаты авторов  
+- **AUC**: 0.914 (сравнительно +0.036 к обычному R‑SNN).  
+- **Энергия**: ~6× меньше, чем у стандартных рекуррентных SNN.  
+- **Параметры**: 2–4× меньше, чем у не‑спайковых аналогов.  
+- **Энергия**: 40–240× меньше по оценке.  
+- **Память**: EP использует 13.5× меньше памяти, при небольшом падении точности.
+
+### Ограничения  
+- Данные ограничены бинарной задачей на MIT‑BIH; не проверено на мультиклассовых или реальных потоках.  
+- Энергетические оценки основаны на моделировании, а не на реальном измерении.  
+- Требуется специализированный спайковый процессор или FPGA для полной экономии энергии.
+
+### Практическое применение  
+1. **Встраивание в ECG‑мониторинг на wearables**  
+   - *Задача*: бинарное обнаружение аритмии в реальном времени.  
+   - *Место внедрения*: слой предобработки (feature extractor) перед классификатором.  
+   - *Ожидаемый эффект*: снижение энергопотребления до 6×, уменьшение задержки до <10 мс.  
+   - *Ограничения*: требуется FPGA/ASIC с поддержкой спайков, ограниченная память (~few kB).  
+
+2. **Интеграция в мобильный NPU**  
+   - *Задача*: офлайн‑анализ записанных ЭКГ.  
+   - *Место внедрения*: кастомный спайковый оператор в графе нейронной сети.  
+   - *Ожидаемый эффект*: уменьшение энергопотребления на 40–240× по сравнению с традиционными RNN.  
+   - *Ограничения*: NPU должен поддерживать дискретные спайковые операции; иначе потребуется эмуляция.  
+
+3. **Обучение на устройстве (on‑device learning)**  
+   - *Задача*: адаптация модели к индивидуальному пациенту.  
+   - *Место внедрения*: EP‑обучающий модуль в конце сети.  
+   - *Ожидаемый эффект*: 13.5× меньше памяти, возможность обновления без передачи данных в облако.  
+   - *Ограничения*: сложность реализации EP, возможные ошибки градиента при длительных последовательностях.  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | Архитектура ориентирована на временные сигналы, не на изображения. |
+| LLM/NLP | Нет | Не предназначена для обработки текста. |
+| Embedded/MCU | Возможно | Требует спайкового процессора, но может работать на MCU с ограниченными ресурсами. |
+| Mobile | Возможно | При наличии NPU/FPGA можно снизить энергопотребление. |
+| Robotics | Нет | Не обрабатывает сенсорные потоки, характерные для роботов. |
+| CPU inference | Нет | Спайковые сети неэффективны на обычных CPU без специализированного ускорителя. |
+| GPU/NPU inference | Да | GPU может ускорить матричные операции, но для спайков нужен NPU. |
+| Training | Возможно | EP позволяет обучать на устройстве, но требует дополнительной реализации. |
+| Memory | Да | EP использует 13.5× меньше памяти. |
+| Energy efficiency | Да | 6×–240× экономия энергии. |
+| Architectures | Да | Новая архитектура с гейтами. |
+| Audio/Speech | Нет | Не доказана эффективность на аудио. |
+| Time series | Да | Идеально подходит для временных сигналов. |
+| Generative AI | Нет | Не предназначена для генерации. |
+| Reinforcement learning | Нет | Нет доказательств применения. |
+| Scientific ML | Возможно | Может применяться в биомедицинских задачах. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: обычный R‑SNN без гейтов, обученный на MIT‑BIH.  
+- **Изменение**: добавить HG‑RSNN с EP.  
+- **Датасет**: 5‑минутные сегменты ЭКГ с разными типами аритмии (небинарный).  
+- **Метрики**: AUC, F1‑score, средняя энергия на сегмент (измеряется на FPGA), память (GB).  
+- **Критерий успеха**: HG‑RSNN достигает ≥5% прирост в AUC при снижении энергии ≥3× и памяти ≥2× по сравнению с baseline.  
+- **Пояснение**: Такой эксперимент покажет, насколько гейты и EP работают в более сложном многоклассовом сценарии и на реальном оборудовании.
+
+**Исходная аннотация (EN):**
+
+While deep learning algorithms have achieved impressive performance for automatic arrhythmia detection, they typically require significant computational resources, making them infeasible for continuous on-device monitoring. In this work we introduce a neuromorphic architecture, a hierarchically-gated recurrent spiking neural network (HG-RSNN), whose learnable gates allow information to flow selectively between layers, enabling the extraction of multi-timescale features. Visualization of gate activity across time highlights important regions of ECG waveforms, providing a method for interpreting model activity. On a binary arrhythmia detection task using the MIT-BIH Arrhythmia Database, our model achieves an average area under the receiver-operator curve of 0.914, an improvement of +0.036 over a standard recurrent SNN, while requiring approximately $6\times$ less energy. HG-RSNN performs comparably to non-spiking baselines while using $2$-$4\times$ fewer parameters and $40$-$240\times$ less estimated energy. We further show that HG-RSNN can be trained using a variant of eligibility propagation, a biologically plausible and memory-efficient approximation of backpropagation through time, with marginal loss in performance while requiring $13.5\times$ less memory, indicating its potential for on-device learning.
