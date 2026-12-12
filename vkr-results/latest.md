@@ -1,8 +1,87 @@
 # Neural Network Research Searcher
-2026-12-12T13:50:54
+2026-12-12T13:51:47
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 6), ('excluded', 68), ('pending', 122)]
+[('analyzed', 7), ('excluded', 68), ('pending', 121)]
+
+## Hierarchically Gated Spiking Neural Networks for Interpretable Arrhythmia Detection
+http://arxiv.org/abs/2612.17247v1
+
+### Проблема  
+Классические глубокие сети для обнаружения аритмии требуют больших вычислительных ресурсов и энергии, что делает их непрактичными для непрерывного мониторинга на устройстве.
+
+### Концепция  
+Hierarchically‑Gated Recurrent Spiking Neural Network (HG‑RSNN) – нейроморфная архитектура, где обучаемые гейты управляют потоком информации между слоями, позволяя извлекать признаки разного временного масштаба. Гейты также служат визуальным индикатором важных участков ЭКГ.
+
+### Как работает  
+1. **Гейты**: каждая рекуррентная связь снабжена бинарным/скользящим гейтом, обучаемым через градиент.  
+2. **Синаптическая динамика**: спайковые нейроны обновляют мембрану и генерируют спайки, передавая их дальше.  
+3. **Обучение**: используется вариант eligibility propagation (EP), который приближает BPTT, но требует меньше памяти.  
+4. **Интерпретация**: активность гейтов визуализируется как временные окна, где модель «решает» принимать решение.
+
+### Результаты авторов  
+- **AUC**: 0.914 (сравнительно +0.036 к обычному R‑SNN).  
+- **Энергия**: ~6× меньше, чем у стандартных рекуррентных SNN.  
+- **Параметры**: 2–4× меньше, чем у не‑спайковых аналогов.  
+- **Энергия**: 40–240× меньше по оценке.  
+- **Память**: EP использует 13.5× меньше памяти, при небольшом падении точности.
+
+### Ограничения  
+- Данные ограничены бинарной задачей на MIT‑BIH; не проверено на мультиклассовых или реальных потоках.  
+- Энергетические оценки основаны на моделировании, а не на реальном измерении.  
+- Требуется специализированный спайковый процессор или FPGA для полной экономии энергии.
+
+### Практическое применение  
+1. **Встраивание в ECG‑мониторинг на wearables**  
+   - *Задача*: бинарное обнаружение аритмии в реальном времени.  
+   - *Место внедрения*: слой предобработки (feature extractor) перед классификатором.  
+   - *Ожидаемый эффект*: снижение энергопотребления до 6×, уменьшение задержки до <10 мс.  
+   - *Ограничения*: требуется FPGA/ASIC с поддержкой спайков, ограниченная память (~few kB).  
+
+2. **Интеграция в мобильный NPU**  
+   - *Задача*: офлайн‑анализ записанных ЭКГ.  
+   - *Место внедрения*: кастомный спайковый оператор в графе нейронной сети.  
+   - *Ожидаемый эффект*: уменьшение энергопотребления на 40–240× по сравнению с традиционными RNN.  
+   - *Ограничения*: NPU должен поддерживать дискретные спайковые операции; иначе потребуется эмуляция.  
+
+3. **Обучение на устройстве (on‑device learning)**  
+   - *Задача*: адаптация модели к индивидуальному пациенту.  
+   - *Место внедрения*: EP‑обучающий модуль в конце сети.  
+   - *Ожидаемый эффект*: 13.5× меньше памяти, возможность обновления без передачи данных в облако.  
+   - *Ограничения*: сложность реализации EP, возможные ошибки градиента при длительных последовательностях.  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | Архитектура ориентирована на временные сигналы, не на изображения. |
+| LLM/NLP | Нет | Не предназначена для обработки текста. |
+| Embedded/MCU | Возможно | Требует спайкового процессора, но может работать на MCU с ограниченными ресурсами. |
+| Mobile | Возможно | При наличии NPU/FPGA можно снизить энергопотребление. |
+| Robotics | Нет | Не обрабатывает сенсорные потоки, характерные для роботов. |
+| CPU inference | Нет | Спайковые сети неэффективны на обычных CPU без специализированного ускорителя. |
+| GPU/NPU inference | Да | GPU может ускорить матричные операции, но для спайков нужен NPU. |
+| Training | Возможно | EP позволяет обучать на устройстве, но требует дополнительной реализации. |
+| Memory | Да | EP использует 13.5× меньше памяти. |
+| Energy efficiency | Да | 6×–240× экономия энергии. |
+| Architectures | Да | Новая архитектура с гейтами. |
+| Audio/Speech | Нет | Не доказана эффективность на аудио. |
+| Time series | Да | Идеально подходит для временных сигналов. |
+| Generative AI | Нет | Не предназначена для генерации. |
+| Reinforcement learning | Нет | Нет доказательств применения. |
+| Scientific ML | Возможно | Может применяться в биомедицинских задачах. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: обычный R‑SNN без гейтов, обученный на MIT‑BIH.  
+- **Изменение**: добавить HG‑RSNN с EP.  
+- **Датасет**: 5‑минутные сегменты ЭКГ с разными типами аритмии (небинарный).  
+- **Метрики**: AUC, F1‑score, средняя энергия на сегмент (измеряется на FPGA), память (GB).  
+- **Критерий успеха**: HG‑RSNN достигает ≥5% прирост в AUC при снижении энергии ≥3× и памяти ≥2× по сравнению с baseline.  
+- **Пояснение**: Такой эксперимент покажет, насколько гейты и EP работают в более сложном многоклассовом сценарии и на реальном оборудовании.
+**Исходная аннотация (EN):**
+
+While deep learning algorithms have achieved impressive performance for automatic arrhythmia detection, they typically require significant computational resources, making them infeasible for continuous on-device monitoring. In this work we introduce a neuromorphic architecture, a hierarchically-gated recurrent spiking neural network (HG-RSNN), whose learnable gates allow information to flow selectively between layers, enabling the extraction of multi-timescale features. Visualization of gate activity across time highlights important regions of ECG waveforms, providing a method for interpreting model activity. On a binary arrhythmia detection task using the MIT-BIH Arrhythmia Database, our model achieves an average area under the receiver-operator curve of 0.914, an improvement of +0.036 over a standard recurrent SNN, while requiring approximately $6\times$ less energy. HG-RSNN performs comparably to non-spiking baselines while using $2$-$4\times$ fewer parameters and $40$-$240\times$ less estimated energy. We further show that HG-RSNN can be trained using a variant of eligibility propagation, a biologically plausible and memory-efficient approximation of backpropagation through time, with marginal loss in performance while requiring $13.5\times$ less memory, indicating its potential for on-device learning.
+
 
 ## BitLLM: Efficient Low-Bit, Conversion-Hiding LLM Decoding on Mobile GPUs
 https://doi.org/10.1145/3845814.3850028
