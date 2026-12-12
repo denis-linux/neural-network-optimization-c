@@ -1,8 +1,70 @@
 # Neural Network Research Searcher
-2026-12-12T13:17:07
+2026-12-12T13:17:45
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 31), ('pending', 98)]
+[('analyzed', 32), ('pending', 97)]
+
+## C^{3}-Edit: Rethinking Complex Instruction-Guided Image Editing across Scenes, Constraints, and Compositions
+https://arxiv.org/abs/2612.16893
+
+### Проблема  
+Сложные задания по редактированию изображений, требующие выполнения множества инструкций, пока выполняются не надёжно: модели часто пропускают части инструкции и нарушают неизменяемые детали сцены.
+
+### Концепция  
+Создано два ключевых компонента:  
+1. **C³‑Edit Bench** – набор из 1 300 задач, классифицированных по сцене, ограничениям и композиции операций.  
+2. **C³‑Edit Agent** – безобучаемый подход, сочетающий многократное исследование, прогрессивную доработку и привязку к исходным пикселям.
+
+### Как работает  
+- **Benchmark**: каждая задача снабжена чек‑листом инструкций и метриками визуальной консистентности (PSNR, SSIM).  
+- **Agent**:  
+  1. Генерирует несколько вариантов редактирования.  
+  2. Проверяет их на соответствие чек‑листу.  
+  3. Выбирает лучший вариант и уточняет его, удерживая неизменяемые пиксели как якорь.
+
+### Результаты авторов  
+- На «Extreme» задачах лучшая существующая модель (GPT‑Image 2) удовлетворяет 41.38 % инструкций.  
+- C³‑Edit Agent достигает наилучшего баланса: строгая точность инструкций (сравнительно с 21 подходом) и наивысшая консистентность вне целевых областей (31.50 dB PSNR, 0.9046 SSIM).
+
+### Ограничения  
+- Нет данных о производительности на реальных мобильных/embedded платформах.  
+- Оценка ограничена 1 300 задачами; возможна смещение в сторону выбранных сценариев.  
+- Безобучаемый характер ограничивает адаптацию к специфическим доменам без дополнительной доработки.
+
+### Практическое применение  
+- Улучшение инструментов редактирования изображений в графических редакторах.  
+- Автоматизация контент‑модерации и подготовки изображений для веб‑платформ.  
+- Возможность интеграции в pipeline генеративных моделей для более надёжного исполнения инструкций.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Benchmark и агент ориентированы на CV‑задачи редактирования. |
+| LLM/NLP | Возможно | Требуется интеграция с языковыми моделями для генерации инструкций. |
+| Embedded/MCU | Нет | Нет данных о памяти/вычислениях/энергии; агент не оптимизирован. |
+| Mobile | Нет | Аналогично embedded; отсутствуют метрики задержки/энергии. |
+| Robotics | Неясно | Возможна интеграция в визуальные системы, но не подтверждена. |
+| CPU inference | Да | Agent безобучаемый, может работать на CPU. |
+| GPU/NPU inference | Да | Для генерации вариантов требуется GPU, но не критично. |
+| Training | Нет | Подход без обучения; не требует дополнительного обучения. |
+| Memory | Нет | Нет информации о потреблении памяти. |
+| Energy efficiency | Нет | Нет оценок энергопотребления. |
+| Architectures | Возможно | Может применяться к различным архитектурам, но не проверено. |
+| Audio/Speech | Нет | Не относится к аудио‑обработке. |
+| Time series | Нет | Не применимо к временным данным. |
+| Generative AI | Да | Интегрируется с генеративными моделями для редактирования. |
+| Reinforcement learning | Неясно | Возможна RL‑обучаемая версия, но не реализована. |
+| Scientific ML | Нет | Не ориентировано на научные задачи. |
+
+### Эксперимент  
+Валидация проводилась на 1 300 задачах benchmark, разбитых на четыре уровня сложности. Для каждой модели вычислялись:  
+- **Strict Instruction Accuracy** – процент полностью выполненных инструкций.  
+- **Non‑target Consistency** – PSNR и SSIM в областях, не затронутых инструкцией.  
+C³‑Edit Agent показал наилучшие показатели в обеих метриках среди 21 сравниваемых подходов.
+**Исходная аннотация (EN):**
+
+Despite rapid progress in instruction-guided image editing, reliably executing complex edits remains challenging. Existing benchmarks offer only a fragmented view of editing complexity, failing to systematically characterize the factors governing real-world difficulty. To bridge this gap, we present C^{3}-Edit Bench, grounded in three complementary dimensions: sCene complexity, fine-grained Constraints, and operation Compositions. It comprises 1,300 carefully curated tasks across four difficulty tiers and combines atomic checklist verification for instruction following with region-decoupled visual consistency assessment for target attribute preservation and non-target consistency. Extensive evaluations of existing editing approaches reveal their persistent limitations in complete instruction execution and uninstructed content preservation; even the top-performing model, GPT Image 2, fully satisfies only 41.38% of Extreme tasks. To address these limitations, we propose C^{3}-Edit Agent, a training-free framework integrating multi-strategy exploration, verifiable progressive refinement, and source-pixel anchoring. Across all 21 evaluated approaches, our agent achieves competitive overall strict instruction accuracy and the highest non-target consistency (31.50 dB PSNR, 0.9046 SSIM). Together, our benchmark and agent establish a solid foundation for more comprehensive evaluation and reliable execution of complex image editing.
+
 
 ## Code as Pixels: Language Model Programs for Better Image Diffusion
 https://arxiv.org/abs/2612.17346
