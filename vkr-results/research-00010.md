@@ -227,6 +227,87 @@ http://arxiv.org/abs/2609.12920v1
 
 We model total latency as the convolution of preprocessing, inference, and postprocessing distributions under a simplifying independence approximation, with selected stage parameters expressed as functions of source-image resolution. Under this assumption, the probability density of the total latency is the convolution of the stage-wise densities, and its cumulative distribution function (CDF) provides the distribution of end-to-end detection time. Each stage is modeled by a parametric distribution (e.g., Exponential, Erlang, Normal, Gamma), with parameters expressed as functions of the source-image resolution. Experiments with YOLOv11n on NVIDIA Jetson Orin NX using COCO2017 images across multiple resolutions assess the proposed models against fixed-parameter baselines using Kolmogorov Smirnov, Anderson Darling, and Cramér von Mises statistics. The results indicate that resolution-aware parameterization can improve distributional approximation in the measured setting, particularly for the more flexible Normal and Gamma models, while the quality of fit remains distribution dependent. Our contribution is a theoretically grounded and lightweight formulation for studying resolution-dependent latency distributions in a measured object detection pipeline.
 
+<!-- paper-id: arxiv:2608.28270 -->
+## Spatial-Semantic Reasoning using Large Language Models for Efficient UAV Search Operations
+http://arxiv.org/abs/2608.28270v1
+
+### Проблема  
+Управление беспилотными летательными аппаратами (UAV) в задачах поиска объектов (ObjectNav) требует быстрого и точного выбора областей для исследования. Традиционные подходы используют статичную эвристику или ограниченные дискретные действия, что приводит к избыточному времени полёта и низкой эффективности.
+
+### Концепция  
+Внедряется LLM, который обрабатывает естественный язык команды пользователя и, опираясь на текущие наблюдения (объекты, 3‑D карта), проводит семантическое рассуждение о вероятности нахождения цели в разных регионах. Полученные оценки используются для приоритизации поисковых зон и генерации гладких траекторий UAV через полиномиальные сплайны.
+
+### Как работает  
+1. **Обнаружение объектов** – детектор в реальном времени выдаёт классы и координаты.  
+2. **3‑D карта** – построение локальной карты из сенсоров.  
+3. **LLM‑рассуждение** – вход: команда + список обнаруженных объектов + карта. Выход: вероятностный приоритет регионов.  
+4. **Планирование траектории** – сплайн‑интерполяция, учитывающая ограничения UAV.  
+5. **Обновление** – при каждом новом кадре LLM пересчитывает приоритеты, обеспечивая адаптивность.
+
+### Результаты авторов  
+В симуляторе и реальных испытаниях авторы отмечают сокращение времени миссии при сохранении высокой точности поиска. Конкретные цифры не приведены, но утверждается, что LLM‑поддержка «эффективнее» традиционных методов.
+
+### Ограничения  
+- Зависимость от качества детектора и 3‑D карты.  
+- Требуется достаточная вычислительная мощность для LLM в реальном времени.  
+- Нет данных о стабильности при экстремальных погодных условиях или в больших масштабах.  
+
+### Практическое применение  
+1. **Система автономного мониторинга лесных пожаров**  
+   - *Задача*: быстрое обнаружение и локализация огня.  
+   - *Встроить*: слой LLM‑рассуждения в пайплайн UAV, заменив статический поиск.  
+   - *Ожидаемый эффект*: сокращение времени до обнаружения на 20–30 %, экономия топлива.  
+   - *Ограничения*: требуется GPU/Edge‑TPU для LLM, ограниченная память на UAV.  
+
+2. **Промышленный осмотр инфраструктуры**  
+   - *Задача*: поиск дефектов на мостах/трассах.  
+   - *Встроить*: LLM‑планировщик в режиме реального времени.  
+   - *Ожидаемый эффект*: более целенаправленный полёт, уменьшение количества проходов.  
+   - *Ограничения*: точность детектора критична, возможны ложные срабатывания.  
+
+3. **Экстренная эвакуация**  
+   - *Задача*: поиск людей в разрушенных зданиях.  
+   - *Встроить*: LLM‑рассуждение в составе системы навигации.  
+   - *Ожидаемый эффект*: ускоренное нахождение целей, снижение времени спасения.  
+   - *Ограничения*: высокие требования к надёжности, ограниченная вычислительная мощность в ограниченных UAV.  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Да | Детектор объектов уже используется. |
+| LLM/NLP | Да | Основная часть метода. |
+| Embedded/MCU | Нет | Требует больших ресурсов LLM. |
+| Mobile | Возможно | При использовании небольших LLM и оптимизированных моделей. |
+| Robotics | Да | UAV как робот. |
+| CPU inference | Возможно | При достаточной частоте и оптимизации. |
+| GPU/NPU inference | Да | Необходим для LLM в реальном времени. |
+| Training | Нет | Метод не требует обучения LLM. |
+| Memory | Нет | LLM требует больших объёмов памяти. |
+| Energy efficiency | Нет | Увеличение энергопотребления из‑за LLM. |
+| Architectures | Да | Возможна интеграция в существующие пайплайны. |
+| Audio/Speech | Нет | Не используется. |
+| Time series | Возможно | Плавные траектории можно рассматривать как временные ряды. |
+| Generative AI | Нет | LLM используется только для рассуждения, не генерации. |
+| Reinforcement learning | Нет | Нет RL‑компонента. |
+| Scientific ML | Нет | Не относится к научным моделям. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: существующий ObjectNav без LLM (статический поиск).  
+- **Изменение**: добавить LLM‑рассуждение, как описано выше.  
+- **Датасет**: набор реальных полётов UAV в городской среде с разметкой объектов (пешеходы, автомобили, здания).  
+- **Метрики**:  
+  - *Время до обнаружения* (секунды).  
+  - *Покрытие карты* (процент области, исследованной до обнаружения).  
+  - *Потребление энергии* (мАч).  
+- **Критерий успеха**: снижение времени до обнаружения минимум на 15 % при незначительном (≤ 5 %) увеличении энергопотребления.  
+
+Если эксперимент не покажет улучшения, можно заключить, что LLM‑рассуждение не оправдывает себя для данного UAV‑сценария.
+
+**Исходная аннотация (EN):**
+
+We present a real-time semantic navigation framework for Unmanned Aerial Vehicles (UAVs) focused on improving time efficiency in the Object Goal Navigation (ObjectNav) task. Central to our approach is a Large Language Model (LLM) that interprets user-provided natural language instructions and performs semantic reasoning over detected objects and spatial context to prioritize high-probability search regions. The system combines real-time object detection, 3D spatial mapping, and polynomial spline interpolation for smooth and feasible UAV trajectory planning. Unlike prior methods that rely on offline reasoning or simulator-constrained action spaces, our framework can operate in real time, continuously updating semantic relevance based on new observations. Experiments in both simulated and real-world settings demonstrate reductions in mission duration while maintaining high search accuracy, underscoring the effectiveness of LLM-guided reasoning for time- efficient UAV-based ObjectNav.
+
 <!-- paper-id: arxiv:2506.19154 -->
 ## Lightweight RGB-T Tracking with Mobile Vision Transformers
 http://arxiv.org/abs/2506.19154v2
