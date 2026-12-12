@@ -826,6 +826,79 @@ Knack превосходит 27‑B teacher и GLM‑5.3‑Flash по средн
 
 Small language models rarely run production decisions because they trail large models without fine-tuning. Yet parameter count mainly limits knowledge and single-pass depth limits multi-step reasoning. For classification, tagging and reranking, a 0.8B model's pretrained features already suffice and need only supervision. We present Knack (Qwen3.5-0.8B), which learns online while serving inputs with no human labels. System 1 fetches 50 candidates from a frozen layer-7 bank, aligns them via a contextualizer, and ranks all 50 in one pass, while an asynchronous teacher labels a shift-aware subset of inputs for forward-KL student training and listwise fetch head refitting. Across 19 language benchmarks, Knack averages .675, topping its 27B teacher (.664) and GLM-5.3-Flash (.664) at 196 docs/s per GPU ($69\times$ faster). The first 200 queries close .63 of the teacher gap, beating OCaTS and Cache & Distil by +.099 to +.131. Unchanged on 14 reranking benchmarks (4B cross-encoder teacher), Knack averages .572 on BM25 (.616 hybrid) versus .589 (.650) for Qwen3-Reranker-8B at $9.1\times$ the throughput. Code will be open source.
 
+<!-- paper-id: arxiv:2612.12682 -->
+## Adaptive SLM-Based Guardrails via Hybrid Loss LoRA Fine-tuning for Adversarial Robustness
+http://arxiv.org/abs/2612.12682v1
+
+### Проблема  
+Модели LLM быстро теряют точность при появлении новых атак (до 29 % падения). Требуется лёгкая, быстро адаптирующаяся защита, которая не увеличивает время инференса и не требует больших ресурсов.
+
+### Концепция  
+Комбинируется сверточное контрастивное обучение и кросс‑энтропия в **гибридной потере**.  
+- Фиксированный LLM‑экстрактор (выбирается оптимальный промежуточный слой).  
+- Параметрически экономичный LoRA‑файн‑тюнинг.  
+- Hardness‑aware взвешивание: более тяжёлые примеры (по статистике сходства с якорями) получают больший вклад в градиент.
+
+### Как работает  
+1. **Feature extraction** – фиксированный LLM выдаёт вектор признаков.  
+2. **LoRA adapters** – небольшие матрицы добавляются к линейным слоям, обучаются только их.  
+3. **Hybrid loss** –  
+   - `L_ce` (классификация)  
+   - `L_con` (контрастивность)  
+   - `w_i` – вес, зависящий от геометрической сложности примера.  
+   Итоговая функция: `L = Σ w_i (α·L_ce + (1-α)·L_con)`.  
+4. Обучение: 5 эпох, batch = 32, без изменения инференс‑латентности.
+
+### Результаты авторов  
+- Восстановление > 95 % исходной производительности при новых атаках.  
+- Улучшение F1: 0.956 (бинарный) / 0.652 (мультиклассовый).  
+- Параметры увеличились < 1 %.  
+- Сравнение: +2 % над чисто классификационным, +3.8 % над чисто репрезентативным подходом.  
+- Работает на Qwen2.5‑0.5B‑Instruct и Llama‑3.2‑1B‑Instruct.
+
+### Ограничения  
+- Данные о производительности на реальных мобильных/NPU‑платформах отсутствуют.  
+- Эффективность при очень больших LLM (10 B+) не проверена.  
+- Требуется предварительный выбор оптимального слоя‑экстрактора.  
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Защита чат‑бота** | Слой классификации (выход LoRA) | Добавить LoRA‑адаптеры к последнему линейному слою | Стабильность при новых фишинговых запросах, < 1 % увеличение параметров | Не проверено на мобильных NPU |
+| **Фильтрация вредоносных запросов** | Runtime‑проверка embeddings | Встроить гибридную потерю в процессе fine‑tune | Быстрое восстановление после новых атак, сохранение латентности | Требует GPU/CPU для обучения |
+| **Интеграция в сервисы** | Pipeline inference | Заменить стандартный классификатор на LoRA‑обновлённый | Улучшенная точность без изменения инференс‑периода | Ограничено размером модели (≤ 1 B) |
+
+### Применимость по направлениям  
+- Computer Vision – Нет (модель ориентирована на текст).  
+- LLM/NLP – Да (основная целевая область).  
+- Embedded/MCU – Нет (LoRA требует минимум 32‑битные операции).  
+- Mobile – Возможно (если модель ≤ 1 B и есть NPU).  
+- Robotics – Нет (не связано с визуальными задачами).  
+- CPU inference – Да (LoRA легко запускается на CPU).  
+- GPU/NPU inference – Да (быстрый fine‑tune).  
+- Training – Да (требует 5 эпох).  
+- Memory – Да (меньше 1 % параметров).  
+- Energy efficiency – Возможно (неизвестно, но LoRA обычно экономичен).  
+- Architectures – Да (поддерживает различные LLM).  
+- Audio/Speech – Нет (текстовый фокус).  
+- Time series – Нет (необоснованно).  
+- Generative AI – Да (можно использовать для защиты генеративных моделей).  
+- Reinforcement learning – Нет (не проверено).  
+- Scientific ML – Нет (необоснованно).
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – оригинальная модель без LoRA и гибридной потери.  
+- **Изменение** – добавить LoRA‑адаптеры + гибридную потерю (α = 0.5).  
+- **Датасет** – набор атак (Adversarial Text, Prompt Injection) + чистый тест.  
+- **Метрики** – F1, точность, латентность, размер модели.  
+- **Критерий успеха** – ≥ 90 % сохранения точности при новых атаках и < 2 % увеличение параметров.  
+- **Платформа** – ARM‑CPU (mobile) и GPU (desktop) для оценки энергоэффективности.
+
+**Исходная аннотация (EN):**
+
+This work presents a lightweight adaptive guardrail framework that combines supervised contrastive learning with cross-entropy loss through a novel hybrid objective, enabling rapid adaptation to new threats while maintaining computational efficiency. The proposed approach leverages a small language model as a frozen feature extractor using an optimal intermediate layer, then applies Low-Rank Adaptation (LoRA) for parameter-efficient fine-tuning. The hybrid loss mechanism incorporates hardness-aware weighting that emphasizes geometrically challenging samples based on anchor-relative similarity statistics, improving both representation quality and classification performance. When new attack waves emerge and degrade baseline performance by up to 29%, the hybrid approach recovers over 95% of original performance, outperforming purely classification loss-oriented learning maximum by 2% and purely representation-oriented learning by 3.8%. Using efficient training parameters of batch size 32 and 5 epochs, the method achieves F1 scores up to 0.956 for binary and 0.652 for multiclass tasks while maintaining unchanged inference latency with less than 1% additional parameters. The framework generalizes across model families, with consistent recovery patterns on Qwen2.5-0.5B-Instruct and Llama-3.2-1B-Instruct backbones.
+
 <!-- paper-id: https://openalex.org/W7236341004 -->
 ## A survey of macroeconomic nowcasting applications
 https://doi.org/10.52903/wp2026374
