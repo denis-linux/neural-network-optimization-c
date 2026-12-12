@@ -1,8 +1,61 @@
 # Neural Network Research Searcher
-2026-12-12T13:22:42
+2026-12-12T13:23:50
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 40), ('pending', 89)]
+[('analyzed', 41), ('pending', 88)]
+
+## Beyond Motion Copying: Instruction-Guided Character Animation via Instruction Contrast
+https://arxiv.org/abs/2612.15464
+
+### Проблема  
+Нужно изменить конкретные атрибуты движения персонажа в статической картинке, используя видео‑референс, но при этом сохранить остальную часть движения. Традиционные методы «копируют» референс полностью, игнорируя текстовые инструкции.
+
+### Концепция  
+EditAnimate использует *instruction contrast* – дополнительный член потерь, который заставляет модель акцентировать внимание на мелких различиях, вызванных инструкцией. Это предотвращает «reference shortcut» (копирование референса без учёта текста).
+
+### Как работает  
+1. **Flow‑matching**: модель обучается предсказывать потоки движения из изображения и видео‑референса.  
+2. **Instruction contrast**: добавляется дополнительный термин, сравнивающий потоки между видео с и без редактирования, чтобы усилить различия, соответствующие инструкции.  
+3. Обучение проводится только на синтетически рендеренных видео, но модель затем применима к реальным людям, анимированным и животным персонажам.
+
+### Результаты авторов  
+- Улучшенное соблюдение инструкций по сравнению с существующими методами и коммерческими системами.  
+- Стабильная работа на реальных видео и различных типах персонажей.  
+- Нет количественных метрик в аннотации, но авторы утверждают превосходство по качеству.
+
+### Ограничения  
+- Данные о точных численных показателях (точность, скорость) отсутствуют.  
+- Обучение требует большого объёма рендеренных видео.  
+- Возможны проблемы с очень сложными инструкциями, которые требуют глобальных изменений.
+
+### Практическое применение  
+- Создание анимаций для игр и фильмов с возможностью редактирования движений по тексту.  
+- Инструмент для художников и дизайнеров, позволяющий быстро менять детали движения без ручной анимации.
+
+### Применимость по направлениям  
+- Computer Vision — Да, решение задачи компьютерного зрения.  
+- LLM/NLP — Да, использует текстовые инструкции.  
+- Embedded/MCU — Нет, требуются ресурсы GPU и память для генерации видео.  
+- Mobile — Нет, высокая вычислительная нагрузка и память.  
+- Robotics — Возможно, если интегрировать в систему планирования движения.  
+- CPU inference — Нет, модель ориентирована на GPU.  
+- GPU/NPU inference — Да, оптимально для GPU/NPU.  
+- Training — Да, но требует большого объёма данных.  
+- Memory — Нет, потребность в больших VRAM.  
+- Energy efficiency — Нет, энергоёмкая генерация видео.  
+- Architectures — Да, использует архитектуру генеративных моделей.  
+- Audio/Speech — Нет, не относится к аудио.  
+- Time series — Да, работа с временными последовательностями видео.  
+- Generative AI — Да, генерация новых видео.  
+- Reinforcement learning — Нет, не использует RL.  
+- Scientific ML — Нет, не предназначено для научных задач.
+
+### Эксперимент  
+Авторы обучали EditAnimate на синтетически рендеренных видео, а затем оценивали его на реальных людях, анимированных и животных персонажах. В сравнении с существующими методами и коммерческими системами модель демонстрировала лучшую способность выполнять указанные изменения, сохраняя остальную часть движения. Конкретные метрики (PSNR, SSIM, пользовательские оценки) не приведены в аннотации.
+**Исходная аннотация (EN):**
+
+Character image animation aims to animate a character in a still image using the motion from a reference video, and existing methods are designed to reproduce this motion faithfully. However, creators often need to modify specific motion attributes in real-world videos, such as the direction of movement or the pose of a limb, while preserving the rest of the motion. We present EditAnimate, a method that follows the reference video while making edits specified by a text instruction. We find that naively fine-tuning video generative models on pairs of videos with and without the requested edits leads to a failure we call the reference shortcut: the model tends to copy the reference motion and ignore the instruction. It occurs because the image and the reference video determine most of the target video, allowing the model to achieve a low training loss without following the instruction. To address this problem, we propose the instruction contrast, an additional term in the flow-matching objective that encourages the model to focus on fine-grained motion differences induced by the text instruction. Although fine-tuned only on rendered videos, EditAnimate generalizes to real people and filmed motions, as well as to cartoon and animal characters. On in-the-wild videos, it makes the requested edits while preserving the remaining reference motion better than all compared methods, including commercial systems.
+
 
 ## MobileRUA: An Agent Framework for Household Mobile Manipulation
 https://arxiv.org/abs/2612.14377
