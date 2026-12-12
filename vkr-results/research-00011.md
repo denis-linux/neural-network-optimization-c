@@ -1226,6 +1226,81 @@ CoarseHammer – это *data‑independent* атака, которая выби
 
 Model quantization improves the efficiency of deep neural networks (DNNs) and their resilience to random bit flips. However, quantized DNNs retain small high-precision tensors for numerical stability. We show that this quantization asymmetry concentrates bit-flip vulnerability in these tensors. We propose CoarseHammer, a data-independent attack that accepts any target bit without knowing parameter values, gradients, or data. Under ideal fault placement, CoarseHammer reduces six CNNs and four LLMs to random-guess accuracy in 81.5-100% of runs, with median successful runs requiring at most 24 flips. On DRAM models with ultra-low Rowhammer vulnerability (0.01 flippable bits per million), CoarseHammer outperforms BFA, DeepHammer, and B3FA across six evaluated models, succeeding in up to 84% of runs while none of the baselines succeed. On a real system, despite address space layout randomization and without the model file, CoarseHammer brings the median accuracy of all ten models within 2.2% of random-guess accuracy.
 
+<!-- paper-id: arxiv:2611.24648 -->
+## Zonotopic Analysis of Quantization Error in Neural Networks
+http://arxiv.org/abs/2611.24648v1
+
+### Проблема  
+В квантованных нейросетях точность ограничена дискретными операциями округления и обрезки, что приводит к непредсказуемому «квантовому» шуму. Текущие методы оценки ошибки (символьные DRA, линейные аппроксимации) либо слишком медленные, либо дают слишком широкие (неполезные) границы.
+
+### Концепция  
+Использовать **зонотоны** как абстрактный интерпретатор для квантованных ReLU‑сетей. Введён один «round‑clamp» трансформер, который одновременно моделирует округление и обрезку. Для более точных оценок применяются **ограниченные зонотоны** (constrained zonotopes), добавляющие линейные ограничения, тем самым сужая интервалы ошибок.
+
+### Как работает  
+1. **Абстракция входа**: входные данные представляются как zonotope (центр + векторы размаха).  
+2. **Проброс через слои**: каждый линейный слой пропускается через affine‑transform, а ReLU‑слой обрабатывается с помощью round‑clamp трансформера.  
+3. **Ограничения**: после каждого слоя добавляются линейные ограничения (например, bounds на активации), превращая zonotope в constrained zonotope.  
+4. **Вывод**: после последнего слоя получаем zonotope, описывающий диапазон выходных значений и, следовательно, диапазон квантовки‑ошибки.
+
+### Результаты авторов  
+- На ACAS Xu:  
+  - **Сокращение ширины ошибок**: 70–85 % по сравнению с QEBVerif (символьный DRA) при малых радиусах r = 3, 6.  
+  - **Сокращение времени**: 65–80 % ускорения.  
+  - **Plain zonotope**: почти 300‑кратное ускорение, при этом границы остаются конкурентоспособными.  
+- При больших радиусах DRA иногда даёт более точные границы, но остаётся медленнее.
+
+### Ограничения  
+- Эффективность сильно зависит от битовой ширины: при больших битах улучшения менее заметны.  
+- Метод не учитывает динамическое распределение ошибок (только интервалы).  
+- Требует линейных ограничений, которые могут быть трудны для сложных архитектур (например, с большим числом нелинейностей).  
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения / оборудование |
+|----------|--------------|--------------|------------------|---------------------------|
+| **Проверка надёжности в автономных системах** (ACAS Xu‑подобные задачи) | Слой верификации перед запуском модели | Добавить zonotope‑трансформер в pipeline верификации | Уменьшение времени проверки, более точные границы ошибок → более надёжные решения | Требует CPU/GPU для расчёта zonotонов, но не требует GPU‑ускорения |
+| **Квантованное обучение с гарантированными границами** | Перед обучением в качестве loss‑term | Ввести loss, пропорциональный ширине zonotope‑ошибки | Стабильное обучение, уменьшение переобучения | Необходимо хранить zonotope‑структуры, увеличивает память |
+| **Пост‑обучение оптимизация для edge‑устройств** | В качестве раннего фильтра в runtime | Заменить стандартный округлитель на round‑clamp трансформер | Снижение квантовки‑ошибки без изменения архитектуры | Требует небольших вычислительных ресурсов (CPU) |
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Возможно | Зонотоны применимы к линейным слоям, но ReLU‑сети в CV часто содержат сложные блоки (BatchNorm, residuals) – требуется адаптация |
+| LLM/NLP | Нет | Модели LLM используют большие матрицы и нелинейности (softmax), где zonotope‑трансформер не покрывает |
+| Embedded/MCU | Да | Простые линейные слои и ReLU легко реализуются; ограниченные ресурсы позволяют хранить zonotope‑структуры |
+| Mobile | Возможно | Требуется баланс между точностью и энергопотреблением; zonotope‑трансформер может быть интегрирован в NPU‑pipeline |
+| Robotics | Возможно | Для задач с ограниченными датчиками (например, автономный полет) полезно иметь точные границы ошибок |
+| CPU inference | Да | Алгоритм полностью совместим с CPU‑вычислениями, без GPU‑ускорения |
+| GPU/NPU inference | Да | Zonotope‑операции можно векторизовать, но требуют дополнительной реализации |
+| Training | Возможно | Включение zonotope‑loss возможно, но увеличивает сложность обучения |
+| Memory | Да | Zonotope‑структуры компактны (центр + векторы размаха) |
+| Energy efficiency | Да | Уменьшение квантовки‑ошибки может снизить необходимость в дополнительном переподгонке, экономя энергию |
+| Architectures | Возможно | Требует доработки для специфических блоков (BatchNorm, LayerNorm) |
+| Audio/Speech | Возможно | Сети для аудио часто используют ReLU, но также требуют специфических нелинейностей |
+| Time series | Возможно | Подходит для линейных RNN‑подобных структур с ReLU |
+| Generative AI | Нет | Генеративные модели используют сложные нелинейности (tanh, softmax) |
+| Reinforcement learning | Возможно | Для политик с линейными слоями и ReLU можно применить, но требуется дополнительная работа |
+| Scientific ML | Возможно | В научных задачах часто применяются линейные модели, где zonotope‑трансформер полезен |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: стандартный квантованный ReLU‑сет без zonotope‑трансформера (только обычный округлитель).  
+- **Изменение**: заменить округлитель на round‑clamp трансформер, добавить ограниченные зонотоны после каждого слоя.  
+- **Датасет**: MNIST (для простоты) и CIFAR‑10 (для проверки на более сложных изображениях).  
+- **Метрики**:  
+  - Ширина интервала выходных ошибок (меньше лучше).  
+  - Время выполнения верификации (меньше лучше).  
+  - Потребление памяти (меньше лучше).  
+- **Критерий успеха**:  
+  - Сокращение ширины ошибок минимум на 30 % по сравнению с baseline.  
+  - Увеличение скорости верификации минимум на 2×.  
+  - Потребление памяти не превышает baseline более чем на 10 %.  
+
+Если эксперимент не даст улучшений, это будет явным сигналом, что подход не переносится на выбранную архитектуру.
+
+**Исходная аннотация (EN):**
+
+Quantized neural networks achieve computational efficiency by reducing precision, but bounding their quantization error remains a challenge due to discrete rounding and clamping operations. We present a zonotope-based abstract interpretation framework for quantized ReLU feed-forward network verification, introducing a unified round-clamp abstract transformer that jointly handles both operations. We extend this framework to constrained zonotopes, which add linear constraints to tighten bounds, and derive sound quantization error representations. We establish soundness and affine-strip optimality of the round-clamp abstract transformer, as well as convex-hull optimality of its complete constrained formulation. On the ACAS Xu benchmarks, our constrained zonotope method reduces average error-bound widths by approximately 70-85% and runtimes by 65-80% compared to QEBVerif's symbolic DRA propagation at the two smallest tested perturbation radii (r=3 and r=6). These improvements are not uniform across bitwidths, and symbolic DRA achieves tighter bounds at larger radii. Our plain zonotope method delivers competitive sound bounds nearly 300 times faster on average.
+
 <!-- paper-id: arxiv:2611.02042 -->
 ## SANAI: Secure ECC Distributed Keyed Parity Embedded in Weights for Protecting Neural Networks against Bit-Flip Attacks
 http://arxiv.org/abs/2611.02042v1
