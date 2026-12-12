@@ -71,6 +71,73 @@ H2‑DETR использует **гибридную иерархическую �
 
 Distillation from large pretrained vision transformers (ViTs) has made compact ViT backbones competitive for real-time object detection. Yet among the real-time DETRs we compare, ViT-based models tend to lag behind their CNN-based counterparts on small objects at comparable overall accuracy. This gap motivates us to rethink the feature hierarchy of compact ViTs, given the importance of multi-scale representations, particularly high-resolution features, for small-object detection. We introduce H2-DETR, a real-time detector built upon a hierarchical hybrid ViT backbone, which learns fine-scale features directly through high-resolution convolutions and uses global self-attention at coarser resolutions to capture context efficiently. To distill this multi-scale backbone from a plain ViT teacher operating on a single spatial grid, we interpolate features from multiple backbone stages to a common spatial resolution and jointly align them with those of the teacher. On VisDrone, where small objects predominate, the small and medium variants improve AP over ECDet by 3.0 and 3.6 points, respectively. H2-DETR establishes a new state of the art in real-time object detection on COCO. With Objects365 pretraining, H2-DETR improves COCO small-object AP (AP_S) over ECDet by 2.1--3.0 points across four model sizes. Notably, H2-DETR-X achieves 61.0 box AP on COCO, surpassing RF-DETR-2X by 0.9 points with only 41% as many parameters and 1.68times faster inference speed. It also achieves 51.1 mask AP on COCO instance segmentation, surpassing all existing real-time methods.Code and pretrained models are available at https://intellindust-ai-lab.github.io/projects/H2-DETR/.
 
+<!-- paper-id: arxiv:2612.13611 -->
+## VAGA: Towards Scalable Subtask Supervision for Robot Foundation Models
+https://arxiv.org/abs/2612.13611
+
+### Проблема  
+Robot foundation models обычно разрушают сложные задачи на подзадачи, но для обучения высокоуровневого планировщика нужны точные временные метки подзадач. Текущие датасеты содержат только инструкции на уровне эпизода, а существующие методы, основанные на VLM, часто пропускают ключевые события в видео робота, что приводит к плохой разметке.
+
+### Концепция  
+VAGA (Visual Action‑Grounded subtask Annotation) использует изменения в паттернах движения отдельных частей робота как сигнал о переходе между подзадачами.  
+1. **Обнаружение границ** – анализ визуальных наблюдений вокруг изменений движения.  
+2. **Подтверждение границ** – применение VLM к кадрам границы для группировки событий в логические подзадачи.
+
+### Как работает  
+1. **Feature extraction** – извлекаются признаки движения (например, траектории суставов) из видеопотока.  
+2. **Change detection** – применяются пороговые или статистические методы (например, CUSUM) к временным рядам признаков, чтобы найти точки резкого изменения.  
+3. **Boundary framing** – вокруг каждой точки берутся несколько кадров (перед и после).  
+4. **VLM aggregation** – VLM (например, CLIP‑подобный) оценивает семантическую схожесть кадров, чтобы объединить последовательные события в одну подзадачу.  
+5. **Output** – список временных интервалов с метками подзадач, пригодных для обучения высокоуровневых политик.
+
+### Результаты авторов  
+- На собственном датасете VAGA‑Bench, размеченном вручную, метод показал улучшенную точность границ по сравнению с базовыми VLM‑методами.  
+- В downstream‑задачах обучения роботов (обучение VLA‑политик, world‑моделей) использование VAGA‑метки привело к более стабильному обучению, но конкретные численные показатели не приведены.
+
+### Ограничения  
+- Требует предварительного доступа к видеоданным с высоким кадровым разрешением.  
+- Методы обнаружения границ чувствительны к шуму в траекториях и к разным типам роботов.  
+- Не доказана совместимость с разными архитектурами VLM; возможны проблемы при переносе на менее мощные модели.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Планирование сборки** | Слой планировщика высокого уровня (RL‑policy) | Заменить ручную разметку подзадач на VAGA‑метки | Улучшение качества планов, снижение числа ошибок перехода | Необходима точная сегментация движений, может потребовать дополнительного датчика | ARM CPU + NPU (для VLM inference) |
+| **Обучение VLA‑модели** | Тренировочный пайплайн VLA | Добавить VAGA‑метки как дополнительный сигнал для обучения | Более точная генерация действий, уменьшение ошибок в длинных эпизодах | Требует доработки loss‑функции, возможна переобученность | GPU (для VLM) + CPU (для границ) |
+| **Валидация world‑моделей** | Слой предсказания динамики | Использовать VAGA‑метки для разметки событий в обучающем наборе | Улучшенная точность предсказания переходов состояний | Необходима согласованность между VLM и world‑моделью | GPU/NPU |
+
+### Применимость по направлениям  
+- Computer Vision – Да: метод напрямую использует визуальные признаки.  
+- LLM/NLP – Нет: не использует языковые модели.  
+- Embedded/MCU – Нет: требует сложных VLM и обработки видео.  
+- Mobile – Возможно: при наличии NPU для VLM, но ограничено памятью.  
+- Robotics – Да: ориентирован на задачи роботов.  
+- CPU inference – Да: границы можно вычислять на CPU.  
+- GPU/NPU inference – Да: VLM требует GPU/NPU.  
+- Training – Да: используется как дополнительный сигнал.  
+- Memory – Нет: хранение видео и признаков может быть большим.  
+- Energy efficiency – Нет: высокие требования к вычислениям.  
+- Architectures – Да: можно интегрировать в существующие пайплайны.  
+- Audio/Speech – Нет: не рассматривается звук.  
+- Time series – Да: анализ временных рядов движений.  
+- Generative AI – Нет: не генерирует контент.  
+- Reinforcement learning – Да: улучшает обучение RL‑политик.  
+- Scientific ML – Нет: не специфично для научных задач.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – стандартный VLA‑политик, обученный на эпизодических инструкциях без подзадач.  
+- **Изменение** – добавить VAGA‑метки как дополнительный сигнал в loss‑функцию (например, KL‑дивергенция между предсказанными и VAGA‑метками).  
+- **Датасет** – взять часть VAGA‑Bench, разделив её на train/val.  
+- **Метрики** – (1) точность предсказания границ (IoU), (2) среднее время отклика планировщика, (3) количество ошибок перехода в тестовой среде.  
+- **Критерий успеха** – улучшение IoU на ≥10 % и снижение ошибок перехода на ≥5 % по сравнению с baseline.  
+- **Оборудование** – один GPU (NVIDIA RTX 3090) для VLM, один ARM Cortex‑A55 для границ.  
+- **Потенциальные риски** – переобучение на VAGA‑метки, если они содержат шум; необходимость дополнительного времени инференса.
+
+**Исходная аннотация (EN):**
+
+Recent robot foundation models use high-level policies to decompose complex tasks into executable subtasks, reducing the reasoning burden on low-level vision-language-action (VLA) policies. However, most existing robot datasets provide only episode-level instructions, lacking the temporally aligned subtask annotations needed to supervise high-level planning and subtask-conditioned action generation. Existing approaches based on vision-language models (VLMs) can overlook key events in robot videos, limiting the accuracy of subtask annotations. To address this issue, we propose Visual Action-Grounded subtask Annotation (VAGA). Our key insight is that visual observations around changes in the motion patterns of individual robot body parts provide key evidence of task progress. VAGA detects visual signal changes to localize action event boundaries, then uses visual evidence from boundary frames to guide a VLM in aggregating action events into subtasks. Experiments on our human-annotated VAGA-Bench and downstream robot learning tasks demonstrate improved temporal annotation quality and effective supervision for high-level policies, VLA models, and world models. The project page of this work is available at https://hu-zijing.github.io/VAGA/
+
 <!-- paper-id: arxiv:2612.14377 -->
 ## MobileRUA: An Agent Framework for Household Mobile Manipulation
 https://arxiv.org/abs/2612.14377
