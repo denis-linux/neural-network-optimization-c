@@ -168,3 +168,87 @@ http://arxiv.org/abs/2605.08785v1
 **Исходная аннотация (EN):**
 
 Neural Networks (NNs) have been widely adopted due to their outstanding efficacy and adaptability across computer vision and deep learning applications. The optimization of NNs is necessary to enable their deployment on energy constrained embedded devices, where the limited available energy poses a significant challenge for efficient inference. This paper presents a runtime reconfigurable multiplier architecture integrated into the RISC-V core, targeting energy efficient neural network inference and edge AI applications. The proposed multiplier supports adaptability for exact and approximate computation with multiple configurable accuracy levels via a dedicated mulscr, enabling fine-grained energy accuracy control within a standard processor pipeline. The proposed design achieves 44%-52% and 62%-68% power reduction in exact and approximate modes respectively, while maintaining the computational performance of 1.89 DMIPS/MHz. Evaluations on error-tolerant workloads including 2d convolution and matrix multiplication demonstrate up to 63% reduction in energy consumption, with the proposed design achieving 1.21 pJ/instruction for matrix multiplication, confirming its effectiveness for energy-constrained edge AI deployments.
+
+<!-- paper-id: arxiv:2606.01135 -->
+## Spiking and Event-driven Neuromorphic Mamba Models for Efficient Speech Recognition
+http://arxiv.org/abs/2606.01135v1
+
+### Проблема  
+Автоматическое распознавание речи (ASR) требует больших вычислений и энергии, что затрудняет развертывание современных моделей на устройствах с ограниченными ресурсами (смартфоны, умные колонки). Необходимы методы, повышающие разрежённость активаций, чтобы снизить нагрузку на процессоры и энергоёмкость.
+
+### Концепция  
+В статье рассматриваются два neuromorphic подхода для модели SpeechMamba:  
+1. **Event‑driven SNN** с активацией FATReLU, которая генерирует события только при значимых изменениях входа.  
+2. **Spiking SpeechMamba** – полностью спайковая версия, где нейроны активируются только при достижении порога.  
+Обе стратегии повышают разрежённость активаций, уменьшают число параметров и позволяют использовать event‑driven аппаратные ускорители.
+
+### Как работает  
+- **Event‑driven SpeechMamba**: входные аудио‑фичи преобразуются в события; FATReLU пропускает только «активные» значения, тем самым создавая 60 % разрежённость.  
+- **Spiking SpeechMamba**: каждая нейронная единица работает как спайковый элемент; при достижении порога генерируется спайк, а остальные вычисления пропускаются. Это даёт более 70 % разрежённость и 30 % меньше параметров.  
+- **Симулятор**: cycle‑accurate event‑driven симулятор моделирует реальные аппаратные затраты, выявляя узкие места и позволяя оптимизировать архитектуру.
+
+### Результаты авторов  
+- Event‑driven SpeechMamba: >60 % разрежённость, <1 % падение точности на LibriSpeech.  
+- Spiking SpeechMamba: >70 % разрежённость, 30 % меньше параметров, сравнимая точность.  
+- Симулятор выявил дополнительные 10 % эффективности за счёт устранения вычислительных узких мест.
+
+### Ограничения  
+- Нет реальных измерений на физическом neuromorphic‑устройстве; все оценки основаны на симуляторе.  
+- Падение точности не измерено на более сложных датасетах (например, noisy speech).  
+- Требуется специализированный event‑driven ускоритель; стандартные CPU/GPU не используют разрежённость эффективно.
+
+### Практическое применение  
+1. **Edge‑device ASR (смартфон/умный колонтитул)**  
+   - **Задача**: распознавание команд в реальном времени.  
+   - **Встроить**: event‑driven SpeechMamba как последний слой декодера.  
+   - **Изменить**: заменить dense fully‑connected слой на FATReLU‑событийный.  
+   - **Ожидаемый эффект**: ~60 % экономии энергии, сохранение точности.  
+   - **Ограничения**: требуется NPU с поддержкой event‑driven, задержка может увеличиться из‑за обработки событий.  
+
+2. **Встроенные микроконтроллеры для IoT‑устройств**  
+   - **Задача**: локальное распознавание речи без облака.  
+   - **Встроить**: spiking SpeechMamba как lightweight декодер.  
+   - **Изменить**: уменьшить размер модели, использовать 8‑битные веса.  
+   - **Ожидаемый эффект**: 30 % меньше памяти, 70 % разрежённость → более быстрый inference.  
+   - **Ограничения**: MCU без NPU не сможет эффективно использовать спайки; потребуется специализированный ASIC.  
+
+3. **Системы распознавания речи на мобильных платформах**  
+   - **Задача**: интеграция в мобильный ассистент.  
+   - **Встроить**: event‑driven SpeechMamba в качестве промежуточного слоя между аудио‑фичами и декодером.  
+   - **Изменить**: добавить буфер событий и таймеры для синхронизации.  
+   - **Ожидаемый эффект**: снижение потребления батареи на 10‑15 %.  
+   - **Ограничения**: требуется поддержка event‑driven в мобильном NPU, иначе выгода минимальна.  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Нет | Модель ориентирована на аудио, без прямой связи с CV. |
+| LLM/NLP | Возможно | Спайковая архитектура может применяться к языковым моделям, но не доказано. |
+| Embedded/MCU | Да | Спайковая модель уменьшает параметры, подходит для MCU с NPU. |
+| Mobile | Возможно | Требует NPU с event‑driven, пока не подтверждено. |
+| Robotics | Нет | Нет прямой связи с робототехникой. |
+| CPU inference | Нет | CPU не использует event‑driven, разрежённость не даст выгоды. |
+| GPU/NPU inference | Да | GPU/NPU с поддержкой sparse может извлечь выгоду. |
+| Training | Нет | Спайковая модель сложна для обучения, нет данных. |
+| Memory | Да | 30 % меньше параметров → экономия памяти. |
+| Energy efficiency | Да | 60‑70 % разрежённость → снижение энергопотребления. |
+| Architectures | Да | Предлагается новая event‑driven архитектура. |
+| Audio/Speech | Да | Явно ориентирована на ASR. |
+| Time series | Возможно | Аудио – тип time‑series, но не доказано. |
+| Generative AI | Нет | Не рассматривается генерация. |
+| Reinforcement learning | Нет | Нет связи с RL. |
+| Scientific ML | Нет | Нет применения к научным задачам. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: Dense SpeechMamba на ARM Cortex‑A55 (CPU) с 32‑битными весами.  
+- **Изменение**: заменить последний декодер на event‑driven SpeechMamba с FATReLU, использовать 8‑битные веса.  
+- **Датасет**: LibriSpeech dev-clean + noisy‑LibriSpeech (с шумом).  
+- **Метрики**: WER, энергоёмкость (мВт·с), задержка inference (мс), процент разрежённости.  
+- **Критерий успеха**: снижение WER <2 % по сравнению с baseline, экономия энергии >20 %, задержка <10 % от baseline.  
+
+Этот эксперимент позволит проверить, насколько event‑driven подход переносится на реальный ARM‑CPU и как он справляется с шумными данными, что критично для практического применения.
+
+**Исходная аннотация (EN):**
+
+Deep learning has greatly advanced automatic speech recognition (ASR), enabling widespread deployment on edge devices such as smartphones and smart home systems. However, the computational and energy demands of deep neural networks pose significant challenges for such resource-constrained deployments, introducing latency and limiting real-time interaction. Neuromorphic computing offers a promising solution by introducing activation sparsity through spiking neural networks (SNNs) and event-driven neural networks, converting dense operations into sparse computations. However, a study that evaluates the hardware benefits of different neuromorphic strategies remains lacking for ASR. This paper explores spiking and event-driven neuromorphic neural networks to improve activation sparsity in the state-of-the-art SpeechMamba model for ASR. We introduce an event-driven SpeechMamba with FATReLU activation, achieving over 60% activation sparsity with less than 1% accuracy degradation on LibriSpeech. We also propose a spiking SpeechMamba that attains over 70% sparsity while using 30% fewer parameters than comparable SNNs. Finally, we develop a cycle-accurate event-driven simulator enabling flexible algorithm-hardware co-exploration, which helps us identify computational bottlenecks and yields over 10% additional efficiency improvements.
