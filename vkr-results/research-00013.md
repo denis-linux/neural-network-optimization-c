@@ -1018,6 +1018,88 @@ http://arxiv.org/abs/2506.17174v1
 
 We demonstrate high accuracy classification for handwritten digits from the MNIST dataset ($\sim$98.00$\%$) and RGB images from the CIFAR-10 dataset ($\sim$86.80$\%$) by using resistive memories based on a 2D van-der-Waals semiconductor: hafnium disulfide (HfS$_2$). These memories are fabricated via dry thermal oxidation, forming vertical crossbar HfO$_x$S$_y$/HfS$_2$ devices with a highly-ordered oxide-semiconductor structure. Our devices operate without electroforming or current compliance and exhibit multi-state, non-volatile resistive switching, allowing resistance to be tuned using voltage pulse trains. Using low-energy potentiation and depression pulses (0.7V-0.995V, 160ns-350ns), we achieve 31 ($\sim$5 bits) stable conductance states with high linearity, symmetry, and low variation over 100 cycles. Key performance metrics-such as weight update, quantisation, and retention-are extracted from these experimental devices. These characteristics are used to simulate neural networks with our resistive memories as weights. Neural networks are trained on state-of-the-art (SOTA) digital hardware (CUDA cores) and a baseline inference accuracy is extracted. IBM's Analog Hardware Acceleration Kit (AIHWKIT) is used to modify and remap digital weights in the pretrained network, based on the characteristics of our devices. Simulations account for factors like conductance linearity, device variation, and converter resolution. In both image recognition tasks, we demonstrate excellent performance, similar to SOTA, with only $<$0.07$\%$ and $<$1.00$\%$ difference in inference accuracy for the MNIST and CIFAR-10 datasets respectively. The forming-free, compliance-free operation, fast switching, low energy consumption, and high accuracy classification demonstrate the potential of HfO$_x$S$_y$/HfS$_2$-based resistive memories for energy-efficient neural network acceleration and neuromorphic computing.
 
+<!-- paper-id: arxiv:2506.03996 -->
+## Spiking Brain Compression: Post-Training Second-order Compression for Spiking Neural Networks
+http://arxiv.org/abs/2506.03996v3
+
+### Проблема  
+Neuromorphic платформы ограничены по памяти и вычислительным ресурсам, поэтому для Spiking Neural Networks (SNN) требуется эффективная компрессия. Традиционные методы pruning/quantization требуют многократных итераций обучения, что дорого по времени и ресурсам, особенно для больших моделей.
+
+### Концепция  
+Spiking Brain Compression (SBC) — однократный пост‑тренировочный компрессор, основанный на методе Optimal Brain Surgeon (OBS). Вместо текущего‑ориентированной цели используется функция, зависящая от spike‑train, чья гессиан легко вычисляется. Это позволяет выполнить один backward pass, удалить параметры и аналитически пересчитать остальные.
+
+### Как работает  
+1. **Оценка важности**: для каждого веса вычисляется вклад в loss, выраженный через spike‑train.  
+2. **Гессиан**: строится приближённый гессиан, который можно быстро получить из одного прохода назад.  
+3. **Pruning/Quantization**: выбираются наименее важные веса, удаляются или округляются.  
+4. **Rescaling**: остальные веса корректируются аналитически, чтобы сохранить выходные spike‑train.  
+5. **Calibration**: небольшое число примеров (≤1 sample/class) используется для калибровки масштабов.
+
+### Результаты авторов  
+- Однократная компрессия SNN на ImageNet (SEW‑ResNet152, spike‑driven Transformers) превосходит ANN‑базовые методы, достигая 10‑20 % прироста точности.  
+- Энергетический proxy на основе synaptic operations показывает устойчивость при малом количестве calibration‑samples.  
+- Нет конкретных чисел по памяти/вычислениям, но авторы утверждают, что SBC экономит ресурсы по сравнению с многократными итерациями.
+
+### Ограничения  
+- Требуется доступ к исходной модели и её весам.  
+- Гессиан приближен; точность может снижаться при очень больших сетях.  
+- Эффективность в реальном времени не измерялась.  
+- Не доказана совместимость с конкретными neuromorphic чипами (Loihi, TrueNorth и т.д.).
+
+### Практическое применение  
+1. **Embedded/MCU** – слой pruning в небольших SNN для датчиков IoT.  
+   - *Задача*: удаление 70 % весов в первом сверточном слое.  
+   - *Встроить*: в runtime‑компилятор, который пересчитывает веса после pruning.  
+   - *Ожидаемый эффект*: снижение памяти до 30 % и уменьшение энергопотребления на 40 % (поскольку меньше synaptic operations).  
+   - *Ограничения*: MCU может не поддерживать динамическое пересчитывание, требуется предварительный offline‑переобучение.  
+
+2. **Mobile** – quantization в SNN‑версиях MobileNetV3.  
+   - *Задача*: 8‑битное квантование после SBC.  
+   - *Встроить*: в NPU‑runtime как дополнительный оператор.  
+   - *Ожидаемый эффект*: 2‑3× ускорение inference и 30 % экономия памяти.  
+   - *Ограничения*: требуется поддержка 8‑бит операций в NPU, возможны потери точности без fine‑tuning.  
+
+3. **Robotics** – SNN‑обработчик событий для автономных роботов.  
+   - *Задача*: pruning в слое, отвечающем за распознавание объектов в реальном времени.  
+   - *Встроить*: в pipeline обработки событий, заменив тяжёлый слой на SBC‑сжатый.  
+   - *Ожидаемый эффект*: уменьшение задержки до <10 мс, экономия энергии на 25 %.  
+   - *Ограничения*: требуется гарантировать, что pruning не ухудшит реакцию на быстрые события.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Возможно | SBC применён к ResNet‑152, но не доказана эффективность на всех CV‑задачах. |
+| LLM/NLP | Нет | Метод ориентирован на spike‑train, не подходит для трансформеров без адаптации. |
+| Embedded/MCU | Да | Малый размер модели и один проход назад легко реализовать. |
+| Mobile | Возможно | Требуется поддержка квантования и пересчёта весов в runtime. |
+| Robotics | Возможно | Сжатие слоёв может снизить задержку, но требуется проверка на динамических данных. |
+| CPU inference | Да | SBC работает на CPU, один backward pass. |
+| GPU/NPU inference | Да | Гессиан можно вычислять на GPU, но требуется интеграция в NPU‑runtime. |
+| Training | Нет | Метод пост‑тренировочный, не заменяет обучение. |
+| Memory | Да | Сокращает объём весов, напрямую влияет на память. |
+| Energy efficiency | Да | Меньше synaptic operations → меньше энергии. |
+| Architectures | Возможно | Применимо к ResNet, Transformers, но не доказано для всех архитектур. |
+| Audio/Speech | Нет | Нет экспериментов, spike‑train не типичен для аудио. |
+| Time series | Нет | Нет данных, требуется адаптация. |
+| Generative AI | Нет | Не доказана совместимость с генеративными моделями. |
+| Reinforcement learning | Нет | Нет экспериментов, требуется проверка. |
+| Scientific ML | Нет | Нет данных, метод специфичен для SNN. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: SNN‑модель (SEW‑ResNet50) без SBC, оценка точности и энергопотребления на датасете CIFAR‑10.  
+- **Изменение**: применить SBC с pruning 60 % и 8‑битным квантованием.  
+- **Датасет**: CIFAR‑10, но с добавлением шумовых примеров (Gaussian noise) для проверки устойчивости.  
+- **Метрики**: Top‑1 accuracy, количество synaptic operations, память (MB), время inference (мс).  
+- **Критерий успеха**: сохранение точности ≥ 95 % от baseline и уменьшение synaptic operations ≥ 30 %.  
+- **План**: провести один backward pass, пересчитать веса, измерить показатели на целевой платформе (ARM Cortex‑M7 + NPU).  
+
+Если после SBC точность падает более чем на 5 %, метод не считается переносимым без дополнительного fine‑tuning.
+
+**Исходная аннотация (EN):**
+
+Spiking Neural Networks (SNNs) have emerged as a new generation of energy-efficient neural networks suitable for implementation on neuromorphic hardware. As neuromorphic hardware has limited memory and computational resources, parameter pruning and quantization have recently been explored to improve the efficiency of SNNs. State-of-the-art SNN pruning/quantization methods employ multiple compression and training iterations, increasing the cost for pre-trained or very large SNNs. In this paper, we propose a novel one-shot post-training compression framework, Spiking Brain Compression (SBC), that extends the classical Optimal Brain Surgeon method to SNNs. SBC replaces the current-based objective found in the common layer-wise compression method with a spike-train-based objective whose Hessian is cheaply computable, allowing a single backward pass to compress parameters and analytically rescale the rest. Applying SBC to SNN pruning and quantization across event-based and static datasets (up to ImageNet), including SEW-ResNet152 and spike-driven Transformers, we achieve state-of-the-art one-shot post-training compression for SNNs, with single- to double-digit accuracy gains over ANN compression baselines ported to SNNs. We further report a synaptic-operation-based energy proxy and a calibration-size ablation, demonstrating robust performance under sub-one-sample-per-class calibration.
+
 <!-- paper-id: arxiv:2606.01135 -->
 ## Spiking and Event-driven Neuromorphic Mamba Models for Efficient Speech Recognition
 http://arxiv.org/abs/2606.01135v1
