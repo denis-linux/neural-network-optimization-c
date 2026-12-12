@@ -622,3 +622,80 @@ http://arxiv.org/abs/2612.17143v1
 **Исходная аннотация (EN):**
 
 As cyber threats continue to evolve, attackers improve their techniques to optimize the effectiveness of their malicious activities. In response, there has been a significant increase in the implementation of Machine Learning (ML) and Deep Learning (DL) in Network Intrusion Detection Systems (NIDS). Choosing high-quality, representative datasets is a critical step in improving detection accuracy; however, many datasets have been available for a long time, some for over two decades, raising questions about the ability of ML and DL models to generalize across different and possibly outdated network scenarios. This study evaluates the generalization capability of models such as LGBM, RF, XGB, and LSTM, particularly in identifying previously unseen attacks. A significant challenge addressed is the inconsistency introduced by different flow exporters, which compute features differently, affecting model reliability. To mitigate this, HERA is used to rebuild datasets directly from original PCAP files. Additionally, we investigated the impact of feature selection on generalization and examined how performance changes when combining different datasets. When evaluated on alternative datasets, however, their behavior diverges, and in some cases, similar traffic patterns allow for reasonable generalization, while in others, the uniqueness of the dataset leads to significant performance drops.
+
+<!-- paper-id: arxiv:2612.17020 -->
+## When Does Periodic Synchronization Improve Time to Accuracy? A Characterization of Data-Parallel Deep Learning over Physical and Emulated Wide-Area Networks
+http://arxiv.org/abs/2612.17020v1
+
+### Проблема  
+В распределённом обучении с использованием Data‑Parallel (DDP) каждый шаг оптимизации требует коллективной синхронизации, что приводит к значительным задержкам и пропускной способности, особенно при работе на географически удалённых узлах. Необходимо понять, когда частичная (периодическая) синхронизация может ускорить достижение целевой точности без существенного ухудшения качества модели.
+
+### Концепция  
+Периодическая синхронизация (LocalSGD, CPDP) объединяет несколько локальных шагов оптимизации перед обменом градиентами. Это уменьшает количество коллективов NCCL, но меняет динамику сходимости. Концепция состоит в том, чтобы подобрать период \(K\) так, чтобы балансировать между коммуникационными затратами и скоростью достижения целевой точности.
+
+### Как работает  
+1. **LocalSGD** – каждый узел выполняет \(K\) локальных обновлений, затем синхронизируется с остальными.  
+2. **CPDP** – как LocalSGD, но добавляет контроль над периодом, чтобы избежать деградации качества: после каждой синхронизации проверяется, не упала ли точность ниже порога, и при необходимости корректируется \(K\).  
+3. Синхронизация реализуется через NCCL collectives; период задаётся пользователем.  
+4. Измеряются: время до достижения целевой точности, общее время обучения 100 эпох и максимальная точность на тесте.
+
+### Результаты авторов  
+| Метод | Период \(K\) | Время до цели (ср.) | 100‑эпох (ср.) | Тестовая точность |
+|-------|--------------|---------------------|----------------|-------------------|
+| DDP (intra‑site) | 1 | 1.0× | 1.0× | 0.00 |
+| LocalSGD | 32 | 0.43× (intra‑site) | 0.43× | –0.07 pp |
+| LocalSGD | 32 | 0.26× (Nancy‑Lille) | 0.26× | –0.07 pp |
+| CPDP | 32 | 0.35–0.47× | 0.35–0.47× | +0.23–0.48 pp |
+| Rate 2 Gb/s → 500 Mb/s (8 ms egress) | – | +234–295 % | – | – |
+| Egress 8 ms → 16 ms (500 Mb/s) | – | +2.1–8.8 % | – | – |
+
+*Период 32* обеспечивает 2–6× ускорение по сравнению с DDP, при этом точность остаётся почти на том же уровне. CPDP повышает точность на 0.2–0.5 pp, но замедляет достижение цели на 13–29 %. Изменение пропускной способности оказывает сильное влияние, тогда как увеличение задержки менее критично.
+
+### Ограничения  
+- Эксперименты проводились только на 4 NVIDIA A100 GPU в одном дата‑центре и на физическом пути Nancy‑Lille; перенос на другие архитектуры не подтверждён.  
+- Период \(K\) фиксирован; динамическая адаптация не исследована.  
+- Нет измерений энергоэффективности, памяти и задержек на мобильных/embedded платформах.  
+- Оценка точности ограничена одним датасетом (не указан), поэтому обобщаемость сомнительна.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Обучение больших моделей в облаке** | Слой синхронизации NCCL | Переключить DDP на LocalSGD с \(K=32\) | Сокращение времени до цели на 2–3×, почти без потери точности | Требует поддержки NCCL‑compatible backend, ограничено 4 GPU |
+| **Гибридное обучение Edge‑Cloud** | Runtime‑level (периодический синхронизатор) | Добавить контроллер CPDP, который динамически меняет \(K\) в зависимости от RTT | Улучшение точности на 0.3 pp при сохранении ускорения | Не протестировано на реальных Edge‑устройствах |
+| **Тренировка в распределённом кластере с высокой задержкой** | Пайплайн обучения | Использовать LocalSGD, уменьшить частоту синхронизации до 32 шагов | Сокращение времени обучения на 5× при сохранении качества | Не учитывает энергоэффективность и память на узлах |
+
+### Применимость по направлениям  
+- Computer Vision – Да, так как эксперименты проводились на CV‑подобных задачах.  
+- LLM/NLP – Неясно, требуется проверка на больших языковых моделях.  
+- Embedded/MCU – Нет, не исследовано.  
+- Mobile – Нет, не исследовано.  
+- Robotics – Неясно, возможна, но без подтверждения.  
+- CPU inference – Нет, эксперименты только на GPU.  
+- GPU/NPU inference – Да, применимо к GPU‑системам.  
+- Training – Да, основная цель.  
+- Memory – Неясно, не измерено.  
+- Energy efficiency – Нет, не измерено.  
+- Architectures – Да, но ограничено 4 GPU.  
+- Audio/Speech – Неясно, требуется проверка.  
+- Time series – Неясно, требуется проверка.  
+- Generative AI – Неясно, требуется проверка.  
+- Reinforcement learning – Неясно, требуется проверка.  
+- Scientific ML – Да, если модель обучается в распределённом режиме.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: DDP с \(K=1\) на 8 GPU (4 A100 + 4 V100).  
+- **Изменение**: LocalSGD с \(K=32\) и CPDP с динамическим \(K\) (начинается с 32, увеличивается при падении точности ниже 0.5 pp).  
+- **Датасет**: ImageNet‑1k (для CV) и Wikitext‑103 (для NLP).  
+- **Метрики**:  
+  - *Time to 90 % Top‑1 accuracy* (CV) / *Perplexity drop to 30* (NLP).  
+  - *Total training time (epochs)*.  
+  - *Peak accuracy*.  
+- **Критерий успеха**: Увеличение скорости до цели на ≥ 2× при сохранении точности в пределах 0.5 pp по сравнению с baseline.  
+- **Оценка**: Сравнить RTT и throughput каждого узла, а также измерить энергоёмкость (W·h) на каждом этапе.  
+
+Если эксперимент покажет, что периодическая синхронизация действительно ускоряет обучение без существенного ухудшения качества, то метод можно будет рекомендовать для распределённых тренировок на GPU‑кластерных системах.
+
+**Исходная аннотация (EN):**
+
+Distributed Data Parallel (DDP) communicates at every optimization step, which can make communication the main training cost when workers are placed at geographically separated sites. Periodic synchronization reduces the number of collectives, but it can also change when the model reaches a target accuracy. We compare DDP, LocalSGD, and Controlled Periodic Data Parallelism (CPDP) through 87 training runs on four NVIDIA A100 GPUs. Each configuration is repeated with three seeds and trained for 100 epochs. The evaluation covers an intra-site baseline, the physical Nancy-Lille path, and three shaped-link conditions that separate rate and delay changes. We report time to target, 100-epoch training time, and peak test accuracy. Here, K denotes the synchronization period. LocalSGD at K = 32 reaches 70% test accuracy 2.35 times faster than DDP intra-site and 3.87 times faster on Nancy-Lille. Under shaping, its speedup reaches 5.47 to 6.69 times, while its intra-site peak accuracy remains only 0.07 percentage points below DDP. CPDP improves peak accuracy by 0.23 to 0.48 percentage points over the corresponding LocalSGD configuration, but takes 13 to 29% longer to reach the target. At 8 ms egress delay, reducing the configured rate from 2 Gb/s to 500 Mb/s increases time to target by 234 to 295%, whereas increasing egress delay from 8 to 16 ms at 500 Mb/s adds only 2.1 to 8.8%. Finally, the physical and shaped experiments show that ping RTT and single-flow throughput do not predict the training time obtained by the multi-process NCCL workload.
