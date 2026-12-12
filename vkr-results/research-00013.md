@@ -171,6 +171,75 @@ NANQ (Noise‑Floor‑Aware Mixed‑Precision Non‑Uniform Quantization)
 
 Analog compute-in-memory (CIM) enables energy-efficient neural network inference, but device variation and read noise can severely degrade low-bit quantized models. Existing CIM-oriented quantization methods mainly minimize ideal quantization error, ignoring the hardware noise floor and thus causing inefficient precision allocation. We propose NANQ, a noise-aware mixed-precision non-uniform quantization framework for analog CIM. NANQ models magnitude-dependent weight noise from measured responses of an eFlash CIM array and converts the noise profile into an adaptive quantization density, assigning finer resolution to low-noise regions while avoiding ineffective precision in noise-dominated regions. It further assigns layer-wise bit-widths by identifying each layer's precision saturation point under hardware noise using a unified threshold. On-chip experiments on an eFlash CIM SoC show that, under 2-bit weight-magnitude quantization, NANQ improves vision-model accuracy by 8.05 percentage points and reduces language-model PPL by 54.7% on average over PowerQuant. Mixed-precision NANQ captures most of the gains obtainable from additional quantization resources with only 3.2-3.8 equivalent bits.
 
+<!-- paper-id: arxiv:2607.05445 -->
+## BitFair: A 12-nm Bit-Serial CNN Accelerator with Learnable Early Termination and Adaptive Bit Ordering for Ultra-Low-Power XR Vision
+http://arxiv.org/abs/2607.05445v2
+
+### Проблема  
+XR‑устройства требуют постоянного распознавания с ограничением мощности в несколько ватт и задержкой до 20 мс. Это оставляет лишь несколько миллисекунд для инференса нейросети, поэтому традиционные параллельные ускорители, работающие на фиксированном числе битов, расходуют энергию, даже если итоговый ReLU‑выход будет нулём.
+
+### Концепция  
+BitFair – это совместный софт‑хардварный подход, использующий *бит‑сериал* вычисления с *обучаемой* ранней остановкой (early termination) и *адаптивным* порядком битов.  
+- **Learnable early termination**: для каждого слоя обучаются пороги, при достижении которых частичная сумма уже предсказывает, что после ReLU результат будет ноль, и вычисления прекращаются.  
+- **Adaptive bit ordering**: в каждом слое ищется порядок битов, при котором наиболее информативные биты обрабатываются первыми, увеличивая вероятность ранней остановки без потери точности.
+
+### Как работает  
+1. **Пороговое обучение**: во время обучения сети добавляется регуляризация, которая учит пороги для ранней остановки.  
+2. **Пост‑обучение**: после обучения пороги фиксируются, а порядок битов подбирается с помощью небольшого перебора (или эвристики).  
+3. **Выполнение**: при инференсе каждый бит обрабатывается последовательно; если частичная сумма пересекает порог, дальнейшие биты игнорируются.  
+4. **Питание**: схема поддерживает масштабирование напряжения от 0.55 V до 0.70 V, что позволяет уменьшать энергопотребление в зависимости от нагрузки.
+
+### Результаты авторов  
+- **Энергопотребление**: 0.07 pJ/SOP, 117 BTOPS/W.  
+- **Латентность**: под‑миллисекундная, удовлетворяет 20 мс‑порог XR.  
+- **Точность**: 96.5 % на DVS128 Gesture, 97.7 % на N‑MNIST.  
+- **Эффективность**: 4–22× лучше предыдущих XR‑акселераторов, плюс до 9.2 % прирост точности.
+
+### Ограничения  
+- **Пороговая настройка**: требует дополнительного этапа обучения и может быть чувствительна к распределению данных.  
+- **Порядок битов**: поиск оптимального порядка может быть дорогим для больших слоёв.  
+- **Платформы**: реализовано только на 12‑нм FinFET; перенос на более старые технологии не подтверждён.  
+- **Питание**: масштабирование напряжения требует специализированного контроллера.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Видеодетекция в AR‑гарнитуре** | Слой свертки, предобработка | Добавить раннюю остановку в первых 3‑4 слоях | Сокращение энергопотребления на 30‑50 %, сохранение точности | Требуется точная настройка порогов под конкретный датасет |
+| **Распознавание жестов на носимом устройстве** | Полносвязный слой после сверток | Перестроить порядок битов для ускорения | Уменьшение задержки до 1 мс, экономия энергии | Пороговые значения чувствительны к изменению освещения |
+| **Инференс на мобильном NPU** | Встроенный бит‑сериал модуль | Интегрировать в существующий NPU‑runtime как «оптимизированный» оператор | Улучшение BTOPS/W на 20 % при сохранении 10 мс‑периода | Необходимо совместимость с ARM‑CPU и ограниченная память |
+
+### Применимость по направлениям  
+- Computer Vision – Да, напрямую для сверточных слоёв.  
+- LLM/NLP – Нет, модель ориентирована на сверточные сети.  
+- Embedded/MCU – Возможно, но требует поддержки бит‑сериал вычислений и масштабирования напряжения.  
+- Mobile – Да, при наличии NPU/FPGA с бит‑сериалом.  
+- Robotics – Да, для визуальных датчиков с низкой энергией.  
+- CPU inference – Нет, неэффективно без специализированного бит‑сериал кода.  
+- GPU/NPU inference – Возможно, если NPU поддерживает бит‑сериал.  
+- Training – Нет, метод предназначен только для инференса.  
+- Memory – Да, 104 KB on‑chip памяти достаточно для небольших моделей.  
+- Energy efficiency – Да, основной фокус.  
+- Architectures – Да, можно использовать как модуль в более крупной системе.  
+- Audio/Speech – Нет, не предназначено для 1‑D сигналов.  
+- Time series – Нет, пока не доказано.  
+- Generative AI – Нет, не подходит для генеративных моделей.  
+- Reinforcement learning – Нет, не доказано.  
+- Scientific ML – Нет, пока не проверено.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: обычный бит‑сериал ускоритель без ранней остановки и фиксированный порядок битов.  
+- **Изменение**: добавить learnable early termination и оптимальный порядок битов, как в BitFair.  
+- **Датасет**: TinyImageNet (200 классов, 64×64) – более сложный, чем DVS128.  
+- **Метрика**: Energy‑delay product (EDP) и Top‑1 точность.  
+- **Критерий успеха**: снижение EDP минимум на 30 % при сохранении точности в пределах 1 % от baseline.  
+
+Такой эксперимент покажет, насколько переносимый подход работает на более сложных задачах и в условиях ограниченных ресурсов.
+
+**Исходная аннотация (EN):**
+
+Extended Reality (XR) wearables require always-on perception within tight power envelopes of a few watts and motion-to-photon latency budgets below 20 ms, leaving only a few milliseconds for neural-network inference. Bit-serial computing is attractive for such energy-efficient neural network acceleration, but many existing architectures still process all bits even when ReLU sets the final output to zero. This paper presents BitFair, a software-hardware co-designed bit-serial CNN accelerator with learnable bit-level early termination and adaptive bit ordering, working under the ultra-low-power and strict latency requirements of XR applications. BitFair exploits dynamic bit-level sparsity by learning per-layer thresholds that trigger early termination when partial sums reliably predict that the final ReLU output will be zero. Furthermore, it searches for layer-wise bit orders that prioritize informative bits, maximizing early termination without sacrificing accuracy. A GlobalFoundries 12-nm FinFET implementation with a core area of 0.34 mm^2, 104 KB on-chip memory, and voltage scaling from 0.55 to 0.70 V achieves sub-millisecond latency, up to 117.0 BTOPS/W, and 0.07 pJ/SOP. On IBM DVS128 Gesture and N-MNIST, BitFair achieves 96.5% and 97.7% accuracy, respectively, while improving effective energy efficiency by 4.0-22.1x and accuracy by up to 9.2% over prior fabricated XR vision accelerators.
+
 <!-- paper-id: arxiv:2605.08785 -->
 ## A Reconfigurable Multiplier Architecture for Error-Resilient Applications in RISC-V Core
 http://arxiv.org/abs/2605.08785v1
