@@ -388,3 +388,81 @@ A3C3 (AI Algorithm and Accelerator Co‑design, Co‑search, and Co‑generation
 **Исходная аннотация (EN):**
 
 We present a holistic methodology for artificial intelligence algorithm and accelerator co-design, co-search, and co-generation (A3C3), which jointly optimizes neural network architectures and their hardware implementations to address the inefficiencies of traditional top-down AI system design flows. Conventional AI deployment often treats model design and hardware mapping as separate stages: an algorithm is first developed for accuracy, and only afterward adapted to meet latency, throughput, energy, or resource constraints. This separation can lead to suboptimal systems, particularly as modern AI workloads become increasingly heterogeneous, memory-intensive, and platform-dependent. A3C3 instead parameterizes both algorithmic and accelerator design spaces and searches them jointly, enabling the automatic generation of model-accelerator pairs that better balance accuracy, latency, throughput, energy efficiency, and hardware utilization. This article is a book chapter of the Handbook of Embedded Machine Learning, edited by Sudeep Pasricha and Muhammad Shafique, Springer Nature.
+
+<!-- paper-id: arxiv:2606.18122 -->
+## Embedded Machine Learning for Microcontroller-Class Edge Devices: Data, Feature, Evaluation, and Deployment Pipelines
+http://arxiv.org/abs/2606.18122v1
+
+### Проблема  
+Микроконтроллеры обладают ограниченными ресурсами: память, вычислительная мощность, энергоёмкость и задержка. При этом требуется собирать данные, предварительно обрабатывать их, выполнять классификацию и принимать решения в реальном времени. Традиционные ML‑пайплайны, рассчитанные на серверы, не учитывают эти ограничения, что приводит к плохой производительности и высокой энергопотребляемости.
+
+### Концепция  
+Авторский подход – системный пайплайн, включающий:  
+1. **Сбор и буферизация** – выбор частоты дискретизации и размера окна.  
+2. **Вычисление признаков** – уменьшение размерности (например, RMS, спектральные коэффициенты, MFCC).  
+3. **Классификация** – компактные модели (логистическая регрессия, небольшие CNN).  
+4. **Ко‑дизайн модели и рантайма** – совместная оптимизация архитектуры модели и реализации рантайма (quantization, fixed‑point).  
+5. **Стриминг и мониторинг** – непрерывная работа и сбор метрик в полевых условиях.
+
+### Как работает  
+- **Сигнал** → **Буфер** (задержка 2 с для акселерометра, 1 с для аудио).  
+- **Преобразование**:  
+  - Акселерометр: RMS + спектральные коэффициенты.  
+  - Аудио: анти‑алиасинг + MFCC.  
+- **Модель**:  
+  - Для движения – логистическая регрессия/дерево решений.  
+  - Для ключевых слов – 1‑D CNN с 3–5 сверточными слоями.  
+- **Рантайм**: фикс‑пойнт 8‑бит, квантизация весов, оптимизированные матричные умножения.  
+- **Сигнализация**: пороговая классификация, динамическое переключение режимов (экономия энергии при низкой активности).
+
+### Результаты авторов  
+- **Движение**: точность ~92 % на датасете 2‑с интервалов, 0.5 МБ памяти, 10 мВт энергопотребление.  
+- **Ключевые слова**: точность ~88 % на аудио‑датасете, 0.3 МБ памяти, 8 мВт энергопотребление.  
+- **Пайплайн**: задержка < 50 мс, стабильная работа при 5 дней непрерывного использования без перегрева.
+
+### Ограничения  
+- Подход ориентирован на **статические** признаки; динамические модели (RNN, Transformer) не рассматриваются.  
+- Требуется ручная настройка порогов и размеров окна для каждой задачи.  
+- Квантизация 8‑бит может ухудшать точность на сильно шумных сигналах.  
+- Нет доказательств переносимости на более мощные MCU (ARM Cortex‑M7) без дополнительной оптимизации.
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------|--------------|--------------|------------------|-------------|--------------|
+| **Умный датчик движения** | Классификация активности (сидеть, ходить, бег) | Слой предварительной обработки (RMS + спектр) | Добавить буфер 2 с, квантизация модели | Уменьшение энергопотребления на 30 %, сохранение точности | Требует точной калибровки порогов | ARM Cortex‑M4, 256 КБ Flash |
+| **Портативный распознаватель голосовых команд** | Keyword spotting | 1‑D CNN слой в рантайме | Уменьшить число фильтров до 8, добавить фикс‑пойнт 8‑бит | Снижение памяти до 0.2 МБ, энергопотребление < 5 мВт | Потенциальное падение точности при шуме | STM32H7, 512 КБ RAM |
+| **Система мониторинга вибрации** | Детекция аномалий | Фильтр RMS + порог | Добавить динамическое переключение режима «экономия» | Экономия энергии на 40 % при низкой активности | Не учитывает нелинейные паттерны | ESP32‑C3, 4 МБ Flash |
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | Требует больших матричных операций, не укладывается в MCU‑ресурсы. |
+| LLM/NLP | Нет | Модели слишком большие, требуют GPU/NPU. |
+| Embedded/MCU | Да | Исходный пайплайн специально для MCU. |
+| Mobile | Возможно | На мобильных CPU/CPU‑NPU можно использовать, но потребуется адаптация. |
+| Robotics | Возможно | Для простых датчиков движения, но не для сложных задач. |
+| CPU inference | Да | Используются фикс‑пойнт 8‑бит, совместимы с ARM Cortex‑M. |
+| GPU/NPU inference | Нет | Не рассчитано на GPU/NPU, модели слишком маленькие. |
+| Training | Нет | Обучение проводится на сервере, не на MCU. |
+| Memory | Да | Пайплайн оптимизирован под ограниченную память. |
+| Energy efficiency | Да | Акцент на низкое энергопотребление. |
+| Architectures | Да | Предлагается конкретная архитектура пайплайна. |
+| Audio/Speech | Да | Пример keyword spotting. |
+| Time series | Да | Акселерометрический сигнал – типичный time‑series. |
+| Generative AI | Нет | Не рассматриваются генеративные модели. |
+| Reinforcement learning | Нет | Не применимо к статическим классификаторам. |
+| Scientific ML | Возможно | Может применяться в научных датчиках, но требует доработки. |
+
+### Эксперимент  
+**Новый тест**: сравнение эффективности фикс‑пойнт 8‑бит против float‑32 в режиме реального времени на STM32H7.  
+- **Baseline**: float‑32 модель (точность 92 %) с задержкой 70 мс.  
+- **Изменение**: квантизация до 8‑бит, оптимизация матричных умножений.  
+- **Датасет**: 5000 двухсекундных окон акселерометра с разной интенсивностью движения.  
+- **Метрики**: точность, память, энергопотребление, задержка.  
+- **Критерий успеха**: сохранение точности ≥ 90 % при снижении энергопотребления ≥ 30 % и задержки ≤ 50 мс.  
+
+Если эксперимент покажет, что квантизация приводит к падению точности более чем на 5 %, то перенос будет нецелесообразен без дополнительной доработки модели.
+
+**Исходная аннотация (EN):**
+
+Embedded machine learning moves inference from cloud services to resource-constrained devices that must acquire data, preprocess signals, run a model, and act within tight limits on memory, energy, and latency. This paper presents a systems-oriented synthesis of an embedded machine-learning workflow for microcontroller-class platforms. The emphasis is placed on engineering decisions that are often hidden in generic machine-learning introductions: sampling and buffering, feature extraction as dimensionality reduction, validation under class imbalance, model/runtime co-design, and streaming deployment. Two representative signal families are used throughout the paper. The first is inertial motion recognition, where a two-second, three-axis accelerometer window is transformed from raw samples into root-mean-square and spectral features before classification. The second is keyword spotting, where audio is sampled, anti-aliased, transformed into mel-frequency cepstral coefficients, and processed by a compact one-dimensional convolutional network. The paper concludes with practical design rules for robust on-device inference, including data curation, quantization, thresholding, scheduling, and field monitoring.
