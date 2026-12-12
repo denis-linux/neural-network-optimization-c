@@ -466,6 +466,91 @@ VideoHarness‑SPACE – это пространство исполняемых 
 
 Under a fixed visual budget, video harnesses have to decide what to observe, retain, and revisit. We introduce VideoHarness-SPACE, a search space of executable skill graphs around a frozen vision-language model (VLM). Human-specified skill implementations, input categories, and resource limits define the space; a proposer edits graph connections, activation conditions, and skill parameters. Typed outputs support reuse, while static and runtime checks enforce budgets for every input. With Qwen3.6-27B and a visual budget equivalent to 64 standard-resolution frames, the selected harness achieves 76.14% on 15,072 questions across four benchmarks, exceeding Uniform-64 by 0.96 points at nearly unchanged estimated base model computation. The same graph improves Qwen3-VL-8B-Instruct over Uniform-64 by 1.52 points without further search. Constrained program search improves video understanding while enforcing fixed visual budgets, without updating model weights.
 
+<!-- paper-id: arxiv:2610.04225 -->
+## FlashGaze: Training-Free Multi-Scale Patch Pruning For Efficient Video Understanding
+http://arxiv.org/abs/2610.04225v1
+
+### Проблема  
+Модели мультимодальных больших языковых моделей (MLLM) требуют огромных вычислительных ресурсов для обработки длинных, высокоразрешающихся видео. Большая часть кадров содержит пространственно‑временную избыточность, но существующие методы отбрасывания токенов после кодирования ViT не уменьшают стоимость самого кодирования. Методы, которые отбирают патчи до кодирования, используют обучаемые сети‑помощники, добавляя дополнительную нагрузку.
+
+### Концепция  
+FlashGaze – безобучаемый подход, который удаляет избыточные патчи до кодирования ViT, используя разницу пикселей как меру потери информации. С помощью динамического программирования по квадрическому дереву (Quadtree DP) одновременно решается, какие патчи оставить, объединить или удалить, при фиксированном бюджете токенов.
+
+### Как работает  
+1. **Пиксельная разница**: для каждого патча вычисляется изменение по сравнению с предыдущим кадром.  
+2. **Квадрическое дерево**: патчи разбиваются на иерархию, где каждый узел может быть объединён, удалён или сохранён.  
+3. **Динамическое программирование**: оптимизируется выбор узлов, чтобы минимизировать потерю информации при заданном лимите токенов.  
+4. **Отбрасывание/объединение**: полученные патчи передаются в ViT без дополнительного обучения.
+
+### Результаты авторов  
+- На Qwen3‑VL‑8B: сохранено 98 % точности LongVideoBench.  
+- Ускорение ViT‑кодирования до 5.4×, ускорение префилла MLLM до 17×.  
+- Сокращение пиковой памяти GPU до 1.8 ×.  
+- Позволяет обрабатывать более длинные и более высокоразрешающиеся видео на той же GPU‑платформе.
+
+### Ограничения  
+- Эффективность зависит от степени избыточности видео; при низкой избыточности прирост может быть ограничен.  
+- Метод не учитывает семантическую важность патчей, только пиксельную разницу.  
+- Не протестирован на мобильных/NPU‑платформах; требуется оценка памяти и задержки.  
+
+### Практическое применение  
+1. **Видео‑детекция на сервере**  
+   - *Задача*: Быстрая классификация событий в потоках CCTV.  
+   - *Встроить*: Слой предварительной обработки (FlashGaze) перед ViT‑кодером.  
+   - *Изменить*: Ограничить число токенов до 30 % от исходного.  
+   - *Ожидаемый эффект*: 5× ускорение, 20 % экономия памяти, сохранение 95 % точности.  
+   - *Ограничения*: Требуется GPU‑сервер; при низкой избыточности прирост меньше.  
+
+2. **Видеосвязь в мобильных приложениях**  
+   - *Задача*: Отправка коротких видеосообщений с предварительной обработкой.  
+   - *Встроить*: FlashGaze как часть клиентского pipeline перед передачей.  
+   - *Изменить*: Уменьшить разрешение и количество кадров до 50 % без потери качества.  
+   - *Ожидаемый эффект*: Сокращение объёма данных на 2–3×, экономия батареи.  
+   - *Ограничения*: Не протестировано на ARM‑CPU/NPU; возможны задержки.  
+
+3. **Интеграция в робототехнику**  
+   - *Задача*: Обнаружение объектов в реальном времени на роботе.  
+   - *Встроить*: FlashGaze в pipeline перед ViT‑кодером, затем классификатор.  
+   - *Изменить*: Ограничить токены до 25 % для снижения вычислений.  
+   - *Ожидаемый эффект*: 4× ускорение, 30 % экономия энергии.  
+   - *Ограничения*: Требуется оценка совместимости с MCU/NPU.  
+
+### Применимость по направлениям  
+- Computer Vision – Да, напрямую улучшает ViT‑кодирование.  
+- LLM/NLP – Да, ускоряет префилл MLLM.  
+- Embedded/MCU – Нет, не протестировано, возможны ограничения памяти.  
+- Mobile – Возможно, но требуется оценка ARM/NPU.  
+- Robotics – Да, потенциально снижает задержку.  
+- CPU inference – Нет, метод ориентирован на GPU.  
+- GPU/NPU inference – Да, оптимизирован для GPU, потенциально для NPU.  
+- Training – Нет, безобучаемый.  
+- Memory – Да, снижает пиковую память.  
+- Energy efficiency – Да, уменьшает вычисления.  
+- Architectures – Да, может применяться в разных ViT‑архитектурах.  
+- Audio/Speech – Нет, не предназначен для аудио.  
+- Time series – Нет, ориентирован на видео.  
+- Generative AI – Нет, не генерирует.  
+- Reinforcement learning – Нет, не связано.  
+- Scientific ML – Нет, не применимо напрямую.  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: MLLM (Qwen3‑VL‑8B) без FlashGaze на 4‑секундных видео 1080p.  
+- **Изменение**: Включить FlashGaze с бюджетом 30 % токенов.  
+- **Датасет**: 200 случайных видеоклипов из YouTube‑Shorts (разнообразные сцены).  
+- **Метрики**:  
+  - Точность классификации (Top‑1).  
+  - Время инференса (ms).  
+  - Пиковая память GPU (GB).  
+  - Энергопотребление (мВт·ч).  
+- **Критерий успеха**: Сохранение ≥ 95 % точности при уменьшении времени инференса и памяти минимум на 30 %.  
+
+Если эксперимент не даст ожидаемых улучшений, это укажет на ограниченность подхода для конкретных видео‑сценариев.
+
+**Исходная аннотация (EN):**
+
+Multimodal Large Language Models (MLLMs) have demonstrated strong performance in video understanding, yet efficiently processing long, high-resolution videos remains challenging. Such videos often contain substantial spatiotemporal redundancy, and processing redundant visual tokens can incur avoidable computational overhead. Many existing methods prune visual tokens during or after vision transformer (ViT) encoding, leaving much of the encoding cost unaddressed. Some approaches prune patches before encoding but rely on learned auxiliary networks for patch selection, incurring additional training and inference overhead. To address these limitations, we propose FlashGaze, a training-free method that reduces spatiotemporal redundancy before ViT encoding without introducing auxiliary networks. FlashGaze uses pixel-space differences as a proxy for information loss and employs Quadtree Dynamic Programming to jointly optimize patch dropping, merging, and keeping under a fixed budget. Experiments on two MLLM backbones across multiple benchmarks demonstrate substantial efficiency gains while largely preserving accuracy. On Qwen3-VL-8B, FlashGaze retains 98% of the full-input baseline accuracy on LongVideoBench while achieving up to 5.4x and 17x speedups in ViT encoding and MLLM prefill, respectively, and reducing peak GPU memory usage by a factor of 1.8. These efficiency gains enable the model to process videos with more frames and higher resolutions on the same GPU hardware, unlocking video understanding at scales previously out of reach.
+
 <!-- paper-id: arxiv:2612.07540 -->
 ## Cryptanalytic Extraction of Deeper Quantized Neural Networks Beyond float64
 http://arxiv.org/abs/2612.07540v1
