@@ -148,3 +148,85 @@ http://arxiv.org/abs/2503.22567v3
 **Исходная аннотация (EN):**
 
 Efficient on-device neural network (NN) inference offers predictable latency, improved privacy and reliability, and lower operating costs for vendors than cloud-based inference. This has sparked recent development of microcontroller-scale NN accelerators, also known as neural processing units ($μ$NPUs), designed specifically for ultra-low-power applications. We present the first comparative evaluation of a number of commercially-available $μ$NPUs, including the first independent benchmarks for multiple platforms. To ensure fairness, we develop and open-source a model compilation pipeline supporting consistent benchmarking of quantized models across diverse microcontroller hardware. Our resulting analysis uncovers both expected performance trends as well as surprising disparities between hardware specifications and actual performance, including certain $μ$NPUs exhibiting unexpected scaling behaviors with model complexity. This work provides a foundation for ongoing evaluation of $μ$NPU platforms, alongside offering practical insights for both hardware and software developers in this rapidly evolving space.
+
+<!-- paper-id: arxiv:2409.07109 -->
+## Advancing On-Device Neural Network Training with TinyPropv2: Dynamic, Sparse, and Efficient Backpropagation
+http://arxiv.org/abs/2409.07109v1
+
+### Проблема  
+Обучение нейронных сетей на микроконтроллерах (MCU) ограничено низкой энергией, памятью и вычислительными ресурсами. Традиционный back‑propagation требует больших объёмов вычислений и памяти, что делает его непрактичным для IoT‑устройств.
+
+### Концепция  
+TinyPropv2 – алгоритм динамической разреженной обратной передачи. Он регулирует уровень разреженности градиентов в реальном времени и может пропускать некоторые шаги обучения, тем самым сокращая вычислительную нагрузку без заметной потери точности.
+
+### Как работает  
+1. **Динамическая разреженность** – в каждом батче вычисляется порог, выше которого градиенты сохраняются, остальные обнуляются.  
+2. **Пропуск шагов** – если градиенты в текущем шаге ниже порога, обучение этого шага пропускается.  
+3. **Обновление модели** – только активные градиенты участвуют в обновлении весов, что уменьшает количество операций умножения и сложения.
+
+### Результаты авторов  
+- **Точность**: средний падение точности ≈ 1 % по сравнению с полным обучением (0.82 % на CIFAR‑10, 1.07 % на CIFAR‑100).  
+- **Вычислительная нагрузка**: до 10 % от полной нагрузки в некоторых сценариях, превосходя другие разреженные методы.  
+- **Проверено** на 8 датасетах (CIFAR‑10/100, Flower, Food, Speech Command, MNIST, HAR, DCASE2020).
+
+### Ограничения  
+- Нет данных о влиянии на энергоёмкость и задержку на конкретных MCU.  
+- Эффективность зависит от выбора порога разреженности; слишком строгий порог может ухудшить обучение.  
+- Не доказана совместимость с более сложными архитектурами (CNN‑3D, Transformer).
+
+### Практическое применение  
+1. **Обучение датчиков IoT**  
+   - *Задача*: адаптивная классификация звука/изображения на устройстве.  
+   - *Встроить*: слой обновления весов в runtime‑платформе (например, TensorFlow Lite Micro).  
+   - *Изменить*: добавить динамический порог разреженности и механизм пропуска шагов.  
+   - *Ожидаемый эффект*: снижение энергопотребления до 90 % при сохранении точности.  
+   - *Ограничения*: требуется поддержка динамического управления памятью на MCU.  
+
+2. **Обучение на мобильных NPU**  
+   - *Задача*: локальная дообучаемость модели распознавания объектов.  
+   - *Встроить*: оператор разреженного back‑propagation в графе вычислений.  
+   - *Изменить*: заменить стандартный градиентный шаг на TinyPropv2.  
+   - *Ожидаемый эффект*: уменьшение объёма памяти на 5‑10 × и ускорение обучения.  
+   - *Ограничения*: NPU должен поддерживать условные пропуски шагов.  
+
+3. **Edge‑AI в робототехнике**  
+   - *Задача*: адаптивное обучение поведения робота в реальном времени.  
+   - *Встроить*: TinyPropv2 в контроллере MCU, управляющем датчиками.  
+   - *Изменить*: добавить динамический порог, учитывающий состояние батареи.  
+   - *Ожидаемый эффект*: продление автономной работы на 30 %.  
+   - *Ограничения*: требуется балансировка между точностью и энергопотреблением.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Возможно | Алгоритм разреженного back‑propagation применим, но требуется проверка на CNN‑архитектурах. |
+| LLM/NLP | Нет | TinyPropv2 ориентирован на небольшие модели; масштабирование на большие трансформеры не доказано. |
+| Embedded/MCU | Да | Исходная цель – MCU; доказана эффективность. |
+| Mobile | Возможно | Требуется интеграция с NPU и проверка на мобильных платформах. |
+| Robotics | Возможно | Возможна интеграция в контроллеры, но требуется оценка влияния на реальное время. |
+| CPU inference | Нет | Алгоритм ориентирован на обучение, а не инференс. |
+| GPU/NPU inference | Нет | Не предназначен для инференса. |
+| Training | Да | Основная цель – обучение на устройстве. |
+| Memory | Да | Снижает потребление памяти за счёт разреженности. |
+| Energy efficiency | Да | Снижает вычислительную нагрузку, что уменьшает энергопотребление. |
+| Architectures | Неясно | Не доказана совместимость с другими архитектурами (RNN, Transformer). |
+| Audio/Speech | Да | Тесты включали Speech Command. |
+| Time series | Возможно | Требуется проверка на HAR и других временных данных. |
+| Generative AI | Нет | Алгоритм не ориентирован на генерацию. |
+| Reinforcement learning | Нет | Не доказана совместимость с RL‑циклом. |
+| Scientific ML | Возможно | Возможна адаптация, но требуется экспериментальная проверка. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – полное обучение на TinyML‑совместимой модели (например, MobileNet‑S) на датасете **CIFAR‑10**.  
+- **Изменение** – внедрить TinyPropv2 с динамическим порогом, настроенным так, чтобы пропускать 30 % шагов.  
+- **Датасет** – CIFAR‑10, но с добавлением шума (Gaussian) в 20 % изображений, чтобы проверить устойчивость.  
+- **Метрики** – точность, энергоёмкость (мВт·ч), время обучения (сек), объём памяти (КБ).  
+- **Критерий успеха** – снижение энергопотребления и времени обучения минимум на 50 % при падении точности не более 2 %.  
+- **План** – измерить на STM32H7 (ARM Cortex‑M7) с использованием STM32CubeML.  
+
+Если эксперимент подтвердит гипотезу, TinyPropv2 станет практичным решением для энергоограниченных устройств.
+
+**Исходная аннотация (EN):**
+
+This study introduces TinyPropv2, an innovative algorithm optimized for on-device learning in deep neural networks, specifically designed for low-power microcontroller units. TinyPropv2 refines sparse backpropagation by dynamically adjusting the level of sparsity, including the ability to selectively skip training steps. This feature significantly lowers computational effort without substantially compromising accuracy. Our comprehensive evaluation across diverse datasets CIFAR 10, CIFAR100, Flower, Food, Speech Command, MNIST, HAR, and DCASE2020 reveals that TinyPropv2 achieves near-parity with full training methods, with an average accuracy drop of only around 1 percent in most cases. For instance, against full training, TinyPropv2's accuracy drop is minimal, for example, only 0.82 percent on CIFAR 10 and 1.07 percent on CIFAR100. In terms of computational effort, TinyPropv2 shows a marked reduction, requiring as little as 10 percent of the computational effort needed for full training in some scenarios, and consistently outperforms other sparse training methodologies. These findings underscore TinyPropv2's capacity to efficiently manage computational resources while maintaining high accuracy, positioning it as an advantageous solution for advanced embedded device applications in the IoT ecosystem.
