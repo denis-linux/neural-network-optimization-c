@@ -1,8 +1,82 @@
 # Neural Network Research Searcher
-2026-12-12T13:45:50
+2026-12-12T13:46:44
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 1), ('pending', 177)]
+[('analyzed', 2), ('pending', 176)]
+
+## VITRO: Extracting Objects Sealed in Refractive Containers with Gaussian Ray Tracing
+https://arxiv.org/abs/2612.17345
+
+### Проблема  
+Снимки музейных экспонатов, запечатанных в стеклянных банках или смолах, искажаются из‑за преломления света. Традиционные методы либо используют прямые лучи, игнорируя рефракцию, либо трассируют преломленные лучи, но работают медленно (меньше 1 fps). Быстрые Gaussian‑методы ограничены открытыми поверхностями и не учитывают закрытые контейнеры.
+
+### Концепция  
+VITRO – это Gaussian‑ray‑tracing подход, который  
+1. **Трассирует каждый луч через закрытый контейнер**, учитывая рефракцию.  
+2. **Разделяет контейнер, среду и объект** в отдельные Gaussian‑облака, тем самым позволяя рендерить объект в изоляции.  
+3. **Внедряет два приоритета**:  
+   * **Refracted Visual Hull (RVH)** – отмечает пустое пространство во время обучения.  
+   * **Referenced Iterative Dataset Update (Ref‑IDU)** – корректирует рендеры объекта, используя диффузионную модель, ориентированную на искажённые фотографии.
+
+### Как работает  
+- **Gaussian Ray Tracing**: лучи проходят через контейнер, меняя направление согласно закону преломления, и затем проходят в среду и объект.  
+- **Разделение компонентов**: каждая часть (контейнер, среда, объект) моделируется как отдельный набор Gaussian‑облаков, что позволяет быстро объединять их при рендеринге.  
+- **RVH**: во время обучения добавляется маска пустого пространства, чтобы модель не «заполняла» отсутствующие области.  
+- **Ref‑IDU**: после первичного рендеринга объект‑только изображения проходят через диффузионную модель, которая исправляет артефакты, используя исходные фотографии как условие.
+
+### Результаты авторов  
+| Метрика | Без RVH/Ref‑IDU | С RVH/Ref‑IDU |
+|---------|-----------------|---------------|
+| Chamfer distance (mm) | 3.86 | 1.96 |
+| Haze‑мера (на реальных образцах) | – | ~⅔ уменьшения |
+
+- 394 FPS при рендеринге объекта в изоляции (≈ 4 000× быстрее имплицитных методов).  
+- На семи объектах в воде VITRO превосходит лучшие базelines.  
+- На реальных образцах уменьшение «полупрозрачной дымки» в новых видах.
+
+### Ограничения  
+- Требует точного знания геометрии контейнера и среды.  
+- При сильных отражениях и частичном покрытии лучей остаётся «полупрозрачная» дымка.  
+- Диффузионная модель Ref‑IDU может быть чувствительна к качеству исходных фотографий.  
+- Не доказана совместимость с мобильными или MCU‑платформами; требуется дополнительная оптимизация.
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Восстановление 3D‑моделей музейных экспонатов** | Слой рендеринга в pipeline реконструкции | Добавить Gaussian‑ray‑tracing и RVH/Ref‑IDU | Быстрый (≈ 400 fps) и точный (≈ 2 mm) рендер без дымки | Нужно предварительно сканировать контейнер; высокая память для Gaussian‑облаков |
+| **Визуализация биологических образцов в лаборатории** | Runtime на десктопе | Интегрировать VITRO как модуль в 3D‑viewer | Быстрый просмотр с корректировкой преломления, без необходимости открывать контейнер | Требует GPU‑ускорения; не подходит для MCU |
+| **Обучение моделей распознавания объектов в реальном времени** | Предобучение датасета | Использовать Ref‑IDU для генерации чистых изображений | Улучшение качества датасета, снижение ошибок из‑за преломления | Не доказана эффективность на мобильных NPU |
+
+### Применимость по направлениям  
+- Computer Vision – Да, улучшает качество реконструкций.  
+- LLM/NLP – Нет, не относится.  
+- Embedded/MCU – Нет, требует GPU‑ускорения.  
+- Mobile – Возможно, но потребует значительной оптимизации.  
+- Robotics – Да, может использоваться для восприятия объектов в контейнерах.  
+- CPU inference – Нет, Gaussian‑ray‑tracing слишком тяжёлый для чистого CPU.  
+- GPU/NPU inference – Да, основной целевой платформой.  
+- Training – Да, Ref‑IDU используется в процессе обучения.  
+- Memory – Нет, требует большого объёма памяти для Gaussian‑облаков.  
+- Energy efficiency – Нет, высокая потребляемость GPU.  
+- Architectures – Да, можно интегрировать в графические пайплайны.  
+- Audio/Speech – Нет.  
+- Time series – Нет.  
+- Generative AI – Да, Ref‑IDU использует диффузионную модель.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Да, полезно для биологических и материаловедческих исследований.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: традиционный прямой‑ray‑рендеринг без преломления.  
+- **Изменение**: добавить VITRO с RVH и Ref‑IDU.  
+- **Датасет**: 10 объектов, запечатанных в стеклянных банках с разной прозрачностью жидкости (вода, масло, гель).  
+- **Метрика**: средняя точность сегментации объекта (IoU) и средняя ошибка расстояния (Chamfer).  
+- **Критерий успеха**: увеличение IoU минимум на 10 % и уменьшение Chamfer минимум на 20 % по сравнению с baseline.  
+- **Оценка**: провести измерения на GPU‑сервере и на мобильном NPU (если возможно), чтобы оценить переносимость и энергоэффективность.
+**Исходная аннотация (EN):**
+
+Museum specimens sealed in jars of preserving fluid or embedded in resin can only be photographed through their containers, where straight-ray methods bake the refraction into the object. Implicit methods trace refracted rays through a closed container but render at less than one frame per second, while fast Gaussian methods handle only one open water surface or thin glass that does not bend light. We present VITRO, a Gaussian ray tracing method that refracts each ray through a closed container and confines a medium to its interior. With the container, medium, and object kept separate, the object renders alone at 394 FPS, over 4,000x faster than implicit methods. In real captures, however, occluders and reflections leave some directions poorly observed, wrapping the extracted object in a semi-transparent haze that the medium hides until the container is removed. We suppress this haze by adapting two priors to refracted rays: a Refracted Visual Hull (RVH) that marks empty space during training, and a Referenced Iterative Dataset Update (Ref-IDU) that repairs object-only renders with a diffusion model guided by the distorted photographs. On seven objects captured in water-filled containers with pseudo ground truth, VITRO halves the Chamfer distance of the best implicit, Gaussian, or coding-agent baseline (1.96 vs. 3.86 mm). On real specimens, including three jars we imaged, adding RVH and Ref-IDU reduces haze magnitude by about two-thirds, particularly in novel views. Project page: https://sytwu.github.io/VITRO/
+
 
 ## EfficientStream: Towards Real-Time Streaming Video Understanding on Mobile Devices
 https://arxiv.org/abs/2612.17232
