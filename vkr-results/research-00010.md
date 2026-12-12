@@ -282,3 +282,67 @@ METER – легковесная архитектура Vision Transformer, сп
 **Исходная аннотация (EN):**
 
 Depth estimation is a fundamental knowledge for autonomous systems that need to assess their own state and perceive the surrounding environment. Deep learning algorithms for depth estimation have gained significant interest in recent years, owing to the potential benefits of this methodology in overcoming the limitations of active depth sensing systems. Moreover, due to the low cost and size of monocular cameras, researchers have focused their attention on monocular depth estimation (MDE), which consists in estimating a dense depth map from a single RGB video frame. State of the art MDE models typically rely on vision transformers (ViT) architectures that are highly deep and complex, making them unsuitable for fast inference on devices with hardware constraints. Purposely, in this paper, we address the problem of exploiting ViT in MDE on embedded devices. Those systems are usually characterized by limited memory capabilities and low-power CPU/GPU. We propose METER, a novel lightweight vision transformer architecture capable of achieving state of the art estimations and low latency inference performances on the considered embedded hardwares: NVIDIA Jetson TX1 and NVIDIA Jetson Nano. We provide a solution consisting of three alternative configurations of METER, a novel loss function to balance pixel estimation and reconstruction of image details, and a new data augmentation strategy to improve the overall final predictions. The proposed method outperforms previous lightweight works over the two benchmark datasets: the indoor NYU Depth v2 and the outdoor KITTI.
+
+<!-- paper-id: arxiv:2309.05829 -->
+## Mobile Vision Transformer-based Visual Object Tracking
+http://arxiv.org/abs/2309.05829v1
+
+### Проблема  
+Объект‑трекинг на мобильных устройствах требует компромисса между точностью и вычислительной нагрузкой. Традиционные Vision Transformer‑бэкенды дают высокую точность, но их размер и требуемые ресурсы делают их непрактичными для CPU/NPU‑устройств. Легкие трекеры работают быстро, но теряют в качестве, особенно на больших датасетах.
+
+### Концепция  
+Использовать MobileViT (легковесный Vision Transformer) в качестве единого бэкенда для обработки шаблона (template) и поисковой области (search region). Внутри MobileViT применить «fusion»‑операцию, объединяющую представления обеих областей, чтобы получить более информативный фич‑вектор для локализации цели. Это позволяет сохранить компактность модели и ускорить инференс, одновременно повышая точность.
+
+### Как работает  
+1. **Feature extraction** – MobileViT извлекает признаки из шаблона и из поисковой области независимо.  
+2. **Fusion layer** – специальные слои (например, concatenation + linear projection или attention‑based merge) объединяют два набора признаков в один.  
+3. **Localization head** – на основе объединённого вектора предсказывается положение цели (bounding box).  
+4. **Tracking loop** – шаблон обновляется на каждом кадре, а MobileViT повторно применяется к новому поисковому региону.
+
+### Результаты авторов  
+- На GOT10k и TrackingNet MVT превосходит существующие легкие трекеры.  
+- Превышает DiMP‑50, имея 4.7× меньше параметров и 2.8× более быструю скорость на GPU.  
+- Код и модели доступны в репозитории.
+
+### Ограничения  
+- Оценка проводится только на GPU; эффективность на CPU/NPU не измерена.  
+- Нет данных о памяти и энергопотреблении на мобильных платформах.  
+- Фьюжн‑механизм не детализирован; возможны проблемы с переобучением при нестандартных сценариях.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Видеонаблюдение на смартфоне** | Слой feature extraction в мобильном приложении | Заменить существующий CNN‑бэкенд на MobileViT + fusion | Увеличение точности отслеживания при сохранении FPS > 30 | Требуется оптимизация MobileViT под ARM‑CPU/NPU, ограничение памяти 200 MB | ARM Cortex‑A55 + Mali‑NPU |
+| **AR‑приложения** | Runtime‑pipeline (инференс + tracking) | Интегрировать MVT как модуль локализации | Быстрый и точный слежение за объектом без задержек | Высокая латентность при больших кадрах | Snapdragon 8 Gen 1 (CPU+DSP) |
+| **Безопасность дронов** | Операционный слой на борту | Встроить MVT в систему видеорегистратора | Улучшенная точность слежения за людьми/объектами при низкой энергии | Ограничения по памяти и тепловыделению | Jetson Nano (CPU+NPU) |
+
+### Применимость по направлениям  
+- Computer Vision – Да, напрямую для трекинга.  
+- LLM/NLP – Нет, не относится.  
+- Embedded/MCU – Возможно, но требуется дополнительная оптимизация.  
+- Mobile – Да, целевая аудитория.  
+- Robotics – Возможно, при наличии NPU/CPU достаточной мощности.  
+- CPU inference – Возможно, но может потребовать ускорения.  
+- GPU/NPU inference – Да, доказано на GPU.  
+- Training – Нет, авторы не описывают обучение.  
+- Memory – Неясно, отсутствуют данные.  
+- Energy efficiency – Неясно, без измерений.  
+- Architectures – Да, использует MobileViT.  
+- Audio/Speech – Нет.  
+- Time series – Нет.  
+- Generative AI – Нет.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Нет.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – DiMP‑50 (CNN‑бэкенд) на ARM‑CPU (Snapdragon 8).  
+- **Изменение** – заменить бэкенд на MobileViT + fusion, сохранить остальные гиперпараметры.  
+- **Датасет** – KITTI Tracking (реальный дорожный поток).  
+- **Метрики** – MOTA, FPS, потребление памяти (MB), энергопотребление (мВт·ч).  
+- **Критерий успеха** – MOTA ≥ baseline + 5 %, FPS ≥ baseline, память ≤ baseline, энергопотребление ≤ baseline.  
+- **Почему** – KITTI отражает реальные условия мобильных устройств, а сравнение с DiMP‑50 покажет, насколько перенос работает вне GPU‑среды.
+
+**Исходная аннотация (EN):**
+
+The introduction of robust backbones, such as Vision Transformers, has improved the performance of object tracking algorithms in recent years. However, these state-of-the-art trackers are computationally expensive since they have a large number of model parameters and rely on specialized hardware (e.g., GPU) for faster inference. On the other hand, recent lightweight trackers are fast but are less accurate, especially on large-scale datasets. We propose a lightweight, accurate, and fast tracking algorithm using Mobile Vision Transformers (MobileViT) as the backbone for the first time. We also present a novel approach of fusing the template and search region representations in the MobileViT backbone, thereby generating superior feature encoding for target localization. The experimental results show that our MobileViT-based Tracker, MVT, surpasses the performance of recent lightweight trackers on the large-scale datasets GOT10k and TrackingNet, and with a high inference speed. In addition, our method outperforms the popular DiMP-50 tracker despite having 4.7 times fewer model parameters and running at 2.8 times its speed on a GPU. The tracker code and models are available at https://github.com/goutamyg/MVT
