@@ -1,8 +1,66 @@
 # Neural Network Research Searcher
-2026-12-12T13:02:58
+2026-12-12T13:03:36
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 9), ('pending', 111)]
+[('analyzed', 10), ('pending', 110)]
+
+## JARVIS-Bench: Benchmarking Personal Intelligence Agents on Long-Horizon Real-User Daily Traces
+https://arxiv.org/abs/2611.40844
+
+### Проблема  
+Существующие бенчмарки персонализированных LLM‑агентов используют искусственные или короткие задачи (рекомендации, поиск фактов), не отражающие реальное взаимодействие с пользователем на длительном промежутке. Не хватает данных о реальных пользовательских траекториях, их эмоциях и скрытых предпочтениях, а также комплексных задач, требующих долгосрочной памяти.
+
+### Концепция  
+JARVIS‑Bench – набор реальных дневных траекторий пользователей (28–44 дня), дополненных синтетическими расширениями, основанными на опросах скрытых предпочтений и структурированных персонажах. Включает четыре задачи:  
+1. **Implicit Preference Reasoning** – вывод скрытых предпочтений.  
+2. **Proactive Help Prediction** – предсказание проактивной помощи.  
+3. **Emotion‑Aware Modeling** – моделирование эмоционального состояния.  
+4. **Cross‑Domain Transfer** – перенос знаний между доменами.  
+
+Все задачи доступны через единый итератор событий и унифицированный пайплайн оценки с долгосрочной памятью.
+
+### Как работает  
+- **Сбор данных**: участники предоставляют мультимодальные логи, персональные данные и 100‑вопросный опрос.  
+- **Синтетическое расширение**: генерация траекторий, основанных на инсайтах из опросов и персонажей.  
+- **Пайплайн**: события поступают в LLM‑агент, который хранит память (от отсутствия до «вечной»).  
+- **Оценка**: сравнение предсказаний с реальными данными по четырём задачам.
+
+### Результаты авторов  
+- 54 LLM‑модели из 11 семей (GPT, Claude, Gemini, Qwen, Grok и др.) протестированы.  
+- Улучшение памяти и масштаб модели повышает персонализацию, но даже самые современные модели не достигают надёжной персональной интеллекта на рассматриваемой популяции.
+
+### Ограничения  
+- Данные ограничены 28–44 днями от ограниченного числа участников.  
+- Синтетические траектории могут не полностью отражать реальное поведение.  
+- Оценка проводится только на четырёх задачах, не охватывая все аспекты реального агентства.  
+
+### Практическое применение  
+Бенчмарк позволяет исследователям и разработчикам оценивать и сравнивать LLM‑агентов в условиях, близких к реальному использованию, а также выявлять слабые места в долгосрочной памяти и эмоциональной адаптации.
+
+### Применимость по направлениям  
+- Computer Vision – Нет (нет визуальных задач).  
+- LLM/NLP – Да (основная цель).  
+- Embedded/MCU – Неясно (требуется оценка памяти/энергии).  
+- Mobile – Возможно (требует оптимизации памяти и задержки).  
+- Robotics – Нет (нет робототехнических задач).  
+- CPU inference – Да (LLM‑модели обычно запускаются на CPU).  
+- GPU/NPU inference – Да (для ускорения).  
+- Training – Да (требуется обучение на больших данных).  
+- Memory – Да (ключевой аспект).  
+- Energy efficiency – Неясно (не предоставлены метрики).  
+- Architectures – Да (тестируются различные архитектуры LLM).  
+- Audio/Speech – Нет (нет аудио‑данных).  
+- Time series – Да (дневные траектории).  
+- Generative AI – Да (синтетическое расширение).  
+- Reinforcement learning – Нет (нет RL‑задач).  
+- Scientific ML – Нет (не применимо).
+
+### Эксперимент  
+Участники предоставили 28–44 дня мультимодальных логов и 100‑вопросный опрос. Синтетические траектории созданы на основе опросов. 54 модели LLM протестированы в пяти режимах памяти (от без памяти до «вечной»). Оценка проводится по четырём задачам через единый итератор событий. Результаты показывают, что увеличение памяти и масштаб модели улучшает персонализацию, но остаётся значительный разрыв до надёжного персонального интеллекта.
+**Исходная аннотация (EN):**
+
+Personal intelligence agents aim to support users across daily-life tasks by learning their preferences, routines, needs, and emotional states from long-term interaction. They are expected to anticipate user needs, surface help proactively, and infer preferences a user has never explicitly articulated. Existing benchmarks for LLM personalization lack real user data spanning extended periods across various domains in real-world agentic settings, and typically reduce personalization to simplified tasks such as recommendation and fact retrieval. We introduce JARVIS-Bench, a new benchmark for evaluating personal intelligence agents, curated from real users' daily traces and augmented with synthetic trajectory expansions grounded in implicit-preference insights from surveys and structured personas. Specifically, JARVIS-Bench is built from participants who contributed 28 to 44 days of multimodal self-tracking logs, structured personas, and a 100-question implicit-preference survey spanning eight domains. JARVIS-Bench supports four downstream task surfaces: Implicit Preference Reasoning, Proactive Help Prediction, Emotion-Aware Modeling, and Cross-Domain Transfer, all consumed through a single uniform event iterator and evaluation pipeline with long-horizon user memory. We benchmark 54 LLMs from 11 model families (e.g., GPT, Claude, Gemini, Qwen, Grok) across a five-condition input ladder, ranging from no memory to lifelong memory. Results show that memory and model scaling improve personalization, yet current frontier models remain far from robust personal intelligence within the population covered by our dataset.
+
 
 ## Steer-S1: Scaling World-Action Models via Steerability Pretraining
 https://arxiv.org/abs/2612.15277
