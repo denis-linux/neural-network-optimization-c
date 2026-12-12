@@ -138,6 +138,83 @@ VAGA (Visual Action‑Grounded subtask Annotation) использует изме
 
 Recent robot foundation models use high-level policies to decompose complex tasks into executable subtasks, reducing the reasoning burden on low-level vision-language-action (VLA) policies. However, most existing robot datasets provide only episode-level instructions, lacking the temporally aligned subtask annotations needed to supervise high-level planning and subtask-conditioned action generation. Existing approaches based on vision-language models (VLMs) can overlook key events in robot videos, limiting the accuracy of subtask annotations. To address this issue, we propose Visual Action-Grounded subtask Annotation (VAGA). Our key insight is that visual observations around changes in the motion patterns of individual robot body parts provide key evidence of task progress. VAGA detects visual signal changes to localize action event boundaries, then uses visual evidence from boundary frames to guide a VLM in aggregating action events into subtasks. Experiments on our human-annotated VAGA-Bench and downstream robot learning tasks demonstrate improved temporal annotation quality and effective supervision for high-level policies, VLA models, and world models. The project page of this work is available at https://hu-zijing.github.io/VAGA/
 
+<!-- paper-id: arxiv:2612.16310 -->
+## Into the Continuum: Efficient Semi-Continuous Diffusion LLMs
+https://arxiv.org/abs/2612.16310
+
+### Проблема  
+Традиционные автогрессивные LLM генерируют токены последовательно, не позволяя промежуточным состояниям влиять на дальнейший процесс. При попытке перейти к непрерывным (continuous) состояниям требуется огромный объём обучения, что делает такой подход непрактичным для большинства моделей.
+
+### Концепция  
+SC‑dLLM преобразует предобученную AR‑LLM в «полу‑непрерывный» генератор:  
+1. **Блок‑по‑блок** начинается с маскированных токенов.  
+2. **Случайные непрерывные состояния** (continuous states) применяются к неполным позициям, позволяя модели «переосмысливать» промежуточные предсказания.  
+3. Когда уверенность в предсказании превышает порог, токен фиксируется и становится частью контекста для следующих блоков.  
+4. Один и тот же предиктор обрабатывает маски, непрерывные состояния и чистые токены, что экономит параметры и ускоряет обучение.
+
+### Как работает  
+- **Endpoint reconstruction**: модель восстанавливает окончательные токены из маски.  
+- **Interior denoising**: непрерывные состояния обновляются через несколько шагов денойзинга, сохраняя информацию о «неоконченных» позициях.  
+- **Blockwise execution**: каждый блок содержит несколько шагов денойзинга, после чего фиксируются токены с высокой уверенностью.  
+- **Обучение**: всего ~1.1 B дополнительных токенов (≈ 1/41 бюджета OpenWebText), что делает процесс «low‑data».
+
+### Результаты авторов  
+| Модель | Размер | Средний балл (7 бенчмарков) | Превышение AR‑инициализатора | Throughput (HumanEval + MBPP) |
+|--------|--------|-----------------------------|------------------------------|------------------------------|
+| 1.5 B  | 1.5 B  | 46.8                        | +X (не указано)              | –                            |
+| 7 B    | 7 B    | 63.89                       | +X (не указано)              | 1.27× (HumanEval +), 1.14× (MBPP) |
+
+SC‑dLLM превосходит Fast‑dLLM v2 по точности и скорости на HumanEval + MBPP.  
+
+### Ограничения  
+- Нет публичных измерений на мобильных/NPU‑платформах.  
+- Требуется дополнительная инфраструктура для управления блоками и порогами уверенности.  
+- Возможна потеря качества при слишком агрессивном фиксировании токенов.  
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Код‑генерация в IDE** | Слой генерации после токен‑эмиттера | Добавить блок‑по‑блоку денойзинг, фиксировать токены при уверенности > 0.9 | Улучшение точности (≈ +1–2 %) и ускорение (≈ 1.2×) | Требует небольшого увеличения памяти (≈ +10 %) |
+| **Интерактивный чат‑бот** | Runtime‑поток генерации | Внедрить промежуточные непрерывные состояния для «переосмысления» ответов | Снижение количества ошибок в сложных запросах, более плавный диалог | Необходима настройка порога уверенности, чтобы избежать «залипания» в промежуточных состояниях |
+| **Встраивание в LLM‑платформу** | Пайплайн предобработки | Заменить стандартный автогрессивный генератор на SC‑dLLM для блоков длиной 128 токенов | Снижение нагрузки на GPU (≈ 15 %) и увеличение throughput | Требует поддержки блок‑по‑блоку в инфраструктуре (например, Triton) |
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | Метод ориентирован на токен‑уровневую генерацию, не применим к пиксельным данным |
+| LLM/NLP | Да | Явно предназначен для языковых моделей |
+| Embedded/MCU | Нет | Требует GPU‑подобных вычислений и памяти, недоступной на MCU |
+| Mobile | Возможно | При оптимизации блоков и порогов можно достичь приемлемой задержки, но требуется эксперимент |
+| Robotics | Нет | Нет прямой связи с робототехническими задачами |
+| CPU inference | Да | Блок‑по‑блоку можно выполнять на CPU, но скорость ниже, чем на GPU |
+| GPU/NPU inference | Да | Идеально подходит для GPU/NPU, где параллельные денойзинг‑шаги эффективны |
+| Training | Да | Требуется лишь небольшое дополнение к обучению (≈ 1 B токенов) |
+| Memory | Возможно | Потребность в памяти выше, чем у чисто AR‑моделей, но ниже, чем у полно‑непрерывных |
+| Energy efficiency | Неясно | Возможна экономия энергии за счёт меньшего числа шагов, но требуется эмпирика |
+| Architectures | Да | Предлагает новый архитектурный паттерн «semi‑continuous» |
+| Audio/Speech | Нет | Не рассчитан на аудио‑токены |
+| Time series | Возможно | При правильной дискретизации можно применить к временным рядам, но не доказано |
+| Generative AI | Да | Улучшает генерацию кода, текста и других форм контента |
+| Reinforcement learning | Нет | Нет прямой связи с RL‑циклом |
+| Scientific ML | Возможно | Может применяться к генерации научных текстов, но требует проверки |
+
+### Эксперимент  
+**Цель** – проверить, насколько SC‑dLLM повышает точность генерации кода на мобильном NPU.  
+
+| Элемент | Описание |
+|---------|----------|
+| **Baseline** | Традиционный AR‑LLM (7 B) на Android‑NPU (Jetson Nano) |
+| **Изменение** | Заменить слой генерации на SC‑dLLM, использовать блоки длиной 64 токена, порог уверенности 0.85 |
+| **Датасет** | CodeSearchNet (Python) – 10 000 запрос‑ответ пар |
+| **Метрика** | Exact Match (EM) и BLEU, а также средняя задержка на запрос |
+| **Критерий успеха** | EM ≥ baseline + 5 % при сохранении задержки ≤ baseline + 10 % |
+
+Если эксперимент покажет улучшение точности без существенного увеличения задержки, это будет подтверждением практической переносимости SC‑dLLM на мобильные NPU. Если же задержка растёт более чем на 20 %, то перенос не оправдан.
+
+**Исходная аннотация (EN):**
+
+Continuous diffusion language models refine partially resolved token representations across denoising steps, but learning this generation mechanism typically requires substantial training. We present Semi-Continuous Diffusion Language Model (SC-dLLM), the first low-data conversion of pretrained autoregressive (AR) LLMs to blockwise continuous-state generation. Joint endpoint reconstruction and interior denoising adapt the same predictor to MASK inputs, continuous states, and clean-token context. SC-dLLM starts each block from discrete masks, refines unresolved predictions through stochastic continuous states, and commits confident predictions to discrete tokens. This semi-continuous process lets unresolved positions retain and revise partial denoising states while completed tokens provide context for further generation. The 7B conversion uses approximately 1.1B additional training tokens, about 1/41 of ELF's OpenWebText training budget. Across seven benchmarks spanning code generation, mathematics, instruction following, and knowledge-intensive QA, our 1.5B and 7B models achieve overall scores of 46.8 and 63.89, outperforming their AR initializers, AR fine-tuning controls, Fast-dLLM v2, and Fast-dLLM v2-FT. On HumanEval Plus and MBPP Plus, the 7B model outperforms Fast-dLLM v2 by 1.83 and 8.47 points while achieving 1.27times and 1.14times throughput, respectively. Code: https://github.com/xyangzhou/SC-dLLM & Model: https://huggingface.co/xyangzhou/SC-dLLM
+
 <!-- paper-id: arxiv:2612.14377 -->
 ## MobileRUA: An Agent Framework for Household Mobile Manipulation
 https://arxiv.org/abs/2612.14377
