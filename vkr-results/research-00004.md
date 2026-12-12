@@ -575,6 +575,94 @@ SMS‑phishing (smishing) становится всё более распрос�
 
 Small language models (SLMs) are promising for on-device smishing (SMS phishing) detection, yet their robustness to realistic text perturbations remains understudied. We evaluate six open-weight, instruction-tuned SLMs (3-10B parameters) on a near-balanced corpus of 2,107 SMS messages, examining prediction robustness, prompt-configuration sensitivity, and explanation reliability. Our black-box framework applies character-, word-, sentence-, and multi-level perturbations, retaining only variants that satisfy a semantic-similarity threshold. We evaluate each model under four prompt configurations varying role framing and output mode. Our results reveal attack-specific failure modes. Among retained variants, sentence-level paraphrasing yields the highest observed evasion rate, whereas character-level perturbations primarily cause legitimate messages to be misclassified as smishing, which is a failure mode not captured by attack success rate alone. Predictions are generally stable across prompt configurations, but requesting explanations or adding expert framing can alter labels, with model-dependent and sometimes opposing effects. For one model, rationale generation itself depends on prompt framing. When both clean and perturbed predictions are correct, rationales for true clean-perturbed pairs are more similar than rationales for unrelated clean messages with the same predicted label, indicating that explanations retain message-specific information. Overall, the robustness of SLM-based smishing detection depends on both perturbation type and prompt configuration, with substantial variation across models. We release our perturbation pipeline, prompt templates, and evaluation code to support reproducibility.
 
+<!-- paper-id: arxiv:2612.15974 -->
+## When Logits Lie: Attacking and Defending Federated LLM Distillation
+http://arxiv.org/abs/2612.15974v1
+
+### Проблема  
+В федеративном дистилляции (FD) модели обмениваются только логитами, а не параметрами. Это открывает возможность для злонамеренных клиентов подменять логиты так, чтобы продвигать собственные целевые предсказания, оставаясь при этом статистически похожими на честные отправки. Традиционные правила агрегации, основанные на обнаружении выбросов, не способны выявить такие атаки.
+
+### Концепция  
+**TrustDistill-Attack** – клиентская атака, при которой логиты подменяются с целью усиления вероятности конкретного токена, но при этом сохраняется близость к нормальному распределению (cosine similarity).  
+**TrustDistill-Guard** – двухступенчатая защита сервера:  
+1. Лёгкая статистическая фильтрация (cosine‑based).  
+2. Семантическая проверка с помощью LLM, которая оценивает согласованность логитов с контекстом, не имея доступа к приватным данным или параметрам клиента.
+
+### Как работает  
+- **Атака**: клиент модифицирует логиты, добавляя небольшую векторную смещение, направленную на целевой токен, но так, чтобы косинусное расстояние от оригинальных логитов оставалось в пределах допустимого порога.  
+- **Защита**:  
+  1. Сначала сервер отбрасывает явно отклоняющиеся логиты.  
+  2. Оставшиеся логиты проходят семантическую проверку: LLM генерирует ожидаемые токены для данного контекста и сравнивает их с полученными логитами. Если вероятность целевого токена существенно выше, чем ожидается, логиты помечаются как подозрительные и игнорируются при агрегации.
+
+### Результаты авторов  
+- Атака успешно обходила cosine‑screening и сохраняла точность модели почти на уровне без атаки.  
+- Защита TrustDistill-Guard превосходила только cosine‑screening, повышая итоговую точность и снижая потерю обучения до уровня без атаки.  
+- Оценка проводилась в FedMKT‑сценарии с LLaMA‑2‑7B на сервере и несколькими небольшими LLM на клиентах.
+
+### Ограничения  
+- Эффективность семантической проверки зависит от качества LLM‑проверки и может быть вычислительно дорогой.  
+- Не исследовано влияние на латентное время и энергию при работе на мобильных/NPU‑устройствах.  
+- Атака и защита рассчитаны на текстовые задачи; перенос на другие типы данных не подтверждён.
+
+### Практическое применение  
+1. **Федеративное обучение LLM в корпоративных чат‑ботах**  
+   - *Задача*: защищённая агрегация логитов от разных отделов.  
+   - *Встроить*: TrustDistill-Guard как серверный слой агрегации.  
+   - *Ожидаемый эффект*: защита от целевых атак без потери качества модели.  
+   - *Ограничения*: требуется дополнительный LLM‑проверочный сервис, увеличивающий нагрузку на сервер.  
+
+2. **Обучение LLM на IoT‑устройствах**  
+   - *Задача*: агрегировать логиты с датчиков, где клиентские модели небольшие.  
+   - *Встроить*: TrustDistill-Attack как тестовый модуль для оценки устойчивости.  
+   - *Ожидаемый эффект*: выявление уязвимостей в протоколе перед развертыванием.  
+   - *Ограничения*: ограниченные вычислительные ресурсы могут не позволить выполнять семантическую проверку.  
+
+3. **Федеративный диалоговый сервис в мобильных приложениях**  
+   - *Задача*: объединять логиты от разных устройств без передачи данных.  
+   - *Встроить*: TrustDistill-Guard в облачном сервере.  
+   - *Ожидаемый эффект*: сохранение приватности и защита от атак.  
+   - *Ограничения*: задержка из-за проверки может быть критична для реального времени.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | Атака/защита ориентированы на токены, не на изображения. |
+| LLM/NLP | Да | Исходный контекст и логиты токенов. |
+| Embedded/MCU | Возможно | Маленькие модели могут использоваться, но семантическая проверка тяжёлая. |
+| Mobile | Возможно | Требуется баланс между энергопотреблением и защитой. |
+| Robotics | Нет | Не рассматривается взаимодействие с роботами. |
+| CPU inference | Да | Серверная часть может работать на CPU. |
+| GPU/NPU inference | Да | Для LLM‑проверки удобно использовать GPU/NPU. |
+| Training | Да | Защита применяется во время обучения. |
+| Memory | Возможно | Дополнительная память для LLM‑проверки. |
+| Energy efficiency | Нет | Семантическая проверка повышает энергопотребление. |
+| Architectures | Да | Поддержка гетерогенных моделей. |
+| Audio/Speech | Нет | Токены речи не рассматриваются. |
+| Time series | Нет | Нет прямой связи с временными рядами. |
+| Generative AI | Да | LLM‑проверка может применяться к генеративным задачам. |
+| Reinforcement learning | Нет | Атака/защита не связаны с RL. |
+| Scientific ML | Нет | Не рассматривается научный контекст. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: федеративное дистилляция без атак, измеряем точность и loss.  
+- **Изменение**: внедряем TrustDistill-Attack с разными уровнями смещения логитов (0.1, 0.3, 0.5).  
+- **Датасет**: публичный набор вопросов‑ответов (e.g., SQuAD) с разными темами.  
+- **Метрики**:  
+  - *Accuracy* на валидации.  
+  - *KL‑divergence* между оригинальными и атакованными логитами.  
+  - *Время агрегации* (с учётом семантической проверки).  
+- **Критерий успеха**:  
+  - Атака должна изменить точность более чем на 5 % при сохранении KL‑divergence < 0.05.  
+  - Защита должна вернуть точность в пределах 2 % от baseline, при этом время агрегации не превышает baseline на 20 %.  
+
+Такой эксперимент позволит оценить компромиссы между безопасностью и производительностью на целевых платформах.
+
+**Исходная аннотация (EN):**
+
+Federated distillation (FD) enables language models to collaborate by transferring knowledge without exchanging model parameters or private data. This supports heterogeneous federated learning while reducing communication overhead. However, this approach introduces a new attack surface: malicious clients can manipulate the logits they send to the server to promote an attacker-targeted token prediction. These poisoned submissions can remain statistically similar to benign submissions while altering the transferred knowledge, limiting the effectiveness of aggregation rules that rely on outlier detection.
+  In this paper, we introduce TrustDistill-Attack, a client-side logit poisoning attack that promotes attacker-targeted predictions while maintaining statistical similarity to benign submissions. To counter this threat, we propose TrustDistill-Guard, a two-stage server-side defense that combines lightweight statistical screening with an LLM-based semantic consistency check to detect poisoned submissions that evade numerical outlier detection. The defense supports heterogeneous client models without accessing their private data or model parameters. We evaluate TrustDistill-Attack and TrustDistill-Guard in a heterogeneous FedMKT setting with a LLaMA-2-7B model on the server and several small language models (SLMs) on the client side. Our experiments show that TrustDistill-Attack evades cosine-based screening while maintaining model accuracy close to the attack-free baseline. Under attack, TrustDistill-Guard achieves higher final accuracy than cosine-only screening while reducing final training loss toward the attack-free baseline, highlighting the benefit of incorporating semantic consistency
+
 <!-- paper-id: arxiv:2612.14284 -->
 ## Layout Complexity Does Not Predict Extraction Loss: A Pre-Registered Test of a Routing Signal for Small and Large Language Models
 http://arxiv.org/abs/2612.14284v1
