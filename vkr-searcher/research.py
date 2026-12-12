@@ -12,7 +12,7 @@ REPORTS = ROOT / "reports"
 REPORTS.mkdir(parents=True, exist_ok=True)
 API = os.getenv("RESEARCH_API", "http://127.0.0.1:8089/v1/chat/completions")
 INTERVAL = max(60, int(os.getenv("RESEARCH_INTERVAL", "1800")))
-TOPICS = ["neural networks", "deep learning", "computer vision", "language models", "efficient inference", "embedded machine learning", "mobile neural networks", "robot learning", "speech recognition", "neural architecture", "model compression", "neuromorphic computing", "reinforcement learning", "multimodal learning", "time series forecasting", "distributed training", "generative models", "scientific machine learning"]
+TOPICS = ["TinyML microcontroller inference", "efficient computer vision", "on-device neural networks", "embedded neural network inference", "real-time object detection", "mobile vision transformer", "edge AI accelerator", "efficient video understanding", "mobile neural network inference", "neural network memory optimization", "CPU inference SIMD", "NPU model optimization", "quantization neural networks", "efficient neural architectures", "neural network pruning", "embedded robotics perception", "energy efficient neural networks", "efficient speech recognition", "alternative neural architectures", "neural algorithmic reasoning"]
 db = sqlite3.connect(ROOT / "research.db")
 db.execute("PRAGMA journal_mode=WAL")
 db.execute("""CREATE TABLE IF NOT EXISTS papers (
@@ -76,10 +76,10 @@ def report():
     counts=db.execute("SELECT status,count(*) FROM papers GROUP BY status").fetchall()
     lines=["# Neural Network Research Searcher",datetime.now().isoformat(timespec="seconds"),"",
            "Abstract-based analysis; hypotheses are unverified.",str(counts),""]
-    for title,url,score,raw,abstract in db.execute("SELECT title,url,score,analysis,abstract FROM papers WHERE status='analyzed' AND json_extract(analysis, '$.schema_version')=4 ORDER BY rowid DESC"):
+    for title,url,score,raw,abstract in db.execute("SELECT title,url,score,analysis,abstract FROM papers WHERE status='analyzed' AND json_extract(analysis, '$.schema_version')=5 ORDER BY rowid DESC"):
         lines.extend([f"## {title}",url,""])
         analysis=json.loads(raw)
-        if analysis.get("schema_version") != 4:
+        if analysis.get("schema_version") != 5:
             continue
         lines.extend(format_analysis(analysis))
         lines.extend(["**Исходная аннотация (EN):**", "", abstract, ""])
@@ -118,7 +118,7 @@ def analyze(row):
 ### Эксперимент
 В разделе применимости перечисли каждое направление отдельной строкой: название — Да / Нет / Возможно / Неясно — почему.
 Направления: """ + ", ".join(DOMAINS) + """
-Для embedded и mobile учитывай память, вычисления, задержку и энергию. Не обещай непроверенную совместимость.
+Главная задача — не пересказ, а инженерный перенос идеи. В разделе Практическое применение выбери 1–3 наиболее перспективных сценария. Для каждого укажи конкретную задачу, куда именно встроить метод (слой, оператор, runtime, pipeline), что изменить, какой эффект гипотетически ожидается и почему, ограничения и оборудование. Например для Vision: детекция, сегментация, видео или tracking — только если связь обоснована. Для embedded и mobile учитывай память, вычисления, задержку и энергию; различай MCU, ARM CPU и мобильный NPU. Не обещай непроверенную совместимость. Не называй перенос доказанным без измерений на целевой платформе. В разделе Эксперимент предложи собственный новый тест: baseline, изменение, датасет или вход, метрики, критерий успеха. Не пересказывай эксперимент авторов вместо предложения. Если перенос не обоснован, прямо скажи это. Не выдумывай численные улучшения.
 Отделяй гипотезы от результатов авторов. Если данных нет, честно укажи это.
 Название: """ + title + "\nАннотация:\n" + abstract
     p=subprocess.run(["gigacode",prompt],capture_output=True,text=True,timeout=650,check=True)
@@ -142,7 +142,7 @@ def analyze(row):
     domain_text=" ".join(sections["Применимость по направлениям"]).lower()
     if any(d.lower() not in domain_text for d in DOMAINS):
         raise ValueError("Missing applicability directions")
-    result={"schema_version":4,"markdown":answer}
+    result={"schema_version":5,"markdown":answer}
     db.execute("UPDATE papers SET analysis=?,score=NULL,status='analyzed' WHERE id=?",(json.dumps(result,ensure_ascii=False),pid))
     db.commit()
     log("ANALYZED "+title)
@@ -179,13 +179,19 @@ def publish():
         return False
     return True
 
+def offset_hf_enabled():
+    return os.getenv("RESEARCH_HF","0")=="1"
+
 def cycle():
     log("START RESEARCH CYCLE")
     try:
-        huggingface()
+        if offset_hf_enabled():
+            huggingface()
     except Exception as e:
         log("Hugging Face: "+type(e).__name__)
-    offset=int(time.time()//INTERVAL)%len(TOPICS)
+    cursor=ROOT/"topic-cursor.txt"
+    offset=int(cursor.read_text().strip())%len(TOPICS) if cursor.exists() else 0
+    cursor.write_text(str((offset+3)%len(TOPICS)))
     for i in range(3):
         topic=TOPICS[(offset+i)%len(TOPICS)]
         for source in (arxiv,openalex):
@@ -196,7 +202,7 @@ def cycle():
                 log(f"SEARCH ERROR: {source.__name__}: {type(e).__name__} {getattr(e,'code','')}")
             time.sleep(4)
     report()
-    for row in db.execute("SELECT id,title,abstract,url FROM papers WHERE status='pending' ORDER BY coalesce(json_extract(analysis, '$.retry_at'), '') ASC, discovered LIMIT 20").fetchall():
+    for row in db.execute("SELECT id,title,abstract,url FROM papers WHERE status='pending' ORDER BY coalesce(json_extract(analysis, '$.retry_at'), '') ASC, CASE WHEN lower(title || ' ' || abstract) LIKE '%embedded%' OR lower(title || ' ' || abstract) LIKE '%mobile%' OR lower(title || ' ' || abstract) LIKE '%tinyml%' OR lower(title || ' ' || abstract) LIKE '%on-device%' OR lower(title || ' ' || abstract) LIKE '%edge device%' THEN 0 WHEN lower(title || ' ' || abstract) LIKE '%vision%' OR lower(title || ' ' || abstract) LIKE '%object detection%' THEN 1 ELSE 2 END, discovered LIMIT 20").fetchall():
         try:
             log("ANALYZING "+row[1])
             analyze(row)
@@ -209,7 +215,7 @@ def cycle():
 
 if __name__=="__main__":
     if "--reanalyze" in sys.argv:
-        db.execute("UPDATE papers SET status='pending' WHERE status='analyzed' AND coalesce(json_extract(analysis, '$.schema_version'),0)!=4")
+        db.execute("UPDATE papers SET status='pending' WHERE status='analyzed' AND coalesce(json_extract(analysis, '$.schema_version'),0)!=5")
         db.commit()
         log("Old analyses queued for reanalysis; original abstracts retained")
         raise SystemExit(0)
