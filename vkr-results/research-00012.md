@@ -240,6 +240,78 @@ SProbe – это «пост‑проверочный» kernel, который �
 
 Quantized neural network inference runs integer matrix multiplications on GPU tensor cores, and the INT32 accumulators inside those cores have neither parity nor ECC. A transient fault in this datapath returns a valid but wrong integer and raises no interrupt. Checksum based Algorithm Based Fault Tolerance (ABFT) can detect such silent data corruptions (SDCs), but its verdict is binary. It cannot identify the corrupted element or its magnitude, and unweighted row and column checksums are blind by construction to errors that cancel on both axes. We present SProbe, a trailing verification kernel that reads the output of an unmodified vendor GEMM. A randomized Freivalds gate with three independent evaluation points in a 61 bit prime field misses a nonzero error with probability at most $2^{-141}$. When the gate fires, per row power sum syndromes over three primes are decoded with the Reed Solomon chain of Berlekamp Massey, Chien search, and Forney, recovering the column and exact magnitude of up to four colliding errors per row. SProbe then repairs the accumulator in place or recomputes the GEMM. On an NVIDIA H100, SProbe detects every injected fault across seven fault classes and four matrix sizes, including constructed patterns that TR-ABFT never detects and patterns that a weighted grid code detects but cannot correct. The gate costs 49% of the cuBLASLt GEMM time at N=16384 and 11% at N=65536. In an INT8 medical LLM, protection eliminates all observed silent corruptions at a 30% throughput cost. Our measurements also show that recomputation is faster than in place recovery in every configuration we tested, that diagnosis rather than repair dominates recovery cost, and we report the defects we found while validating the verifier itself.
 
+<!-- paper-id: arxiv:2610.31251 -->
+## QuaNAS: Uncertainty-Aware Reuse of Earlier Searches for Query-Efficient Neural Architecture Search
+http://arxiv.org/abs/2610.31251v2
+
+### Проблема  
+Нейросетевой поиск архитектур (NAS) на новых датасетах обычно ограничен десятками коротких тренировок. Эффективность сильно зависит от того, какие знания доступны до первой оценки модели. Большинство методов начинают с нуля, полагаясь лишь на нулевые‑стоимостные прокси, которые часто не надёжны между задачами.
+
+### Концепция  
+QuaNAS использует библиотеку предыдущих поисков в том же пространстве архитектур как источник *неопределённой* надёжности.  
+1. **Построение приоритета** – извлекаются основные эффекты (main effects) и второстепенные нулевые‑стоимостные прокси, которые формируют приоритеты для кандидатов без меток нового датасета.  
+2. **Гауссовский процесс (GP)** – начинается с оптимального приоритета и после каждой оценки обновляет степень доверия к каждому приоритету.  
+3. **Фиксированный протокол** – все решения принимаются до того, как какие‑то данные подтверждения видны, чтобы избежать смещения.
+
+### Как работает  
+1. **Сбор библиотеки** – набор завершённых NAS‑поисков в том же пространстве.  
+2. **Извлечение признаков** – для каждой архитектуры вычисляются её main effects и нулевые‑стоимостные метрики.  
+3. **Формирование приоритета** – линейная комбинация признаков, взвешенная по их надёжности, задаёт начальное распределение вероятностей.  
+4. **GP‑обучение** – после каждой короткой тренировки GP обновляет апостериор, корректируя доверие к приоритету.  
+5. **Выбор следующей архитектуры** – на основе обновлённого апостериора выбирается кандидат с максимальной ожидаемой полезностью (e.g., Expected Improvement).
+
+### Результаты авторов  
+- **Anytime regret** снизился в 2.7–3.9 раза по сравнению с пятью базовыми NAS‑методами, которые стартуют с нуля.  
+- Финальные модели сопоставимы (мargинт 0.5 pp) или превосходят «matched‑recipe» модели на 9 из 12 датасетов.  
+- Без библиотеки GP показывал более чем в два раза больший regret.  
+- Показано, что разные механизмы передачи работают лучше для разных типов задач (табличные, изображение, time‑series, текст).
+
+### Ограничения  
+- Требуется наличие библиотеки завершённых поисков в том же пространстве архитектур.  
+- Эффективность зависит от качества и релевантности библиотеки; при сильно несоответствующих задачах выгода уменьшается.  
+- Не описаны конкретные требования к памяти/вычислениям для GP‑обновлений.  
+- Нет измерений на реальных мобильных/embedded платформах.
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------|--------------|--------------|------------------|-------------|--------------|
+| **Image classification on edge** | Быстрый подбор модели для датасета с ограниченным обучением | Слой выбора архитектуры в NAS‑pipeline | Добавить GP‑обновление и библиотеку prior‑effects | Сокращение числа тренировок до 10‑15, экономия энергии | Требует памяти для GP (≈ MB), возможно ограничено на MCU | ARM‑CPU + NPU |
+| **Time‑series forecasting в IoT** | Выбор LSTM/Transformer архитектуры для датасета с небольшим обучением | Runtime‑layer в pipeline | Интеграция QuaNAS‑приоритета в раннее ранжирование | Уменьшение времени до convergence на 30 % | Низкая точность при малой библиотеке | ARM‑CPU |
+| **Tabular regression в облаке** | Быстрый подбор модели для новых бизнес‑данных | Слой выбора архитектуры в облачном NAS | Использовать main‑effects из библиотеки | Сокращение затрат на обучение на 2‑3× | Не учитывает специфические признаки данных | GPU/CPU |
+
+### Применимость по направлениям  
+- Computer Vision – Да: авторы тестировали на изображениях, но требуется проверка на целевых платформах.  
+- LLM/NLP – Возможно: применимо к текстовым задачам, но эффективность зависит от размера модели.  
+- Embedded/MCU – Нет: GP‑обновления и хранение библиотеки могут превышать ограничения MCU.  
+- Mobile – Возможно: при условии, что память и вычисления GP укладываются в ARM‑CPU/NPU.  
+- Robotics – Неясно: требуется оценка специфики датасетов и вычислительных ресурсов.  
+- CPU inference – Да: GP‑обновления легко реализуемы на CPU.  
+- GPU/NPU inference – Да: ускорение поиска возможно на GPU/NPU.  
+- Training – Да: метод ускоряет поиск, но сам процесс обучения остаётся прежним.  
+- Memory – Возможно: требуется дополнительная память для GP и библиотеки.  
+- Energy efficiency – Да: сокращение числа тренировок снижает энергопотребление.  
+- Architectures – Да: работает с любыми архитектурами в заданном пространстве.  
+- Audio/Speech – Возможно: аналогично тексту, но требуется проверка.  
+- Time series – Да: авторы включили time‑series датасеты.  
+- Generative AI – Нет: не тестировалось, и требуется дополнительное исследование.  
+- Reinforcement learning – Нет: не покрывается в работе.  
+- Scientific ML – Возможно: если задачи попадают в исследовательские области, но требуется проверка.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: стандартный NAS (например, Random Search) без библиотеки.  
+- **Изменение**: внедрить QuaNAS‑приоритет с GP‑обновлением.  
+- **Датасет**: набор из 5 новых табличных задач (размер 10 k‑100 k примеров).  
+- **Метрика**: среднее время до достижения 95 % от лучшего результата (time‑to‑accuracy).  
+- **Критерий успеха**: уменьшение времени на ≥ 30 % по сравнению с baseline.  
+- **Оценка**: провести 3‑разовый кросс‑валидацию, фиксировать память и энергию на ARM‑CPU.  
+
+Если эксперимент покажет улучшение, это подтвердит переносимость QuaNAS в табличные задачи на мобильных платформах.
+
+**Исходная аннотация (EN):**
+
+Neural architecture search (NAS) on a new dataset often affords only tens of short training runs, so what the search knows before its first evaluation decides its efficiency. Yet most NAS methods start from scratch, guided at best by zero-cost proxies that are unreliable across tasks. QuaNAS treats a library of earlier searches in the same search space as explicit knowledge of uncertain reliability. Main effects of design decisions learned from this library and, secondarily, zero-cost proxies become priors over candidate architectures without any label of the new dataset. A Gaussian process starts at the prior optimum and re-estimates after every evaluation how far each prior is trusted. Under a protocol frozen before any confirmation data were seen, QuaNAS was evaluated once on 12 new image, time-series, text and tabular datasets. It lowered anytime regret on the short-training objective 2.7- to 3.9-fold relative to five pre-specified NAS baselines that start from scratch (Holm-adjusted p = 0.0012 each). Its final models matched (non-inferiority margin 0.5 pp) or exceeded matched-recipe reference models on nine datasets, as did the prior optimum, selected without a single evaluation. Post-hoc comparisons with established transfer methods given the same library trace the gain to the library: without it, the same Gaussian process had over twice the regret. They also show where each transfer mechanism works best: the pooled main effects of QuaNAS for weakly transferable tabular tasks, per-task surrogates for image, time-series and text tasks and for small or mismatched libraries. Finally, the main effects make the transferred knowledge inspectable.
+
 <!-- paper-id: arxiv:2610.15307 -->
 ## FENAS: A Few-Shot Meta-Ensembling Framework for Efficient Neural Architecture Search with Synergized Zero-Cost Proxies
 http://arxiv.org/abs/2610.15307v1
