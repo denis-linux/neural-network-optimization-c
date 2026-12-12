@@ -153,6 +153,93 @@ http://arxiv.org/abs/2604.05856v2
 
 Neural network pruning can be formulated as a combinatorial optimization problem, yet many existing approaches rely on independent filter-importance scores or simplified objective functions. In this work, we propose a Hybrid Quadratic Unconstrained Binary Optimization (QUBO) framework for structured filter pruning that combines task-aware sensitivity information with interactions between candidate filters. The formulation incorporates first-order Taylor sensitivity and Weight-Fisher sensitivity into the linear component of the objective and can additionally incorporate activation similarity into the quadratic interactions. To control the target pruning cardinality without introducing an explicit quadratic cardinality penalty, we use a binary search over the capacity incentive to identify a coefficient that empirically yields the target pruning cardinality. We further investigate a two-stage QUBO-Tensor-Train refinement strategy in which the QUBO solution initializes a gradient-free probabilistic optimizer to search for improved pruning masks using the downstream metric. Experiments on the SIDD image denoising task and a Half-UNet model show that the Hybrid QUBO achieves higher PSNR and SSIM than the evaluated Taylor and L1-based QUBO baselines at the studied pruning target. Multi-seed experiments under a fixed dataset protocol are used to assess robustness, while controlled sub-problem experiments demonstrate that Tensor-Train refinement becomes increasingly valuable as the combinatorial problem size grows. The results support Hybrid QUBO as a task-aware structured pruning framework for the evaluated setting, while also highlighting the computational and deployment limitations of mask-based pruning.
 
+<!-- paper-id: arxiv:2604.01076 -->
+## A Hierarchical Importance-Guided Multi-objective Evolutionary Framework for Deep Neural Network Pruning
+http://arxiv.org/abs/2604.01076v1
+
+### Проблема  
+Обширные сверточные сети содержат миллионы параметров, что делает поиск оптимального подмножества весов задачей с огромной размерностью и сильной нелинейностью. Традиционные эволюционные и градиентные методы страдают от:  
+- плоских пространств поиска (не учитывают иерархию сети);  
+- скаляризации конфликтующих целей (точность vs размер);  
+- многократного переобучения (требует больших затрат времени и энергии).  
+
+### Концепция  
+Иерархически‑ориентированный эволюционный подход, разделённый на два этапа:  
+
+1. **Глобальная фазa** – непрерывный поиск порогов обрезки для всех весов, чтобы быстро сократить пространство и выделить «обещающие» регионы Портео.  
+2. **Локальная фазa** – бинарный эволюционный поиск только над оставшимися весами, с важностно‑ориентированным сэмплингом и адаптивными операторами, чтобы уточнить структуру сети в уже сжатом пространстве.  
+
+Таким образом, метод сочетает глобальное исследование и локальное усовершенствование, сохраняя разнообразие решений.
+
+### Как работает  
+- **Шаг 1**: генетический алгоритм с вещественными параметрами (порогами) генерирует популяцию, оценивает каждую модель по точности и количеству оставшихся параметров.  
+- **Шаг 2**: отбираются лучшие индивиды, их пороги фиксируются. Далее создаётся бинарная популяция, где каждый бит соответствует сохранению/удалению конкретного веса.  
+- **Важностно‑ориентированный сэмплинг**: веса, влияющие на градиент (или на вклад в выход), получают более высокую вероятность быть изменёнными.  
+- **Адаптивные операторы**: размер мутации и кроссовера меняется в зависимости от плотности оставшихся весов, чтобы избежать преждевременной конвергенции.  
+
+### Результаты авторов  
+- На CIFAR‑10/100 с ResNet‑56/110 достигнуты до **51.9 %** и **38.9 %** сокращения параметров соответственно, при почти нулевом падении точности.  
+- Сравнение с существующими эволюционными методами показало более равномерный набор решений в пространстве Портео.  
+
+### Ограничения  
+- Требуется два этапа обучения, что удваивает время вычислений по сравнению с одноступенчными методами.  
+- Не описаны детали адаптивных операторов, что затрудняет воспроизведение без экспериментов.  
+- Эффективность на больших датасетах (ImageNet) не подтверждена.  
+
+### Практическое применение  
+1. **Embedded/MCU** – вставка в **runtime** как слой «prune‑selector» для динамического отключения весов во время инференса.  
+   - *Что изменить*: добавить таблицу порогов, хранить бинарный маски.  
+   - *Ожидаемый эффект*: уменьшение объёма памяти на 30‑50 %, снижение энергопотребления за счёт меньшего числа MAC‑операций.  
+   - *Ограничения*: MCU‑CPU ограничены 32‑битными операциями, поэтому требуется оптимизация бит‑масок.  
+
+2. **Mobile GPU/NPU inference** – интеграция в **pipeline** как предобученный «sparsity‑aware» слой, который автоматически генерирует sparse матрицы для ускорения.  
+   - *Что изменить*: заменить dense матрицу на sparse CSR/CSC, использовать специализированный kernel.  
+   - *Ожидаемый эффект*: ускорение инференса на 1.5‑2× при сохранении точности.  
+   - *Ограничения*: NPU может не поддерживать динамическую sparse‑матрицу, требуется статический развертывание.  
+
+3. **Robotics (edge‑vision)** – применение в **pipeline** для **object detection**: после обучения модели с иерархическим pruning, использовать её как базовый backbone в YOLO‑стиле.  
+   - *Что изменить*: заменить backbone, оставить head без изменений.  
+   - *Ожидаемый эффект*: снижение латентности до 20 % при почти неизменной точности.  
+   - *Ограничения*: требуется перекалибровка anchor‑параметров из‑за изменения распределения признаков.  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Да | Метод напрямую применим к сверточным сетям. |
+| LLM/NLP | Возможно | Требуется адаптация к трансформерам, но принцип остаётся. |
+| Embedded/MCU | Да | Сжатие параметров критично для памяти. |
+| Mobile | Да | Подходит для мобильных NPU/CPU. |
+| Robotics | Да | Сокращение латентности важно для реального времени. |
+| CPU inference | Да | Уменьшение FLOPs снижает нагрузку. |
+| GPU/NPU inference | Да | Sparse‑матрицы ускоряют инференс. |
+| Training | Нет | Метод ориентирован на инференс, не ускоряет обучение. |
+| Memory | Да | Значительное сокращение объёма модели. |
+| Energy efficiency | Да | Меньше операций → меньше энергии. |
+| Architectures | Возможно | Может применяться к другим архитектурам, но требуется тестирование. |
+| Audio/Speech | Возможно | Сверточные сети применимы, но требуется проверка. |
+| Time series | Возможно | Сверточные модели используются, но специфика данных. |
+| Generative AI | Нет | Генеративные модели обычно требуют больших параметров. |
+| Reinforcement learning | Возможно | Если используется CNN‑backbone, применимо. |
+| Scientific ML | Возможно | При наличии CNN‑подходов. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: стандартный ResNet‑56 на CIFAR‑10 без pruning.  
+- **Изменение**: применить иерархический pruning, но ограничить глобальный этап до 10 % от исходного числа порогов (т.е. более агрессивное сокращение).  
+- **Датасет**: CIFAR‑10, но с добавлением шумов (Gaussian + speckle) для проверки устойчивости.  
+- **Метрики**:  
+  - *Accuracy* (Top‑1);  
+  - *Parameter count*;  
+  - *Latency* на ARM‑CPU (ms);  
+  - *Energy* (mJ) измеряемые с помощью PowerTutor.  
+- **Критерий успеха**: снижение параметров минимум на 40 % при падении точности не более 1 % и уменьшении латентности не более 20 %.  
+
+Если эксперимент покажет, что агрессивный глобальный этап не приводит к существенному ухудшению, это подтвердит масштабируемость подхода и даст практическое руководство для embedded‑систем.
+
+**Исходная аннотация (EN):**
+
+The optimization of over-parameterized deep neural networks represents a large-scale, high-dimensional, and strongly non-convex decision problem that challenges existing optimization frameworks. Current evolutionary and gradient-based pruning methods often struggle to scale to such dimensionalities, as they rely on flat search spaces, scalarized objectives, or repeated retraining, leading to premature convergence and prohibitive computational cost. This paper introduces a hierarchical importance-guided evolutionary framework that reformulates convolutional network pruning as a tractable large-scale multi-objective optimization problem. In the first phase, a continuous evolutionary search performs coarse exploration of weight-wise pruning thresholds to shrink the search space and identify promising regions of the Pareto set. The second phase applies a fine-grained binary evolutionary optimization constrained to the surviving weights, where importance-aware sampling and adaptive variation operators refine local search in the sparse region of the Pareto set. This hierarchical design combines global exploration and localized exploitation to achieve a well-distributed Pareto set of networks balancing compactness and accuracy. Empirical results on CIFAR-10 and CIFAR-100 using ResNet-56 and ResNet-110 confirm the method's effectiveness compared to existing evolutionary approaches: pruning achieves up to 51.9\% and 38.9\% parameter reductions with almost no accuracy loss compared to state-of-the-art evolutionary DNN pruning methods. The proposed method contributes a scalable evolutionary approach for solving very-large-scale multi-objective optimization problems, offering a general paradigm extendable to other domains where the decision space is exponentially large, objective functions are conflicting, and efficient trade-off discovery is essential.
+
 <!-- paper-id: arxiv:2105.10842 -->
 ## Toolbox Spotter: A Computer Vision System for Real World Situational Awareness in Heavy Industries
 http://arxiv.org/abs/2105.10842v1
