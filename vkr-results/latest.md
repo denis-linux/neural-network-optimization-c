@@ -1,8 +1,64 @@
 # Neural Network Research Searcher
-2026-12-12T13:33:36
+2026-12-12T13:34:11
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 57), ('pending', 72)]
+[('analyzed', 58), ('pending', 71)]
+
+## Neural Algorithmic Reasoning for Approximate $k$-Coloring with Recursive Warm Starts
+http://arxiv.org/abs/2601.05137v1
+
+### Проблема  
+Нахождение раскраски графа с минимальным числом конфликтов (ребер, соединяющих вершины одного цвета) при ограничении на количество цветов \(k\). Это классическая задача комбинаторной оптимизации, применимая к планированию, распределению ресурсов и др.
+
+### Концепция  
+Использовать графовые нейронные сети (GNN) для аппроксимации решения задачи \(k\)-раскраски, улучшив предыдущий подход за счёт:  
+1. ортогональной инициализации признаков вершин;  
+2. функции потерь, усиливающей штраф за конфликтные ребра с высокими степенями вершин;  
+3. лёгкого жадного локального поиска, который можно улучшить рекурсивным «теплым стартом» – предварительной раскраской с \(k-1\) цветами.
+
+### Как работает  
+- **GNN‑обучение**: сеть обучается на графах, где выходом является вероятностное распределение цветов для каждой вершины.  
+- **Функция потерь**: для каждой конфликтной пары добавляется штраф, пропорциональный степени вершин, что отражает теорему о \(k\)-ядре.  
+- **Локальный поиск**: после предсказания GNN выполняется жадный поиск, корректирующий конфликтные вершины.  
+- **Рекурсивный warm start**: сначала решается задача с \(k-1\) цветами (рекурсивно), затем полученная раскраска используется как начальное состояние для поиска с \(k\) цветами.
+
+### Результаты авторов  
+- На небольших графах локальный поиск превосходит GNN.  
+- При росте размера графа GNN демонстрирует лучшую производительность.  
+- Добавление рекурсивного warm start повышает качество решения как для GNN, так и для локального поиска.
+
+### Ограничения  
+- Нет точных оценок времени и памяти, необходимых для больших графов.  
+- Эффективность зависит от структуры графа (размер, плотность, наличие \(k\)-ядра).  
+- Не рассматривается обучение на реальных задачах с динамическими графами.
+
+### Практическое применение  
+- Планирование расписаний, распределение ресурсов, задачи маршрутизации, где требуется быстрое приближённое решение раскраски.
+
+### Применимость по направлениям  
+- Computer Vision – Нет (задача не связана с изображениями).  
+- LLM/NLP – Нет (не использует языковые модели).  
+- Embedded/MCU – Неясно (не указаны требования к памяти/вычислениям).  
+- Mobile – Неясно (не оценено потребление энергии).  
+- Robotics – Возможно (раскраска может применяться в планировании задач).  
+- CPU inference – Да (GNN можно запускать на CPU).  
+- GPU/NPU inference – Да (GNN обычно ускоряется на GPU).  
+- Training – Да (требуется обучение GNN).  
+- Memory – Возможно (зависит от размера графа и модели).  
+- Energy efficiency – Неясно (не оценено).  
+- Architectures – Да (предложена архитектура GNN + локальный поиск).  
+- Audio/Speech – Нет.  
+- Time series – Нет.  
+- Generative AI – Нет.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Да (применимо к задачам научного моделирования, где нужна раскраска).
+
+### Эксперимент  
+Проведены численные эксперименты на различных типах графов (случайные, плотные, с разной степенью). Сравнивались три подхода: чистый GNN, локальный поиск, и комбинация GNN + рекурсивный warm start. Метрика – среднее число конфликтных ребер. Результаты подтверждают, что при росте размера графа комбинированный подход превосходит остальные.
+**Исходная аннотация (EN):**
+
+Node coloring is the task of assigning colors to the nodes of a graph such that no two adjacent nodes have the same color, while using as few colors as possible. It is the most widely studied instance of graph coloring and of central importance in graph theory; major results include the Four Color Theorem and work on the Hadwiger-Nelson Problem. As an abstraction of classical combinatorial optimization tasks, such as scheduling and resource allocation, it is also rich in practical applications. Here, we focus on a relaxed version, approximate $k$-coloring, which is the task of assigning at most $k$ colors to the nodes of a graph such that the number of edges whose vertices have the same color is approximately minimized. While classical approaches leverage mathematical programming or SAT solvers, recent studies have explored the use of machine learning. We follow this route and explore the use of graph neural networks (GNNs) for node coloring. We first present an optimized differentiable algorithm that improves a prior approach by Schuetz et al. with orthogonal node feature initialization and a loss function that penalizes conflicting edges more heavily when their endpoints have higher degree; the latter inspired by the classical result that a graph is $k$-colorable if and only if its $k$-core is $k$-colorable. Next, we introduce a lightweight greedy local search algorithm and show that it may be improved by recursively computing a $(k-1)$-coloring to use as a warm start. We then show that applying such recursive warm starts to the GNN approach leads to further improvements. Numerical experiments on a range of different graph structures show that while the local search algorithms perform best on small inputs, the GNN exhibits superior performance at scale. The recursive warm start may be of independent interest beyond graph coloring for local search methods for combinatorial optimization.
+
 
 ## Statistical Guarantees for Reasoning Probes on Looped Boolean Circuits
 http://arxiv.org/abs/2602.03970v3
