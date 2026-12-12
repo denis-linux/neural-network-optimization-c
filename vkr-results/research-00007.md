@@ -437,6 +437,89 @@ PSCMIA использует измерения потребляемой мощн
 
 Membership inference attacks (MIAs) threaten the privacy of machine learning (ML) training data by determining whether a sample was used to train a target model. Existing MIAs rely on model outputs, ranging from prediction probabilities to predicted labels, an assumption that can be restrictive for on-device ML systems with limited or inaccessible outputs. However, suppressing model outputs does not eliminate the data-dependent computations that produce them, which may remain observable through physical side channels. We present PSCMIA, a power side-channel membership inference attack against embedded ML models that can infer membership directly from power traces without requiring prediction probabilities or even the predicted labels. We evaluate PSCMIA across multiple datasets (MNIST, FMNIST, CIFAR10, CINIC10), fully connected (FC) and convolutional neural network (CNN) architectures, and two embedded platforms (STM32F3, XMEGA). PSCMIA achieves ROC-AUC values of up to 0.907 on FC models. For CNN models, the ROC-AUC gap between PSCMIA and probability vector-based shadow MIA ranges from 0.006 to 0.116. Across the FC and CNN evaluations, PSCMIA outperforms label-only MIA in 11 of 16 model-dataset-hardware configurations, demonstrating that physical execution can expose membership information even when conventional model outputs are unavailable through unintended power side-channel leakage.
 
+<!-- paper-id: arxiv:2610.00647 -->
+## Group-Invariant Statistics Determine Embedding Geometry: Harmonic Analysis of Representations from Bach to the Night Sky
+http://arxiv.org/abs/2610.00647v2
+
+### Проблема  
+Модели языка обучают векторные представления слов, но почему эти векторы образуют специфические геометрические структуры (круги, «принглы», сферы) остаётся неясно. Необходимо понять, какие свойства данных приводят к такой геометрии и как это можно использовать при проектировании новых слоёв и пайплайнов.
+
+### Концепция  
+Если статистика совместного появления слов инвариантна относительно группы \(G\), то обученные эмбеддинги являются матричными элементами ирредуцируемых представлений (irreps) этой группы. Для циклической группы это Fourier‑моды (круги), для диэдральной – комбинации синусов и косинусов (принглы), для сферической группы – сферические гармоники (сфера неба).
+
+### Как работает  
+1. **Определение группы**: выбирается группа, описывающая симметрию данных (циклическая, диэдральная, компактная и т.д.).  
+2. **Проверка инвариантности**: проверяется, что статистика совместного появления слов не меняется при действии группы.  
+3. **Построение эмбеддингов**: обучаемый слой (или слой‑обёртка) генерирует векторы, которые по проекту совпадают с элементами irreps.  
+4. **Интеграция**: вместо произвольных обучаемых весов используем фиксированные матрицы Fourier‑/сферических гармоник, возможно с небольшим обучаемым масштабом.
+
+### Результаты авторов  
+- **Линейные аналогии**: теория предсказывает структуру дополнительных измерений, подтверждённая на наборе аналогий.  
+- **Музыкальные аккорды**: диэдральная группа \(T/I\) приводит к появлению «круга квинт» в эмбеддингах аккордов.  
+- **Космические объекты**: сферические гармоники объясняют сферическую структуру эмбеддингов небесных тел в LLM.
+
+### Ограничения  
+- Требует явной инвариантности статистики; в реальных корпусах она может быть нарушена шумом.  
+- Теория описывает только линейные структуры; нелинейные зависимости не покрываются.  
+- Не учитывает влияние оптимизаторов и регуляризации, которые могут искажать геометрию.
+
+### Практическое применение  
+1. **Слой‑обёртка для LLM**  
+   - **Задача**: замена произвольного embedding‑слоя фиксированными Fourier‑матрицами для категориальных признаков (дни недели, месяцы).  
+   - **Изменение**: убрать обучаемые веса, добавить обучаемый масштабный коэффициент.  
+   - **Ожидаемый эффект**: уменьшение числа параметров, более стабильная геометрия, ускорение обучения.  
+   - **Ограничения**: подходит только для строго циклических признаков; при смешанных признаках нужна гибридная схема.  
+
+2. **Пайплайн обработки музыкальных данных**  
+   - **Задача**: генерация эмбеддингов аккордов в системах рекомендаций.  
+   - **Изменение**: использовать фиксированные диэдральные irreps вместо обучаемого embedding‑слоя.  
+   - **Ожидаемый эффект**: более интерпретируемые векторы, возможность быстро менять аккордовые схемы без переобучения.  
+   - **Ограничения**: требует точного определения группы \(T/I\); при наличии дополнительных музыкальных атрибутов (темп, тональность) понадобится дополнительная обработка.  
+
+3. **Сферические эмбеддинги для геолокационных сервисов**  
+   - **Задача**: встраивание координат объектов (звёзд, планет) в LLM.  
+   - **Изменение**: заменить обучаемый embedding‑слой фиксированными сферическими гармониками.  
+   - **Ожидаемый эффект**: сохранение геометрии сферы, уменьшение потребления памяти.  
+   - **Ограничения**: только для точек на сфере; для объектов с размытым расположением нужна аппроксимация.  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Нет | Теория ориентирована на дискретные группы слов, не на пиксельные данные. |
+| LLM/NLP | Да | Прямое применение к эмбеддингам слов и токенов. |
+| Embedded/MCU | Возможно | Фиксированные матрицы уменьшают память, но требуют поддержки линейных операций. |
+| Mobile | Возможно | Плюсы в памяти, но ограничено простыми группами (циклические). |
+| Robotics | Нет | Не рассматриваются пространственные симметрии роботов. |
+| CPU inference | Да | Линейные операции легко реализуются на CPU. |
+| GPU/NPU inference | Да | Быстрые матричные умножения, особенно для больших батчей. |
+| Training | Нет | Теория описывает фиксированные структуры, не обучаемые параметры. |
+| Memory | Да | Уменьшение числа обучаемых весов. |
+| Energy efficiency | Да | Меньше операций, меньше энергопотребления. |
+| Architectures | Да | Возможность добавить фиксированные слои в существующие модели. |
+| Audio/Speech | Возможно | Если данные имеют циклическую симметрию (например, тоновые шкалы). |
+| Time series | Возможно | При наличии периодичности можно использовать циклические группы. |
+| Generative AI | Нет | Генерация требует обучаемых параметров, а не фиксированных. |
+| Reinforcement learning | Нет | Не рассматривается динамика действий. |
+| Scientific ML | Возможно | Для данных с известной симметрией (кристаллы, спектры). |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: обычный embedding‑слой в LLM (например, GPT‑2) для датасета с датами (дни недели).  
+- **Изменение**: заменить embedding‑слой фиксированными Fourier‑матрицами (цикл 7).  
+- **Датасет**: Wikipedia‑токены, выделенные слова «Monday», «Tuesday» и т.д.  
+- **Метрики**:  
+  - *Площадь ошибки* (MSE) между предсказанными и истинными векторами.  
+  - *Скорость обучения* (количество шагов до достижения 1 % MSE).  
+  - *Память* (объём параметров).  
+- **Критерий успеха**: фиксированный слой достигает MSE ≤ 1 % от baseline при 30 % меньшем объёме параметров и 20 % быстрее.  
+- **План**: провести сравнение на CPU и GPU, измерить энергопотребление.  
+
+Если эксперимент не покажет улучшения, это укажет на необходимость более гибкой схемы (например, комбинированный слой с обучаемым масштабом).
+
+**Исходная аннотация (EN):**
+
+The representations that language models learn for concepts such as months, weekdays, and places display consistent geometric structure: circles and saddle-shaped "Pringle" manifolds. Recent work traced these structures to $\textit{translation symmetry}$ in word co-occurrence statistics, deriving this observed geometry when co-occurrence depends only on distance between the words on some latent lattice. We demonstrate that more general notions of symmetry lead to equally structured predictions. Considering symmetries defined by arbitrary finite groups, compact groups, and homogeneous spaces, we prove that whenever the co-occurrence statistics of a word family are invariant under a group $G$, the learned word embeddings consist of matrix elements of the irreducible representations (irreps) of $G$. Circles and Pringles arise when $G$ is cyclic, in which case the irreps are Fourier modes. We verify the irrep structure in three experimental settings. (i) Linear analogies in word embeddings ($W_{\mathrm{king}} - W_{\mathrm{queen}}\approx W_{\mathrm{man}} - W_{\mathrm{woman}}$): our theory generalizes prior work and accurately predicts the structure of more embedding dimensions. (ii) A dihedral group acting on the major and minor triads: we unify two classical observations -- that transposition and chord inversion form a group ($T/I$) acting on chords (music theory), which $\textit{explains how}$ the well-known "circle of fifths" emerges in learned chord embeddings (machine learning). (iii) We explain and reproduce a recently discovered spherical representation of celestial objects (sky-sphere) in large language models (LLMs) as a spherical-harmonic embedding derived from our theory. Our results demonstrate that the geometry of learned representations is often a consequence of the statistical symmetry of underlying data.
+
 <!-- paper-id: arxiv:2609.15527 -->
 ## Beyond Noise: Understanding and Overcoming Temperature Effects in Analog DNN Inference
 http://arxiv.org/abs/2609.15527v1
