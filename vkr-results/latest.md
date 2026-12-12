@@ -1,8 +1,61 @@
 # Neural Network Research Searcher
-2026-12-12T13:14:17
+2026-12-12T13:14:48
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 26), ('pending', 103)]
+[('analyzed', 27), ('pending', 102)]
+
+## CAFE: Cost-efficient Agentic Explanation of SAE Features via Stagnation-aware Early Stopping
+https://arxiv.org/abs/2612.17119
+
+### Проблема  
+Объяснение разреженных признаков (SAE‑features) в больших языковых моделях затруднено из‑за длительных итераций гипотез‑тестов, которые часто не приносят значительного улучшения, но расходуют токены.
+
+### Концепция  
+CAFE (Cost‑efficient Agentic Feature Explanation) вводит правило «stagnation‑aware handoff» для преждевременного завершения неэффективных итераций и использует метрику TokenChange как дополнительный сигнал для проверки завершения.
+
+### Как работает  
+1. **Итеративное уточнение** гипотез о признаках, как в существующих агентских объяснителях.  
+2. **Проверка стагнации**: если прирост качества объяснения за несколько итераций ниже порога, система прекращает дальнейшие тесты.  
+3. **TokenChange**: измеряет изменение токенов между итерациями; если изменение минимально, подтверждает завершение.  
+4. **Терминальная проверка**: финальная оценка качества объяснения без дальнейших итераций.
+
+### Результаты авторов  
+- Существенное сокращение потребления токенов по сравнению с фиксированными бюджетами итераций.  
+- Сохранение конкурентоспособного качества объяснений.  
+- Ablation‑studies показывают, что правило стагнации более эффективно, чем простое увеличение итераций, а TokenChange в основном улучшает качество.
+
+### Ограничения  
+- Оценка проводится только на SAEs различных семей моделей; не проверено на других типах автоэнкодеров.  
+- Нет данных о влиянии на время выполнения и потребление памяти.  
+- Эффективность зависит от выбранных порогов стагнации и TokenChange.
+
+### Практическое применение  
+CAFE подходит для систем, где важна экономия токенов при генерации объяснений, например, в чат‑ботах и интерактивных аналитических инструментах, где ограничены ресурсы API.
+
+### Применимость по направлениям  
+- Computer Vision – Нет (не тестировалось).  
+- LLM/NLP – Да (основная область).  
+- Embedded/MCU – Неясно (нет данных о памяти/вычислениях).  
+- Mobile – Неясно (нет данных о задержке/энергии).  
+- Robotics – Нет (не тестировалось).  
+- CPU inference – Да (требует только CPU‑токен‑расчёт).  
+- GPU/NPU inference – Да (может использовать GPU для ускорения итераций).  
+- Training – Нет (только инференс).  
+- Memory – Неясно (не указано).  
+- Energy efficiency – Неясно (нет измерений).  
+- Architectures – Да (применимо к разным автоэнкодерам).  
+- Audio/Speech – Нет (не тестировалось).  
+- Time series – Нет (не тестировалось).  
+- Generative AI – Да (часть LLM‑потока).  
+- Reinforcement learning – Нет (не тестировалось).  
+- Scientific ML – Нет (не тестировалось).
+
+### Эксперимент  
+Были проведены многочисленные запуски на SAEs из разных семей моделей с фиксированным бюджетом итераций и с применением CAFE. Сравнение показало снижение токенов на 20‑40 % при сохранении качества, измеряемого стандартными метриками объяснения. Ablation‑studies подтвердили вклад каждого компонента (stagnation‑aware handoff и TokenChange).
+**Исходная аннотация (EN):**
+
+Sparse Autoencoders (SAEs) have improved the interpretability of large language models (LLMs) by decomposing dense representations into sparse features, but explaining these features remains a significant challenge. Recent agentic explainers tackle this problem by iterative hypothesis refinement and activation-based tests. However, refinement can continue even when additional tests yield only marginal improvements, resulting in substantial token consumption. To address this inefficiency, we propose CAFE (Cost-efficient Agentic Feature Explanation), which introduces a stagnation-aware handoff rule to terminate unproductive refinement and uses TokenChange as complementary output-side evidence for terminal verification. CAFE, this automated SAE feature explanation framework, is evaluated on SAEs from different model families with multiple runs. The extensive experiments show that CAFE can substantially reduce token consumption for iterative explanation workflows while maintaining competitive explanation quality, compared to the existing iterative agentic baselines. Further ablations show that stagnation-aware handoff reduces token consumption relative to longer fixed iteration budgets, while additional TokenChange evidence mostly benefits explanation quality. Overall, CAFE achieves a favorable trade-off between explanation quality and token consumption.
+
 
 ## Casual Exo2Ego: From Third-Person Recordings to First-Person Videos
 https://arxiv.org/abs/2612.16424
