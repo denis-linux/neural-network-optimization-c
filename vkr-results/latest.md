@@ -1,8 +1,69 @@
 # Neural Network Research Searcher
-2026-12-12T13:28:44
+2026-12-12T13:29:23
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 49), ('pending', 80)]
+[('analyzed', 50), ('pending', 79)]
+
+## Evaluating invariance training with certified answer-changing controls in neural graph algorithms
+http://arxiv.org/abs/2611.23907v1
+
+### Проблема  
+Оценка устойчивости нейронных алгоритмических решателей к изменениям входа, которые не меняют правильный ответ (invariance training), может не выявлять потери чувствительности к изменениям, которые действительно меняют ответ. Необходимо проверить, насколько такая оценка корректна на задачах MST (minimum spanning tree) синтетических графов.
+
+### Концепция  
+Используются «сертифицированные» контрольные изменения:  
+- **Bridge‑attachment** (один мост) гарантирует сохранение всех меток.  
+- **Two‑edge attachment** (два моста, выбранных ораклом) и изменение веса внутри графа – изменения, которые должны изменить метку.  
+Оценка проводится по тому, как часто модель меняет предсказание при таких контролях.
+
+### Как работает  
+1. Создаётся базовый граф (16 или 64 вершины).  
+2. К нему прикрепляется подграф через один или два ребра.  
+3. Модель (Graph Transformer – GDT) предсказывает MST‑метки.  
+4. Сравниваются предсказания до и после прикрепления/изменения.  
+5. Проводятся эксперименты с разными целевыми функциями invariance и с разными размерами графов.
+
+### Результаты авторов  
+- На 64‑вершинных графах GDT меняет фиксированную метку в 53.3–65.9 % случаев после прикрепления одного моста.  
+- При обучении с invariance‑целью нарушения падают до 0.52–2.02 % (для 16‑вершинных графов).  
+- Ответ на двух‑мостовые прикрепления снижается с 97.6 % до 66.0–79.0 %.  
+- Ответ на изменение веса внутри графа остаётся почти неизменным (~99.5 %).  
+- На 64‑вершинных графах точность падает, но на 16‑вершинных только контроль с прикреплением выявляет потерю.  
+- Модель, обученная на отдельных бiconnected‑блоках, устраняет все нарушения без потери точности.
+
+### Ограничения  
+- Эксперименты ограничены синтетическими графами малого размера (16–64 вершины).  
+- Не исследовано влияние на более сложные реальные графы.  
+- Нет данных о влиянии на энергию и память.  
+- Оценка проводится только на GDT и одном message‑passing‑нейроне.
+
+### Практическое применение  
+Метод позволяет проверять устойчивость алгоритмических решателей к «сертифицированным» изменениям, что полезно при разработке надёжных систем, где важна предсказуемость при небольших модификациях входа (например, в сетевых протоколах, планировании маршрутов).
+
+### Применимость по направлениям  
+- Computer Vision – Нет (не применимо к изображениям).  
+- LLM/NLP – Нет (не применимо к тексту).  
+- Embedded/MCU – Неясно – требуется оценка памяти/вычислений.  
+- Mobile – Неясно – зависит от ресурсов.  
+- Robotics – Возможно – если задачи сводятся к графовым алгоритмам.  
+- CPU inference – Да – модель легко запускается на CPU.  
+- GPU/NPU inference – Да – GDT использует графовые операции, хорошо масштабируется.  
+- Training – Да – требуется обучение с invariance‑целью.  
+- Memory – Нет – не исследовано.  
+- Energy efficiency – Нет – не исследовано.  
+- Architectures – Да – применимо к графовым трансформерам.  
+- Audio/Speech – Нет – не применимо.  
+- Time series – Нет – не применимо.  
+- Generative AI – Нет – не применимо.  
+- Reinforcement learning – Возможно – если RL использует графовые структуры.  
+- Scientific ML – Да – может применяться к задачам, где важна точность графовых алгоритмов.
+
+### Эксперимент  
+Были созданы 64‑ и 16‑вершинные синтетические графы. Для каждого графа применялись три вида контрольных изменений: один мост, два моста (выбор ораклом) и изменение веса. Модель GDT обучалась с различными целевыми функциями invariance. Оценка проводилась по количеству изменённых меток и точности предсказания. Результаты подтверждают, что традиционная оценка по «не меняющим ответ» не выявляет потери чувствительности к изменяющим ответу контролям.
+**Исходная аннотация (EN):**
+
+Invariance training aims to make neural algorithmic reasoners robust to answer-preserving input changes and is judged by accuracy and by how rarely such edits change predictions. We ask whether this evaluation detects lost sensitivity to answer-changing edits on minimum spanning trees of synthetic graphs, where both directions can be certified. Attaching a subgraph through one bridge provably preserves every original label. Attaching it through two edges, oracle-selected to change a label, and lowering one weight inside the graph serve as answer-changing controls; a response is a changed prediction on an edge whose label changes. A reproduced graph transformer (GDT) within its published accuracy range changes a provably fixed label on 53.3-65.9% of the 64-vertex graphs it solves exactly after a 64-vertex bridge attachment; removing the connecting edge changes little. With 16-vertex graphs and attachments, three invariance objectives lower GDT violations from 2.91% to 0.52-2.02% of pairs at essentially unchanged accuracy. Training also lowers the response to two-edge attachments from 97.6% to 66.0-79.0%, while the response to in-base weight edits stays near 99.5%. At 64 vertices accuracy also falls, but on 16-vertex bases only the attachment control reveals the loss. A message-passing network loses some attachment response at small penalty weights but gains little invariance. Running the conventionally trained GDT on each biconnected block separately removes all observed violations and keeps accuracy and both responses, so the task does not force the trade-off. Sensitivity checks for trained invariance should include certified answer-changing edits that attach material as the training edits do.
+
 
 ## An Empirical Study on Cross-lingual Vocabulary Adaptation for Efficient Language Model Inference
 http://arxiv.org/abs/2402.10712v3
