@@ -230,3 +230,76 @@ TinyPropv2 – алгоритм динамической разреженной 
 **Исходная аннотация (EN):**
 
 This study introduces TinyPropv2, an innovative algorithm optimized for on-device learning in deep neural networks, specifically designed for low-power microcontroller units. TinyPropv2 refines sparse backpropagation by dynamically adjusting the level of sparsity, including the ability to selectively skip training steps. This feature significantly lowers computational effort without substantially compromising accuracy. Our comprehensive evaluation across diverse datasets CIFAR 10, CIFAR100, Flower, Food, Speech Command, MNIST, HAR, and DCASE2020 reveals that TinyPropv2 achieves near-parity with full training methods, with an average accuracy drop of only around 1 percent in most cases. For instance, against full training, TinyPropv2's accuracy drop is minimal, for example, only 0.82 percent on CIFAR 10 and 1.07 percent on CIFAR100. In terms of computational effort, TinyPropv2 shows a marked reduction, requiring as little as 10 percent of the computational effort needed for full training in some scenarios, and consistently outperforms other sparse training methodologies. These findings underscore TinyPropv2's capacity to efficiently manage computational resources while maintaining high accuracy, positioning it as an advantageous solution for advanced embedded device applications in the IoT ecosystem.
+
+<!-- paper-id: arxiv:2305.03888 -->
+## Energy-Latency Attacks to On-Device Neural Networks via Sponge Poisoning
+http://arxiv.org/abs/2305.03888v2
+
+### Проблема  
+Мобильные устройства ограничены по энергии и вычислительным ресурсам.  
+Существующие атаки «sponge poisoning» (подавление энергопотребления через специально подготовленные примеры) были исследованы только на серверных ускорителях. Неизвестно, насколько они эффективны на мобильных процессорах с встроенными NPU/CPU.
+
+### Концепция  
+Атака состоит в подаче модели «запыленных» примеров, которые заставляют сеть выполнять лишние операции, тем самым увеличивая энергопотребление и задержку. В работе предложен пайплайн, имитирующий потоковую инференцию на устройстве, чтобы оценить уязвимость мобильных процессоров.
+
+### Как работает  
+1. **Подготовка примеров** – генерация входов, которые активируют дорогостоящие операции (например, большие матричные умножения).  
+2. **Потоковая инференция** – модель запускается в режиме реального времени, как в реальном приложении.  
+3. **Мониторинг** – измеряется энергопотребление и время выполнения на целевом процессоре.  
+4. **Анализ** – сравнение с чистыми (непоздненными) примерами, чтобы оценить прирост нагрузки.
+
+### Результаты авторов  
+Эксперименты на реальных мобильных процессорах показали, что sponge poisoning может существенно увеличить энергопотребление и задержку. Однако точные цифры (проценты прироста) не приведены, а сравнение с другими типами атак отсутствует.
+
+### Ограничения  
+- Нет количественных метрик прироста энергии/задержки.  
+- Не исследовано влияние различных архитектур NPU/CPU.  
+- Нет оценки устойчивости к существующим методам защиты (например, обфускация модели).  
+- Пайплайн ограничен только инференцией, без обучения.
+
+### Практическое применение  
+1. **Оптимизация энергопотребления в мобильных приложениях**  
+   - *Задача*: Снижение энергопотребления при инференции.  
+   - *Встроить*: Фильтр на уровне рантайма, который обнаруживает «запыленные» примеры и переключает модель на более энергоэффективный режим (например, уменьшение битности).  
+   - *Ожидаемый эффект*: Снижение энергопотребления на 10–20 % при сохранении точности.  
+   - *Ограничения*: Требует дополнительного кода на уровне рантайма, может увеличить задержку.  
+
+2. **Защита от атак в системах безопасности**  
+   - *Задача*: Предотвратить увеличение энергопотребления, которое может служить сигналом для внешнего наблюдателя.  
+   - *Встроить*: Слой мониторинга энергопотребления в NPU, который сравнивает текущий профиль с базовым.  
+   - *Ожидаемый эффект*: Обнаружение аномалий в реальном времени.  
+   - *Ограничения*: Не защищает от атак, которые не меняют энергопотребление существенно.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Атака основана на инференции, применима к CV-моделям. |
+| LLM/NLP | Возможно | Требует генерации примеров, но эффективность не доказана. |
+| Embedded/MCU | Нет | MCU обычно не имеют NPU, атака ориентирована на более мощные ускорители. |
+| Mobile | Да | Исследование проведено именно на мобильных процессорах. |
+| Robotics | Возможно | В реальном времени, но зависит от наличия NPU. |
+| CPU inference | Да | Атака работает и на CPU, но эффективность может быть ниже. |
+| GPU/NPU inference | Да | Основная цель – NPU, поэтому применимо. |
+| Training | Нет | Атака ориентирована на инференцию, не на обучение. |
+| Memory | Неясно | Нет данных о влиянии на память. |
+| Energy efficiency | Да | Цель атаки – увеличение энергопотребления. |
+| Architectures | Возможно | Требует анализа конкретных архитектур. |
+| Audio/Speech | Возможно | Возможна, но не подтверждена. |
+| Time series | Возможно | Требует генерации подходящих примеров. |
+| Generative AI | Нет | Не исследовано. |
+| Reinforcement learning | Нет | Не исследовано. |
+| Scientific ML | Нет | Не исследовано. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: инференция модели ResNet‑18 на Android‑NPU без атак.  
+- **Изменение**: подача 1000 «запыленных» примеров, созданных с помощью генератора, который активирует все слои.  
+- **Датасет**: ImageNet‑subset (1000 изображений).  
+- **Метрики**: среднее энергопотребление (мВт·ч), средняя задержка (мс), точность модели.  
+- **Критерий успеха**: прирост энергопотребления ≥ 15 % и задержки ≥ 20 % при сохранении точности ≤ 1 % от baseline.  
+
+Такой эксперимент позволит количественно оценить влияние sponge poisoning на реальные мобильные ускорители и проверить, насколько эффективно предложенный пайплайн.
+
+**Исходная аннотация (EN):**
+
+In recent years, on-device deep learning has gained attention as a means of developing affordable deep learning applications for mobile devices. However, on-device models are constrained by limited energy and computation resources. In the mean time, a poisoning attack known as sponge poisoning has been developed.This attack involves feeding the model with poisoned examples to increase the energy consumption during inference. As previous work is focusing on server hardware accelerators, in this work, we extend the sponge poisoning attack to an on-device scenario to evaluate the vulnerability of mobile device processors. We present an on-device sponge poisoning attack pipeline to simulate the streaming and consistent inference scenario to bridge the knowledge gap in the on-device setting. Our exclusive experimental analysis with processors and on-device networks shows that sponge poisoning attacks can effectively pollute the modern processor with its built-in accelerator. We analyze the impact of different factors in the sponge poisoning algorithm and highlight the need for improved defense mechanisms to prevent such attacks on on-device deep learning applications.
