@@ -233,3 +233,73 @@ https://arxiv.org/abs/2612.15170
 **Исходная аннотация (EN):**
 
 Adding visual supervision reshapes the gradients of a gated language model, and we ask where. Shrinking one visual input toward zero raises its answer-loss gradient by up to twenty-three orders of magnitude, yet thirteen released multimodal checkpoints respond very differently. Some recover residual scale in the first block, while others stay near the normalization floor until a later context-mixing block. The value of the current-token gate organizes this split. A SiLU or linear gate closes as the input shrinks, blocks the historical context and amplifies the gradient, whereas a sigmoid gate stays half open and recovers at once, a pattern that holds across all four readout operators we test. Restoring the forward gate value removes up to twenty orders of magnitude of the amplification, against at most five for cutting its derivative. Because a visual feature enters the shared decoder at an image-dependent position, the same collapse also decides how the gradient returns to the visual connector and to the language decoder that reads it.
+
+<!-- paper-id: arxiv:2612.17172 -->
+## PyRUA-Coder 1.0: Towards a Real-Time Open-World Robot-Use Agent
+https://arxiv.org/abs/2612.17172
+
+### Проблема  
+Робот‑использовательские агенты сталкиваются с конфликтом: требуется одновременно **реальное время** и **обобщение в открытом мире**. Текстовое представление действий вынуждает включать явные цепочки рассуждений, что увеличивает токены и задержку.
+
+### Концепция  
+**Residual Contextual Reasoning (RCR)** заменяет отдельные цепочки рассуждений на **строковые семантические аннотации** в исполняемом коде. Код становится единой средой для управления, рассуждения и памяти, сохраняя контекст, который не выражается напрямую в командах.
+
+### Как работает  
+1. **Код‑как‑акция**: команды EEF и вызовы функций записываются как исполняемый Python‑код.  
+2. **Residual annotations**: к каждой строке добавляется краткая метка, описывающая контекст (например, «объект X в зоне Y»).  
+3. **Residual Context Distillation**: при обучении модель учится генерировать код + аннотации, а не отдельные цепочки рассуждений.  
+4. **RL fine‑tuning**: агент обучается в симуляции, получая награды за успешное выполнение задач.
+
+### Результаты авторов  
+- 27 B‑параметровый агент, обученный только в симуляции.  
+- **18–45×** меньше токенов по сравнению с аналогичным reasoning‑агентом.  
+- **≈ 1 с** на инференс‑тёрн.  
+- Улучшение zero‑shot успеха на 6.6–12.1 pp по сравнению с код‑только генерацией.  
+- На RoboTwin 2.0: 57.1 % успеха (3.8× сильнейшего сравниваемого модели).  
+- Работает в реальном времени на физическом двойном‑рукообразном роботе без дообучения.
+
+### Ограничения  
+- Данные о реальном времени и энергоэффективности на целевых платформах отсутствуют.  
+- Не доказана совместимость с MCU/ARM‑CPU без дополнительных измерений.  
+- Требует 27 B параметров, что ограничивает внедрение на небольших устройствах.  
+- Эффективность зависит от качества семантических аннотаций; их генерация может быть чувствительна к шуму.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Промышленная сборка** | Слой планировщика действий (Python‑скрипт) | Заменить ручной пайплайн на код‑с‑аннотациями | Сокращение токенов → быстрее инференс, меньше задержек | Требует 27 B модели, возможно только на сервере |
+| **Домашний робот** | Runtime‑интерпретатор (Python) | Добавить residual‑аннотации к командам движения | Улучшение обобщения на новые объекты, снижение ошибок | Ограничения памяти и вычислений на ARM‑CPU |
+| **Управление дронами** | Командный слой (Python API) | Интегрировать код‑с‑аннотациями вместо текстовых инструкций | Быстрее реакция, меньше токенов | Не проверено на NPU, возможны проблемы с энергопотреблением |
+
+### Применимость по направлениям  
+- Computer Vision – **Возможно** (код может использовать выходы CV, но требует интеграции).  
+- LLM/NLP – **Да** (модель основана на LLM).  
+- Embedded/MCU – **Неясно** (требует больших ресурсов).  
+- Mobile – **Неясно** (не проверено на мобильных NPU).  
+- Robotics – **Да** (основная цель).  
+- CPU inference – **Да** (требует мощного CPU).  
+- GPU/NPU inference – **Да** (для инференса).  
+- Training – **Да** (обучение в симуляции).  
+- Memory – **Нет** (модель 27 B).  
+- Energy efficiency – **Неясно** (нет данных).  
+- Architectures – **Да** (Python‑код как универсальный формат).  
+- Audio/Speech – **Нет** (не упоминается).  
+- Time series – **Возможно** (код может обрабатывать временные данные).  
+- Generative AI – **Да** (генерация кода).  
+- Reinforcement learning – **Да** (RL fine‑tuning).  
+- Scientific ML – **Возможно** (может применяться в симуляциях).
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: существующий PyRUA‑Coder 1.0 на симуляторе (RoboTwin 2.0).  
+- **Изменение**: добавить ограничение памяти до 512 MB и заменить 27 B модель на 6 B (с помощью distillation).  
+- **Датасет**: набор задач из OpenAI Gym‑Robotics (FetchReach, FetchPush).  
+- **Метрики**:  
+  - **Время инференса** (мс).  
+  - **Успех** (процент завершенных задач).  
+  - **Потребление памяти** (MiB).  
+- **Критерий успеха**: сохранить ≥ 80 % исходного успеха при снижении времени инференса на ≥ 30 % и памяти на ≥ 70 %.
+
+**Исходная аннотация (EN):**
+
+Robot-use agents must reconcile two seemingly competing objectives: real-time execution and open-world generalization. We observe that the need for explicit reasoning is intrinsically tied to text-based action representation. Things become different when it comes to code-based action representation. While conventional end-effector (EEF) actions encode isolated motions, executable code inherently captures spatial relationships, temporal dependencies, and compositional logic, making much of the explicit chain-of-thought redundant. This motivates Residual Contextual Reasoning (RCR), which replaces standalone reasoning with line-level semantic annotations that preserve task-relevant context beyond what executable code expresses. By unifying direct EEF control and high-level function calls with residual contextual semantics, code becomes a shared representation for action, reasoning, and memory. Building on this principle, we introduce PyRUA-Coder 1.0, an open 27B robot-use agent trained exclusively in simulation through Residual Context Distillation and reinforcement learning. Across five simulation benchmarks, PyRUA-Coder outperforms an equally sized reasoning agent with 18-45x lower token consumption and achieves approximately 1 s per inference turn. RCR further improves zero-shot task success over code-only generation by 6.6 and 12.1 percentage points on two unseen benchmarks. On RoboTwin 2.0, involving an unseen robot and physics engine, PyRUA-Coder achieves 57.1% success, 3.8x that of the strongest evaluated vision-language-action or world action model. The same policy operates zero-shot and in real time on an unseen physical dual-arm robot. These results suggest that effective open-world robot use requires not more explicit reasoning, but a more expressive action representation complemented by task-relevant residual context.
