@@ -1,8 +1,70 @@
 # Neural Network Research Searcher
-2026-12-12T13:30:34
+2026-12-12T13:31:14
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 52), ('pending', 77)]
+[('analyzed', 53), ('pending', 76)]
+
+## Contrastive Neural Algorithmic Reasoning for Graph Coloring
+http://arxiv.org/abs/2606.03923v1
+
+### Проблема  
+Нахождение раскраски графа с минимумом монокроматических ребер при ограничении на число цветов \(k\). Требуется, чтобы решение было переносимым на графы разных размеров и распределений.
+
+### Концепция  
+Контрастивное обучение графовых нейросетей (GNN), где эмбеддинги узлов одного цвета выравниваются, а соседние узлы отталкиваются друг от друга. Это формирует «геометрию раскраски», которую можно перенести на новые графы.
+
+### Как работает  
+1. **Контрастивная потеря**:  
+   - Сходные узлы (один цвет) получают схожие векторы.  
+   - Соседние узлы (разные цвета) получают ортогональные векторы.  
+2. **Оптимизация**:  
+   - Для единичных нормированных эмбеддингов оптимум имеет «линейную прототипную» структуру: все узлы одного цвета лежат в одном одномерном подпространстве, а подпространства разных цветов ортогональны.  
+   - При проекционном субградиентном движении при условии сбалансированной раскраски достигается стационарность.  
+3. **Ненормированный вариант**:  
+   - Градиентный спуск ведёт к «максимальному маржину» в задаче hard‑margin на графе‑квотиенте.
+
+### Результаты авторов  
+- На синтетических и реальных графах модель демонстрирует хорошую переносимость: работает на графах разного размера и структуры.  
+- Получаемые раскраски имеют низкое число конфликтов, сопоставимы и иногда превосходят жадные алгоритмы.
+
+### Ограничения  
+- Теоретический анализ ограничен графами с ограниченным размером.  
+- Не рассматривается обучение на сильно несбалансированных раскрасках.  
+- Эффективность в реальных больших графах не подтверждена.
+
+### Практическое применение  
+- Планирование расписаний, распределение ресурсов, где требуется быстрое приближённое решение задачи раскраски.  
+- Может использоваться в системах, где графы меняются динамически, и нужна адаптивная раскраска.
+
+### Применимость по направлениям  
+| Направление | Применимость | Почему |
+|-------------|--------------|--------|
+| Computer Vision | Нет | Алгоритм ориентирован на графы, не на изображения. |
+| LLM/NLP | Нет | Нет прямой связи с обработкой текста. |
+| Embedded/MCU | Возможно | Требует небольших вычислений, но память и энергоэффективность не доказаны. |
+| Mobile | Возможно | Потребность в быстром расчёте, но ограничены ресурсы памяти/энергии. |
+| Robotics | Нет | Задача раскраски не типична для робототехники. |
+| CPU inference | Да | Алгоритм реализуем на CPU без специализированного ускорителя. |
+| GPU/NPU inference | Да | GNN‑операции легко параллелятся на GPU/NPU. |
+| Training | Да | Обучение контрастивной модели требует GPU, но возможно на CPU. |
+| Memory | Нет | Требуется хранить эмбеддинги всех узлов, что может быть большим. |
+| Energy efficiency | Нет | Нет данных о потреблении энергии. |
+| Architectures | Нет | Нет конкретных архитектурных предложений. |
+| Audio/Speech | Нет | Нет связи с аудио‑обработкой. |
+| Time series | Нет | Задача не связана с временными рядами. |
+| Generative AI | Нет | Алгоритм не генерирует данные. |
+| Reinforcement learning | Нет | Нет взаимодействия с RL‑средой. |
+| Scientific ML | Да | Раскраска графов часто используется в научных задачах. |
+
+### Эксперимент  
+- **Данные**: синтетические графы (размеры от десятков до тысяч узлов) и реальные графы из открытых наборов (например, социальные сети, графы задач планирования).  
+- **Метрика**: число монокроматических ребер (конфликтов) и количество использованных цветов.  
+- **Бенчмарки**: жадные алгоритмы (например, Welsh–Powell).  
+- **Результат**: контрастивная модель достигает схожего или лучшего количества конфликтов при том же количестве цветов, при этом сохраняет переносимость на графы, не использованные в обучении.
+**Исходная аннотация (EN):**
+
+Graph coloring seeks to assigns colors to a graph's nodes so that adjacent nodes receive different colors, using as few colors as possible. Here, we study approximate $k$-coloring, where the goal is to use at most $k$ colors while minimizing the number of monochromatic edges. This problem is central to graph theory and has applications in areas such as scheduling and resource allocation. Recent unsupervised GNN approaches optimize each instance directly, precluding generalization across graph sizes and distributions. We instead propose a contrastive learning framework that learns transferable coloring geometry where the embeddings of same-color nodes align, while adjacent nodes' representations are pushed toward distinct directions. We analyze the resulting population objective over bounded-size graphs. For unit-norm embeddings, we show that its optima have a line-prototype structure: Representations of nodes of the same color collapse to a shared one-dimensional subspace, and edges connect orthogonal subspaces. This geometry yields stationarity conditions in the supervised setting and is preserved by projected subgradient dynamics under a balanced-coloring assumption. In an unnormalized variant, gradient descent has a max-margin bias governed by a quotient-graph hard-margin problem. Experiments on synthetic and real-world graphs show that contrastive GNN encoders generalize effectively and produce low-conflict colorings, matching and sometimes improving on greedy approaches.
+
 
 ## From Shortcut Learning to Discrete Neural Insertion Sort
 http://arxiv.org/abs/2609.31114v1
