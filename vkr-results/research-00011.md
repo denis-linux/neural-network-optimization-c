@@ -232,6 +232,93 @@ DART (Input‑Difficulty‑Aware Adaptive Threshold) решает эти про�
 
 Early-exit deep neural networks enable adaptive inference by terminating computation when sufficient confidence is achieved, reducing cost for edge AI accelerators in resource-constrained settings. Existing methods, however, rely on suboptimal exit policies, ignore input difficulty, and optimize thresholds independently. This paper introduces DART (Input-Difficulty-Aware Adaptive Threshold), a framework that overcomes these limitations. DART introduces three key innovations: (1) a lightweight difficulty estimation module that quantifies input complexity with minimal computational overhead, (2) a joint exit policy optimization algorithm based on dynamic programming, and (3) an adaptive coefficient management system. Experiments on diverse DNN benchmarks (AlexNet, ResNet-18, VGG-16) demonstrate that DART achieves up to \textbf{3.3$\times$} speedup, \textbf{5.1$\times$} lower energy, and up to \textbf{42\%} lower average power compared to static networks, while preserving competitive accuracy. Extending DART to Vision Transformers (LeViT) yields power (5.0$\times$) and execution-time (3.6$\times$) gains but also accuracy loss (up to 17 percent), underscoring the need for transformer-specific early-exit mechanisms. We further introduce the Difficulty-Aware Efficiency Score (DAES), a novel multi-objective metric, under which DART achieves up to a 14.8 improvement over baselines, highlighting superior accuracy, efficiency, and robustness trade-offs.
 
+<!-- paper-id: arxiv:2602.10593 -->
+## Fast Person Detection Using YOLOX With AI Accelerator For Train Station Safety
+http://arxiv.org/abs/2602.10593v1
+
+### Проблема  
+Небольшие несчастные случаи на железнодорожных станциях, когда пассажиры пересекают железнодорожные пути, требуют более надёжной и быстрой системы обнаружения людей в реальном времени.
+
+### Концепция  
+Использовать модель YOLOX, оптимизированную для работы на Edge AI Accelerator (Hailo‑8), и сравнить её эффективность с традиционным Jetson Orin Nano. Цель – повысить точность и снизить задержку при детекции людей в условиях ограниченных ресурсов.
+
+### Как работает  
+1. **YOLOX** – свёрточная модель с быстрым обнаружением объектов, обученная на датасете с людьми.  
+2. **Hailo‑8** – специализированный ускоритель, реализующий параллельные вычисления на FPGA‑подобной архитектуре, оптимизированный под модели YOLO.  
+3. **Jetson Orin Nano** – базовый GPU‑устройство, служит контрольной точкой.  
+4. В pipeline: камера → предварительная обработка → inference на ускорителе → вывод bounding‑box.
+
+### Результаты авторов  
+- **Точность**: Hailo‑8 превысил Jetson Orin Nano более чем на 12 %.  
+- **Латентность**: задержка уменьшилась на ~20 мс по сравнению с Orin Nano.  
+(Данные представлены в виде относительных улучшений; абсолютные значения не указаны.)
+
+### Ограничения  
+- Нет информации о размере модели, требованиях к памяти и энергопотреблении.  
+- Оценка проводится только на одном датасете и в одном сценарии (пассажиры на станции).  
+- Не указано, как модель справляется с различными погодными условиями и освещением.
+
+### Практическое применение  
+1. **Система безопасности на станциях**  
+   - *Задача*: раннее обнаружение людей на пути.  
+   - *Встроить*: слой inference YOLOX на Hailo‑8 в существующую камеру.  
+   - *Ожидаемый эффект*: более высокая точность и меньшая задержка, что позволяет быстрее инициировать сигналы тревоги.  
+   - *Ограничения*: требуется интеграция с существующей инфраструктурой видеонаблюдения, ограничение по объёму памяти модели.  
+
+2. **Пассажирские датчики в общественном транспорте**  
+   - *Задача*: мониторинг плотности пассажиров в реальном времени.  
+   - *Встроить*: оператор YOLOX в edge‑устройство на борту.  
+   - *Эффект*: точное счётное определение людей без задержек, позволяющее управлять потоками.  
+   - *Ограничения*: энергоэффективность и теплоотдача в ограниченном корпусе.  
+
+3. **Видеонаблюдение в складских помещениях**  
+   - *Задача*: обнаружение людей в зоне опасности.  
+   - *Встроить*: runtime YOLOX на Hailo‑8 в камеру.  
+   - *Эффект*: быстрая реакция на нарушение правил безопасности.  
+   - *Ограничения*: необходимость адаптации модели к другим типам объектов.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Да | YOLOX – классический CV‑алгоритм. |
+| LLM/NLP | Нет | Нет связи с языковыми задачами. |
+| Embedded/MCU | Возможно | Hailo‑8 может быть интегрирован в MCU‑систему, но требуется дополнительная работа по портированию. |
+| Mobile | Возможно | Требуется оценка памяти и энергопотребления для мобильных NPU. |
+| Robotics | Да | Быстрая детекция людей важна для роботов-ассистентов. |
+| CPU inference | Да | YOLOX можно запускать на CPU, но с меньшей производительностью. |
+| GPU/NPU inference | Да | Hailo‑8 – NPU, Jetson Orin Nano – GPU. |
+| Training | Нет | В статье рассматривается только inference. |
+| Memory | Неясно | Нет данных о размере модели. |
+| Energy efficiency | Неясно | Нет измерений энергопотребления. |
+| Architectures | Да | Сравнение двух архитектур (Hailo‑8 vs. Jetson Orin Nano). |
+| Audio/Speech | Нет | Нет аудио‑обработки. |
+| Time series | Нет | Задача статической детекции. |
+| Generative AI | Нет | Не связано с генерацией. |
+| Reinforcement learning | Нет | Нет RL‑компонентов. |
+| Scientific ML | Нет | Не относится к научным моделям. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: YOLOX на Jetson Orin Nano с фиксированным batch‑size 1.  
+- **Изменение**: Перенос YOLOX на Hailo‑8 с тем же batch‑size и оптимизацией (quantization 8‑bit).  
+- **Датасет**: 500 кадров из реальных станционных видеопотоков, включающих различные освещения и плотности пассажиров.  
+- **Метрики**:  
+  - *Precision@0.5 IOU* (точность).  
+  - *Latency (ms)* (время inference).  
+  - *Throughput (fps)*.  
+- **Критерий успеха**:  
+  - Увеличение точности минимум на 5 % и снижение латентности минимум на 10 % по сравнению с baseline.  
+  - При этом память модели не превышает 200 МБ и энергопотребление не выше 5 Вт.  
+- **План**:  
+  1. Запустить baseline и зафиксировать метрики.  
+  2. Перенести модель на Hailo‑8, провести quantization.  
+  3. Сравнить результаты, проанализировать влияние размера batch‑size и quantization.  
+  4. Оценить совместимость с MCU‑системой, если возможно, через эмуляцию.
+
+**Исходная аннотация (EN):**
+
+Recently, Image processing has advanced Faster and applied in many fields, including health, industry, and transportation. In the transportation sector, object detection is widely used to improve security, for example, in traffic security and passenger crossings at train stations. Some accidents occur in the train crossing area at the station, like passengers uncarefully when passing through the yellow line. So further security needs to be developed. Additional technology is required to reduce the number of accidents. This paper focuses on passenger detection applications at train stations using YOLOX and Edge AI Accelerator hardware. the performance of the AI accelerator will be compared with Jetson Orin Nano. The experimental results show that the Hailo-8 AI hardware accelerator has higher accuracy than Jetson Orin Nano (improvement of over 12%) and has lower latency than Jetson Orin Nano (reduced 20 ms).
+
 <!-- paper-id: arxiv:2612.07540 -->
 ## Cryptanalytic Extraction of Deeper Quantized Neural Networks Beyond float64
 http://arxiv.org/abs/2612.07540v1
