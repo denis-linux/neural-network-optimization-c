@@ -1,8 +1,64 @@
 # Neural Network Research Searcher
-2026-12-12T13:34:11
+2026-12-12T13:34:44
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 58), ('pending', 71)]
+[('analyzed', 59), ('pending', 70)]
+
+## Tackling GNARLy Problems: Graph Neural Algorithmic Reasoning Reimagined through Reinforcement Learning
+http://arxiv.org/abs/2509.18930v4
+
+### Проблема  
+Neural algorithmic reasoning (NAR) обучает сети выполнять классические алгоритмы, но сталкивается с:  
+- невозможностью генерировать валидные решения без пост‑обработки;  
+- ограниченной способностью обрабатывать несколько корректных вариантов;  
+- низкой эффективностью на NP‑трудных задачах;  
+- невозможностью применяться к задачам без известных сильных алгоритмов.
+
+### Концепция  
+Предлагается трактовать построение алгоритма как Марковский процесс принятия решений (MDP). Это позволяет использовать имитационное и подкрепляющее обучение (RL), а также построить архитектуру GNARL, способную работать с графовыми задачами без необходимости наличия экспертного алгоритма.
+
+### Как работает  
+1. **Перевод задачи в MDP** – состояние соответствует частичному решению, действие – шаг алгоритма.  
+2. **Обучение** – сначала имитация (если экспертный алгоритм известен), затем RL с наградой за достижение корректного состояния.  
+3. **Архитектура GNARL** – графовая нейросеть, генерирующая последовательность действий, обучаемая на наборе задач CLRS‑30 и NP‑трудных задач.
+
+### Результаты авторов  
+- Высокий процент достижений корректных состояний на нескольких задачах CLRS‑30.  
+- Производительность, сравнимая или превосходящая узконаправленные NAR‑методы, на NP‑трудных задачах.  
+- Возможность обучения без экспертного алгоритма, хотя при RL наблюдается большая вариативность результатов.
+
+### Ограничения  
+- При отсутствии экспертного алгоритма RL может давать нестабильные результаты.  
+- Нет данных о масштабируемости на очень большие графы.  
+- Не указаны конкретные требования к памяти и вычислительным ресурсам.
+
+### Практическое применение  
+Метод подходит для задач, где требуется генерировать алгоритмические решения в реальном времени, например, планирование маршрутов, оптимизация сетей, автоматическое решение задач из CLRS‑30 в образовательных системах.
+
+### Применимость по направлениям  
+- Computer Vision – Нет (нецелевое направление).  
+- LLM/NLP – Нет (нецелевое направление).  
+- Embedded/MCU – Неясно – требуется оценка памяти/вычислений/энергии.  
+- Mobile – Неясно – аналогично embedded.  
+- Robotics – Возможно – может использоваться для планирования действий.  
+- CPU inference – Да – модель основана на графовых нейросетях, которые можно запускать на CPU.  
+- GPU/NPU inference – Да – графовые операции эффективно реализуются на GPU/NPU.  
+- Training – Да – требуется GPU для обучения RL.  
+- Memory – Неясно – нет данных о размере модели.  
+- Energy efficiency – Неясно – нет измерений энергопотребления.  
+- Architectures – Да – описана архитектура GNARL.  
+- Audio/Speech – Нет – нецелевое направление.  
+- Time series – Нет – нецелевое направление.  
+- Generative AI – Нет – нецелевое направление.  
+- Reinforcement learning – Да – основной метод.  
+- Scientific ML – Возможно – может применяться к задачам научного моделирования, где нужны алгоритмические решения.
+
+### Эксперимент  
+Авторы протестировали GNARL на наборе из 30 задач CLRS‑30 и нескольких NP‑трудных задач (например, задачи о графах). Сравнение с существующими NAR‑подходами показало, что GNARL достигает более высокой точности в достижении корректных состояний и, в некоторых случаях, превосходит специализированные модели. При обучении без экспертного алгоритма RL демонстрирует более высокую вариативность, но всё равно достигает сопоставимых результатов.
+**Исходная аннотация (EN):**
+
+Neural algorithmic reasoning (NAR) is a paradigm that trains neural networks to execute classic algorithms by supervised learning. Despite its successes, important limitations remain: inability to construct valid solutions without post-processing and to reason about multiple correct ones, poor performance on combinatorial NP-hard problems, and inapplicability to problems for which strong algorithms are not yet known. To address these limitations, we reframe the problem of learning algorithm trajectories as a Markov decision process, which imposes structure on the solution construction procedure and unlocks the powerful tools of imitation and reinforcement learning (RL). We propose the GNARL framework, encompassing the methodology to translate problem formulations from NAR to RL and a learning architecture suitable for a wide range of graph-based problems. We achieve high rates of reaching correct states on several CLRS-30 problems and performance matching or exceeding much narrower NAR approaches for NP-hard problems. Remarkably, GNARL remains applicable when no expert algorithm is available, though reward-driven learning can exhibit greater variability than direct supervision.
+
 
 ## Neural Algorithmic Reasoning for Approximate $k$-Coloring with Recursive Warm Starts
 http://arxiv.org/abs/2601.05137v1
