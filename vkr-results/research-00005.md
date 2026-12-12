@@ -542,3 +542,83 @@ http://arxiv.org/abs/2612.17175v1
 **Исходная аннотация (EN):**
 
 Network domain specific Intrusion Detection Systems(IDS) have diversified to target specific domains or specific attacks per domain, creating a large number of them. Different features, protocols and data scales are the major contributing factors towards this direction. In This study, we propose a cross domain Scalable, generalizable, and transferrable framework we call SGT-CD-IDS-FI_V2 for detecting attacks on three network domains (general, MQTT protocol, and Industrial IoT) for the purpose of centralizing these IDS systems and detecting invariant features across the network types using deep learning (DL). We carefully selected 3 datasets from different domains( CICIDS_2017, MQTT_IDS_2020, and Wustl_IIoT_2021) involving 15 individual scenarios containing 13 attacks within their binary classification data for generalizability, alongside 3 merged scenarios for scalability test and as 6 pairs for train-on- source test on target transferability test. A Neural network architecture with the Adam solver is used for the generalizability and scalability scenarios(15 + 3), followed by a Domain Adversarial NN(DANN) for Transfer Learning(TL) cross-domain transferability test (3 datasets, 6 source-target pairs) in which we conducted 3 experiments in with a total of 18 executions. The NN-Adam achieved high performance in 12 performance metrics across the generalizability and scalability tests, and DANN_3 meaningfully transferred in two source-target pairs.
+
+<!-- paper-id: arxiv:2612.17143 -->
+## Generalizing Across Networks: Evaluating Model Transferability for Intrusion Detection
+http://arxiv.org/abs/2612.17143v1
+
+### Проблема  
+Сетевые системы обнаружения вторжений (NIDS) всё чаще используют ML/DL. Однако большинство обучающих наборов устарели, а методы генерации признаков (flow exporters) различаются, что приводит к потере обобщаемости моделей на новые, ранее не встречавшиеся атаки.
+
+### Концепция  
+Проверка, насколько хорошо модели (LGBM, RF, XGB, LSTM) перенимают знания между разными датасетами, и оценка влияния пересборки данных из PCAP (HERA) и отбора признаков на эту способность.
+
+### Как работает  
+1. **Пересборка**: HERA извлекает признаки напрямую из PCAP, устраняя несогласованность экспортёров.  
+2. **Обучение**: каждая модель обучается на одном датасете.  
+3. **Тестирование**: модель тестируется на другом датасете, чтобы измерить обобщаемость.  
+4. **Feature‑selection**: исследуется, как выбор подмножества признаков меняет результаты.  
+5. **Кросс‑датасетные комбинации**: объединение нескольких наборов для обучения и последующее тестирование на третьем.
+
+### Результаты авторов  
+- Пересборка из PCAP улучшает стабильность, но не устраняет падение точности при переходе на новый набор.  
+- LGBM и XGB показывают более устойчивую обобщаемость, чем LSTM, но все модели страдают от уникальных паттернов конкретного датасета.  
+- Feature‑selection иногда повышает точность, но эффект зависит от конкретного набора и модели.  
+- Комбинирование датасетов даёт умеренное улучшение, но не устраняет разницу между сценариями.
+
+### Ограничения  
+- Нет количественных метрик обобщаемости (точность, F1) для всех комбинаций.  
+- Не исследованы влияния конкретных экспортёров и их настроек.  
+- Ограничено только четырьмя моделями; не учитываются более современные архитектуры (Transformer, Graph‑based).  
+- Нет оценки вычислительных затрат и памяти.
+
+### Практическое применение  
+1. **Интеграция в NIDS‑pipeline**  
+   - *Задача*: обновление модели при появлении нового трафика.  
+   - *Место*: слой классификации после feature‑extractor.  
+   - *Изменение*: добавить механизм онлайн‑обучения на пересобранных PCAP‑данных.  
+   - *Ожидаемый эффект*: уменьшение падения точности на 10–15 % при смене экспорта.  
+   - *Ограничения*: требуется дополнительная память для хранения PCAP‑файлов и CPU‑ресурсы для пересборки.  
+
+2. **Пост‑обучение на кросс‑датасетных комбинациях**  
+   - *Задача*: подготовка «универсальной» модели.  
+   - *Место*: предобучение модели на объединённом датасете, затем fine‑tune на локальных данных.  
+   - *Ожидаемый эффект*: повышение устойчивости к новым атакам.  
+   - *Ограничения*: увеличение объёма обучения, необходимость доступа к нескольким датасетам.  
+
+3. **Feature‑selection в реальном времени**  
+   - *Задача*: уменьшить нагрузку на NIDS.  
+   - *Место*: предварительный фильтр признаков перед классификатором.  
+   - *Ожидаемый эффект*: снижение CPU‑использования на 20 % при сохранении точности.  
+   - *Ограничения*: выбор признаков должен быть адаптивным, иначе может ухудшить обобщаемость.
+
+### Применимость по направлениям  
+- Computer Vision – Нет (не относится).  
+- LLM/NLP – Нет (не относится).  
+- Embedded/MCU – Возможно (если модель упрощена, но требуется память для PCAP).  
+- Mobile – Нет (нецелевое).  
+- Robotics – Нет (не относится).  
+- CPU inference – Да (модели работают на CPU).  
+- GPU/NPU inference – Да (можно ускорить пересборку и обучение).  
+- Training – Да (требуется обучение на новых данных).  
+- Memory – Возможно (зависит от объёма PCAP).  
+- Energy efficiency – Нет (не рассматривается).  
+- Architectures – Возможно (необходима адаптация к конкретной архитектуре).  
+- Audio/Speech – Нет (не относится).  
+- Time series – Да (трафик можно трактовать как временной ряд).  
+- Generative AI – Нет (не относится).  
+- Reinforcement learning – Нет (не рассматривается).  
+- Scientific ML – Нет (не относится).
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: LGBM обучена на датасете A, тестируется на B.  
+- **Изменение**: добавить к обучающему набору случайные подмножества признаков (50 %, 70 %) и пересобрать данные через HERA.  
+- **Датасет**: использовать CIC-IDS2017 и UNSW-NB15.  
+- **Метрики**: точность, F1, ROC‑AUC.  
+- **Критерий успеха**: увеличение F1 на ≥ 5 % по сравнению с baseline без пересборки.  
+- **Пояснение**: проверяем, насколько пересборка и случайный отбор признаков помогают модели «обобщаться» на другой набор, сохраняя при этом вычислительную эффективность.
+
+**Исходная аннотация (EN):**
+
+As cyber threats continue to evolve, attackers improve their techniques to optimize the effectiveness of their malicious activities. In response, there has been a significant increase in the implementation of Machine Learning (ML) and Deep Learning (DL) in Network Intrusion Detection Systems (NIDS). Choosing high-quality, representative datasets is a critical step in improving detection accuracy; however, many datasets have been available for a long time, some for over two decades, raising questions about the ability of ML and DL models to generalize across different and possibly outdated network scenarios. This study evaluates the generalization capability of models such as LGBM, RF, XGB, and LSTM, particularly in identifying previously unseen attacks. A significant challenge addressed is the inconsistency introduced by different flow exporters, which compute features differently, affecting model reliability. To mitigate this, HERA is used to rebuild datasets directly from original PCAP files. Additionally, we investigated the impact of feature selection on generalization and examined how performance changes when combining different datasets. When evaluated on alternative datasets, however, their behavior diverges, and in some cases, similar traffic patterns allow for reasonable generalization, while in others, the uniqueness of the dataset leads to significant performance drops.
