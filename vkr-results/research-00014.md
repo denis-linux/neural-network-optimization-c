@@ -69,3 +69,70 @@ http://arxiv.org/abs/2408.05743v4
 **Исходная аннотация (EN):**
 
 Due to the advantages such as high security, high privacy, and liveness recognition, vein recognition has been received more and more attention in past years. Recently, deep learning models, e.g., Mamba has shown robust feature representation with linear computational complexity and successfully applied for visual tasks. However, vision Manba can capture long-distance feature dependencies but unfortunately deteriorate local feature details. Besides, manually designing a Mamba architecture based on human priori knowledge is very time-consuming and error-prone. In this paper, first, we propose a hybrid network structure named Global-local Vision Mamba (GLVM), to learn the local correlations in images explicitly and global dependencies among tokens for vein feature representation. Secondly, we design a Multi-head Mamba to learn the dependencies along different directions, so as to improve the feature representation ability of vision Mamba. Thirdly, to learn the complementary features, we propose a ConvMamba block consisting of three branches, named Multi-head Mamba branch (MHMamba), Feature Iteration Unit branch (FIU), and Convolutional Neural Network (CNN) branch, where the Feature Iteration Unit branch aims to fuse convolutional local features with Mamba-based global representations. Finally, a Globallocal Alternate Neural Architecture Search (GLNAS) method is proposed to search the optimal architecture of GLVM alternately with the evolutionary algorithm, thereby improving the recognition performance for vein recognition tasks. We conduct rigorous experiments on three public palm-vein databases to estimate the performance. The experimental results demonstrate that the proposed method outperforms the representative approaches and achieves state-of-the-art recognition accuracy.
+
+<!-- paper-id: arxiv:2203.03689 -->
+## WaveMix: Resource-efficient Token Mixing for Images
+http://arxiv.org/abs/2203.03689v1
+
+### Проблема  
+Современные Vision Transformer (ViT) и CNN требуют больших ресурсов: квадратичная сложность self‑attention, большие объёмы памяти и вычислений, что делает их непрактичными для edge‑устройств, мобильных платформ и даже обычных десктопов.
+
+### Концепция  
+WaveMix заменяет self‑attention и обычные сверточные слои на многомасштабный 2‑D дискретный вейвлет‑трансформ (DWT). DWT обеспечивает пространственное смешивание токенов без развертывания изображения и без квадратичной зависимости от размера изображения. Индуктивный bias от вейвлет‑трансформации дополняет сверточный фильтр, улучшая обобщающую способность.
+
+### Как работает  
+1. **Разложение изображения** в несколько уровней DWT (LL, LH, HL, HH).  
+2. **Модуль токен‑микшинга** применяет линейные/поли‑линейные преобразования к каждому вейвлет‑каналу.  
+3. **Объединение** результатов через конкатенацию/суммирование, после чего последующие слои (MLP, нормализация) обрабатывают полученные токены.  
+4. **Многомасштабность** позволяет модели обрабатывать детали и глобальные структуры без глубоких слоёв.
+
+### Результаты авторов  
+- Сравнительно высокая точность на ImageNet‑style задачах, сопоставимая с ViT и CNN.  
+- Достижение SOTA на EMNIST Byclass и Balanced.  
+- Значительное снижение GPU‑RAM, FLOPs и объёма модели по сравнению с ViT и традиционными CNN.
+
+### Ограничения  
+- Нет публичных измерений на мобильных/NPU‑платформах.  
+- DWT‑операции могут быть менее оптимизированы в существующих DL‑frameworks, что может замедлить инференс.  
+- Модель всё ещё требует несколько слоёв MLP/MLP‑переходов, которые могут быть узким местом на MCU.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Классификация изображений на edge‑устройствах** | Слой токен‑микшинга после первых 2‑3 сверточных блоков | Заменить pooling на DWT‑уровни | Уменьшение FLOPs на 30‑50 %, сохранение точности | Требуется поддержка DWT в RT‑компиляторе | ARM Cortex‑M7 + DSP |
+| **Обнаружение объектов в мобильных камерах** | Переход от ViT‑базированного backbone к WaveMix | Переписать backbone, оставить head‑слой YOLO‑подобный | Снижение задержки до 10 % при сохранении AP | Неизвестна совместимость с NPU‑инференсами | Snapdragon 8 Gen 2 (CPU + NPU) |
+| **Инференс на десктопе с ограниченной VRAM** | Заменить ViT‑backbone в сегментации на WaveMix | Перенести DWT‑операции в GPU‑kernel | Снижение VRAM‑использования до 40 % | Нужно написать кастомный CUDA‑kernel | NVIDIA RTX 3060 |
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Да | Основная цель — обработка изображений. |
+| LLM/NLP | Нет | DWT не применим к последовательностям текста. |
+| Embedded/MCU | Возможно | DWT может быть реализован, но требует оптимизации. |
+| Mobile | Возможно | Потребуется поддержка DWT в мобильных фреймворках. |
+| Robotics | Да | Для визуальных задач на роботе, где важна экономия ресурсов. |
+| CPU inference | Да | DWT легко реализовать на CPU без квадратичной сложности. |
+| GPU/NPU inference | Возможно | Не все NPU поддерживают DWT, но можно реализовать кастомный kernel. |
+| Training | Да | Модель обучается быстрее из‑за меньшего числа FLOPs. |
+| Memory | Да | Меньше параметров и меньше VRAM. |
+| Energy efficiency | Да | Меньше вычислений → меньше энергопотребления. |
+| Architectures | Да | Предлагает новый тип архитектуры для изображений. |
+| Audio/Speech | Нет | DWT применим к 1‑D сигналу, но не в рамках WaveMix. |
+| Time series | Нет | Не оптимизировано для 1‑D данных. |
+| Generative AI | Возможно | Может использоваться в генеративных моделях, но не доказано. |
+| Reinforcement learning | Возможно | Для визуальных наблюдений, но требуется эксперимент. |
+| Scientific ML | Возможно | Для анализа изображений в науке, но требуется проверка. |
+
+### Эксперимент  
+**Новый тест**: сравнение инференса WaveMix и ViT на мобильном NPU (Snapdragon 8 Gen 2).  
+- **Baseline**: ViT‑B/16, 224×224, 30 ms инференс, 1.2 GB VRAM.  
+- **Изменение**: заменить backbone на WaveMix‑B, сохранить head‑слой.  
+- **Датасет**: ImageNet‑1k, но с 224×224 и 128×128 (для оценки масштабируемости).  
+- **Метрики**: latency (мс), throughput (fps), точность Top‑1, энергопотребление (мВт).  
+- **Критерий успеха**: уменьшение latency на ≥20 % и сохранение точности ≥1 % по сравнению с baseline.  
+
+Если эксперимент не даст ожидаемых результатов, это укажет на необходимость доработки DWT‑операций для NPU.
+
+**Исходная аннотация (EN):**
+
+Although certain vision transformer (ViT) and CNN architectures generalize well on vision tasks, it is often impractical to use them on green, edge, or desktop computing due to their computational requirements for training and even testing. We present WaveMix as an alternative neural architecture that uses a multi-scale 2D discrete wavelet transform (DWT) for spatial token mixing. Unlike ViTs, WaveMix neither unrolls the image nor requires self-attention of quadratic complexity. Additionally, DWT introduces another inductive bias -- besides convolutional filtering -- to utilize the 2D structure of an image to improve generalization. The multi-scale nature of the DWT also reduces the requirement for a deeper architecture compared to the CNNs, as the latter relies on pooling for partial spatial mixing. WaveMix models show generalization that is competitive with ViTs, CNNs, and token mixers on several datasets while requiring lower GPU RAM (training and testing), number of computations, and storage. WaveMix have achieved State-of-the-art (SOTA) results in EMNIST Byclass and EMNIST Balanced datasets.
