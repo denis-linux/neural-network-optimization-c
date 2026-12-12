@@ -1,7 +1,8 @@
 # Neural Network Research Searcher
 
-[('analyzed', 91), ('excluded', 68), ('pending', 100)]
+[('analyzed', 92), ('excluded', 68), ('pending', 106)]
 
+- [research-00014.md](research-00014.md)
 - [research-00013.md](research-00013.md)
 - [research-00012.md](research-00012.md)
 - [research-00011.md](research-00011.md)
