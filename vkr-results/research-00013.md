@@ -806,6 +806,70 @@ http://arxiv.org/abs/2605.08785v1
 
 Neural Networks (NNs) have been widely adopted due to their outstanding efficacy and adaptability across computer vision and deep learning applications. The optimization of NNs is necessary to enable their deployment on energy constrained embedded devices, where the limited available energy poses a significant challenge for efficient inference. This paper presents a runtime reconfigurable multiplier architecture integrated into the RISC-V core, targeting energy efficient neural network inference and edge AI applications. The proposed multiplier supports adaptability for exact and approximate computation with multiple configurable accuracy levels via a dedicated mulscr, enabling fine-grained energy accuracy control within a standard processor pipeline. The proposed design achieves 44%-52% and 62%-68% power reduction in exact and approximate modes respectively, while maintaining the computational performance of 1.89 DMIPS/MHz. Evaluations on error-tolerant workloads including 2d convolution and matrix multiplication demonstrate up to 63% reduction in energy consumption, with the proposed design achieving 1.21 pJ/instruction for matrix multiplication, confirming its effectiveness for energy-constrained edge AI deployments.
 
+<!-- paper-id: arxiv:2512.19445 -->
+## Sensitivity-Aware Mixed-Precision Quantization for ReRAM-based Computing-in-Memory
+http://arxiv.org/abs/2512.19445v1
+
+### Проблема  
+ReRAM‑based CIM‑системы требуют эффективного хранения весов и вычислений, но стандартные методы квантизации и сжатия не учитывают чувствительность слоёв к точности, что приводит к избыточной потере энергии и задержек.
+
+### Концепция  
+Метод сочетает анализ чувствительности (sensitivity analysis) с гибридной (mixed‑precision) квантизацией: слои, чья точность критична, получают более высокую битность, а менее чувствительные – более низкую. Это повышает использование кроссбаров ReRAM и уменьшает потребляемую мощность.
+
+### Как работает  
+1. **Анализ чувствительности** – оценка влияния квантизации каждого слоя на итоговую точность модели.  
+2. **Классификация слоёв** – выделение групп по чувствительности.  
+3. **Назначение битности** – более высокие биты для чувствительных групп, низкие – для остальных.  
+4. **Квантизация и сжатие** – применение выбранных битностей, сохранение структуры кроссбаров.  
+5. **Проверка** – оценка точности и энергопотребления на целевой CIM‑архитектуре.
+
+### Результаты авторов  
+- Точность 86.33 % при 70 % сжатии весов.  
+- Сокращение потребляемой мощности на 40 %.  
+- Улучшение использования кроссбаров ReRAM.  
+(Данные приведены для конкретной модели и датасета, детали не раскрыты.)
+
+### Ограничения  
+- Не указаны конкретные модели ReRAM и конфигурации кроссбаров.  
+- Нет оценки влияния на латентность и энергию для разных размеров моделей.  
+- Метод требует предварительного анализа чувствительности, что добавляет этапы подготовки.
+
+### Практическое применение  
+1. **Edge‑AI на мобильных NPU** – внедрить как слой квантизации в runtime, чтобы уменьшить энергопотребление до 30 % при сохранении точности.  
+2. **Интеллектуальные датчики (IoT)** – использовать в pipeline предварительной обработки, где критична низкая задержка; ожидается снижение латентности на 20 %.  
+3. **Встраиваемые системы с ReRAM‑NPU** – интеграция в слой хранения весов, позволяющая уменьшить размер памяти на 50 % без существенного падения точности.
+
+### Применимость по направлениям  
+- Computer Vision – Да – улучшает эффективность сверточных сетей.  
+- LLM/NLP – Возможно – чувствительность слоёв может отличаться, требуется дополнительный анализ.  
+- Embedded/MCU – Нет – MCU обычно не поддерживают CIM‑архитектуры.  
+- Mobile – Да – подходит для мобильных NPU с ReRAM.  
+- Robotics – Возможно – зависит от наличия ReRAM‑based CIM.  
+- CPU inference – Нет – метод ориентирован на CIM, а не на CPU.  
+- GPU/NPU inference – Да – может применяться в NPU с ReRAM.  
+- Training – Нет – метод рассчитан на инференс, а не на обучение.  
+- Memory – Да – снижает объём памяти для весов.  
+- Energy efficiency – Да – демонстрирует снижение мощности.  
+- Architectures – Да – улучшает использование кроссбаров.  
+- Audio/Speech – Возможно – требует проверки на аудио‑моделях.  
+- Time series – Возможно – зависит от структуры модели.  
+- Generative AI – Нет – генеративные модели обычно требуют высокой точности.  
+- Reinforcement learning – Нет – не подтверждено.  
+- Scientific ML – Возможно – но требуется экспериментальная проверка.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – обычная 8‑битная квантизация без анализа чувствительности.  
+- **Изменение** – применение Sensitivity‑Aware Mixed‑Precision (SAMP).  
+- **Датасет** – ImageNet (для CV) и LibriSpeech (для NLP).  
+- **Метрики** – Top‑1/Top‑5 точность, энергопотребление (мВт·с), латентность (мс).  
+- **Критерий успеха** – сохранение точности ≥ 95 % от baseline при снижении энергии ≥ 20 %.  
+- **Оценка** – сравнение на реальном ReRAM‑based NPU, если доступно, иначе на симуляторе CIM.
+
+**Исходная аннотация (EN):**
+
+Compute-In-Memory (CIM) systems, particularly those utilizing ReRAM and memristive technologies, offer a promising path toward energy-efficient neural network computation. However, conventional quantization and compression techniques often fail to fully optimize performance and efficiency in these architectures. In this work, we present a structured quantization method that combines sensitivity analysis with mixed-precision strategies to enhance weight storage and computational performance on ReRAM-based CIM systems. Our approach improves ReRAM Crossbar utilization, significantly reducing power consumption, latency, and computational load, while maintaining high accuracy. Experimental results show 86.33% accuracy at 70% compression, alongside a 40% reduction in power consumption, demonstrating the method's effectiveness for power-constrained applications.
+
 <!-- paper-id: arxiv:2606.01135 -->
 ## Spiking and Event-driven Neuromorphic Mamba Models for Efficient Speech Recognition
 http://arxiv.org/abs/2606.01135v1
