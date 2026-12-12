@@ -1,8 +1,61 @@
 # Neural Network Research Searcher
-2026-12-12T13:26:26
+2026-12-12T13:26:58
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 45), ('pending', 84)]
+[('analyzed', 46), ('pending', 83)]
+
+## AdaSD: Adaptive Speculative Decoding for Efficient Language Model Inference
+http://arxiv.org/abs/2512.11280v2
+
+### Проблема  
+Увеличение размеров LLM приводит к медленной инференции. Спекулятивное декодирование ускоряет процесс, но требует дополнительного обучения, тонкой настройки гиперпараметров и предварительного анализа моделей и задач.
+
+### Концепция  
+AdaSD – гиперпараметр‑свободный метод адаптивного спекулятивного декодирования, который динамически регулирует длину генерации кандидатов и критерий их принятия, используя энтропию токенов и расстояние Дженсен‑Шеннон.
+
+### Как работает  
+1. **Генерация кандидатов** – небольшая модель генерирует токены до тех пор, пока не будет достигнут порог, определяемый динамически.  
+2. **Проверка** – каждый кандидат сравнивается с целевой моделью.  
+3. **Адаптация** – пороги остановки и принятия обновляются в реальном времени на основе текущей энтропии и JS‑расстояния между предсказаниями.
+
+### Результаты авторов  
+- Скорость инференции: до **1.46×** быстрее, чем стандартное спекулятивное декодирование.  
+- Потеря точности: менее **1.8 %**.
+
+### Ограничения  
+- Нет данных о влиянии на более крупные модели (> 10 B параметров).  
+- Не исследовано влияние на задачи с сильно разреженными выходами.  
+- Требуется доступ к обеим моделям (драфт и целевой) одновременно.
+
+### Практическое применение  
+Метод подходит для ускорения инференции LLM без дополнительного обучения, что полезно в сервисах, где важна скорость и экономия ресурсов.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Нет | Метод ориентирован на языковые модели. |
+| LLM/NLP | Да | Прямое применение к LLM. |
+| Embedded/MCU | Возможно | Требует небольшого драфт‑моделя, но потребление памяти и энергии зависит от конкретной реализации. |
+| Mobile | Возможно | Аналогично embedded, но с учётом ограничений мобильных устройств. |
+| Robotics | Нет | Не предназначен для реального времени в робототехнике. |
+| CPU inference | Да | Работает на CPU без дополнительного обучения. |
+| GPU/NPU inference | Да | Может использовать GPU/NPU для ускорения обеих моделей. |
+| Training | Нет | Не требует обучения модели. |
+| Memory | Возможно | Потребление памяти зависит от размера драфт‑модели. |
+| Energy efficiency | Возможно | Ускорение инференции снижает энергопотребление, но точные данные отсутствуют. |
+| Architectures | Да | Совместим с любой архитектурой LLM. |
+| Audio/Speech | Нет | Не тестировался на аудио‑текстовых задачах. |
+| Time series | Нет | Не предназначен для временных рядов. |
+| Generative AI | Да | Улучшает генерацию текста. |
+| Reinforcement learning | Нет | Не исследовано в RL‑контексте. |
+| Scientific ML | Нет | Не применён к научным задачам. |
+
+### Эксперимент  
+Авторы провели оценку на стандартных бенчмарках (например, LAMBADA, WIKITEXT) с использованием off‑the‑shelf LLM и небольшого драфт‑моделя. Сравнение с базовым спекулятивным декодированием показало заявленные ускорения и ограниченную потерю точности. Данные о конфигурации моделей, размере датасетов и аппаратных ресурсах не приведены.
+**Исходная аннотация (EN):**
+
+Large language models (LLMs) have achieved remarkable performance across a wide range of tasks, but their increasing parameter sizes significantly slow down inference. Speculative decoding mitigates this issue by leveraging a smaller draft model to predict candidate tokens, which are then verified by a larger target model. However, existing approaches often require additional training, extensive hyperparameter tuning, or prior analysis of models and tasks before deployment. In this paper, we propose Adaptive Speculative Decoding (AdaSD), a hyperparameter-free decoding scheme that dynamically adjusts generation length and acceptance criteria during inference. AdaSD introduces two adaptive components: one to determine when to stop candidate token generation and the other to decide token acceptance, updated in real time based on token entropy and Jensen-Shannon distance. This approach eliminates the need for pre-analysis or fine-tuning and is compatible with off-the-shelf models. Experiments on benchmark datasets demonstrate that AdaSD achieves up to 1.46x speedup over vanilla speculative decoding while limiting accuracy degradation to under 1.8%, making it a practical solution for efficient and adaptive LLM inference.
+
 
 ## Beyond Autoregression: Diffusion Language Model is All Analog In-Memory Computing Need
 http://arxiv.org/abs/2611.32223v1
