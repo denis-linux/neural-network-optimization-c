@@ -1,8 +1,77 @@
 # Neural Network Research Searcher
-2026-12-12T13:41:35
+2026-12-12T13:42:14
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 68), ('pending', 71)]
+[('analyzed', 69), ('pending', 70)]
+
+## Fine-Tuned or Just Prompted? Pitfalls in Evaluating Reasoning Compression for Small Language Models
+http://arxiv.org/abs/2612.09347v1
+
+### Проблема  
+Нужно понять, насколько эффективнее файн‑тюнинг небольших языковых моделей (LLM) на сжатом тексте рассуждений по сравнению с простым «concise»‑prompting, и какие ошибки в оценке могут исказить результаты.
+
+### Концепция  
+Проведено сравнение:  
+- Файн‑тюнинг моделей Phi‑4‑mini‑reasoning, Qwen3.5‑2B, SmolLM3‑3B на 6 000 примерах с оригинальным или сжатым текстом рассуждений.  
+- Сравнение с исходными моделями, которые просто запрашиваются с просьбой быть краткими.  
+- Оценка по 4 462 тестовым вопросам, план ответа фиксирован заранее.
+
+### Как работает  
+1. **Подготовка данных** – 6 000 примеров с двумя вариантами текста (оригинальный и сжатый).  
+2. **Файн‑тюнинг** – обучение каждой модели на выбранном наборе.  
+3. **Тестирование** – генерация ответов на 4 462 вопросов с фиксированным планом.  
+4. **Оценка** – подсчёт токенов на правильный ответ, сравнение с исходными моделями.  
+5. **Коррекция ошибок** – устранение трёх выявленных «питфоллов» (grader bias, shared decode seeds, blocked training order).
+
+### Результаты авторов  
+- Модели, обученные на сжатом тексте, используют меньше токенов на правильный ответ, но **не превосходят** исходные модели, когда их просто просим быть краткими.  
+- После исправления ошибок эффекты сохраняются, но их величина меняется.  
+- Нет доказательств того, что файн‑тюнинг заменяет «concise»‑prompting.
+
+### Ограничения  
+- Оценка основана на rule‑based grader, который оказался смещённым.  
+- Использованы только три модели; результаты могут не обобщаться на другие LLM.  
+- Нет подробных метрик по точности, только токен‑экономия.  
+- Не проверено влияние на энергию и задержку.
+
+### Практическое применение  
+Рекомендации для исследователей и инженеров:  
+- Проверять grader на человеческих метках.  
+- Генерировать независимый seed для каждой генерации.  
+- Перемешивать порядок обучающих примеров.  
+- Оценивать не только токен‑экономию, но и качество ответа.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Нет | Модель не предназначена для CV задач. |
+| LLM/NLP | Да | Исследование непосредственно о LLM. |
+| Embedded/MCU | Неясно | Нет данных о памяти/энергии. |
+| Mobile | Неясно | Нет информации о задержке/энергии. |
+| Robotics | Нет | Не связано с робототехникой. |
+| CPU inference | Да | Файн‑тюнинг и inference на CPU возможны. |
+| GPU/NPU inference | Да | Модели можно запускать на GPU/NPU. |
+| Training | Да | Описан процесс fine‑tuning. |
+| Memory | Неясно | Нет измерений потребления памяти. |
+| Energy efficiency | Неясно | Нет данных об энергопотреблении. |
+| Architectures | Да | Описаны конкретные модели. |
+| Audio/Speech | Нет | Не рассматривается аудио. |
+| Time series | Нет | Не связано с временными рядами. |
+| Generative AI | Да | Модели генерируют ответы. |
+| Reinforcement learning | Нет | Нет RL‑компонентов. |
+| Scientific ML | Нет | Нет научных задач. |
+
+### Эксперимент  
+- **Данные**: 6 000 обучающих примеров (оригинальный и сжатый текст).  
+- **Модели**: Phi‑4‑mini‑reasoning, Qwen3.5‑2B, SmolLM3‑3B.  
+- **Тест**: 4 462 вопросы, фиксированный план ответа.  
+- **Метрика**: количество токенов на правильный ответ.  
+- **Коррекция**: устранение bias в grader, независимые seeds, перемешивание порядка обучающих примеров.  
+- **Вывод**: после корректировок результаты остаются неизменными, но величины эффектов меняются.
+**Исходная аннотация (EN):**
+
+Does fine-tuning a small language model on shortened reasoning beat simply prompting the released model to be brief? We fine-tuned Phi-4-mini-reasoning, Qwen3.5-2B and SmolLM3-3B on 6,000 examples with either their original reasoning or a compressed rewrite, and compared them with the untouched models on 4,462 held-out questions under a plan recorded in advance. Under that plan it did not: models trained on the rewrite used fewer tokens per correct answer than models trained on the original reasoning, but no fine-tuned model qualified to replace the untouched model prompted to be concise. The larger lesson is how easily this comparison is mismeasured. Grader bias: a rule-based grader wrongly rejected up to 25% of one untouched model's answers and almost none of the fine-tuned models' answers, which favours training. Shared decode seeds: passing one seed value with every request shifted whole result sets by more than their confidence intervals. Blocked training order: ordering the training examples by source changed the answer length of two of the three models trained on the original reasoning, and with it the size of the token saving. After correcting for all three pitfalls, every pre-specified result still pointed the same way, but the sizes of several effects changed substantially. We recommend validating the grader against human labels, drawing an independent seed for each request, and shuffling the training order.
+
 
 ## GuardMem: A Risk-Aware Gated Long-Term Memory System for IoT Edge Agents
 http://arxiv.org/abs/2612.12439v1
