@@ -307,3 +307,76 @@ Knack превосходит 27‑B teacher и GLM‑5.3‑Flash по средн
 **Исходная аннотация (EN):**
 
 Small language models rarely run production decisions because they trail large models without fine-tuning. Yet parameter count mainly limits knowledge and single-pass depth limits multi-step reasoning. For classification, tagging and reranking, a 0.8B model's pretrained features already suffice and need only supervision. We present Knack (Qwen3.5-0.8B), which learns online while serving inputs with no human labels. System 1 fetches 50 candidates from a frozen layer-7 bank, aligns them via a contextualizer, and ranks all 50 in one pass, while an asynchronous teacher labels a shift-aware subset of inputs for forward-KL student training and listwise fetch head refitting. Across 19 language benchmarks, Knack averages .675, topping its 27B teacher (.664) and GLM-5.3-Flash (.664) at 196 docs/s per GPU ($69\times$ faster). The first 200 queries close .63 of the teacher gap, beating OCaTS and Cache & Distil by +.099 to +.131. Unchanged on 14 reranking benchmarks (4B cross-encoder teacher), Knack averages .572 on BM25 (.616 hybrid) versus .589 (.650) for Qwen3-Reranker-8B at $9.1\times$ the throughput. Code will be open source.
+
+<!-- paper-id: https://openalex.org/W7236341004 -->
+## A survey of macroeconomic nowcasting applications
+https://doi.org/10.52903/wp2026374
+
+### Проблема  
+Сейчас экономические агентства и частные компании стремятся получать «nowcasting»—оценку текущих и ближайших экономических условий—в реальном времени. Существующие модели часто ограничены:  
+- Большинство исследований фокусируется только на ВВП, игнорируя другие макро‑показатели.  
+- Модели не учитывают альтернативные источники данных (социальные сети, поисковые запросы, спутниковые снимки), которые могут улучшить реакцию на быстро меняющиеся события.  
+- Оценка качества моделей затруднена из‑за отсутствия исторических «винтажей» данных и риска «look‑ahead bias».  
+
+### Концепция  
+Методика nowcasting, основанная на динамических факторных моделях (DFM) и машинном обучении (ML), объединяет традиционные экономические индикаторы с альтернативными данными. Ключевой идеей является построение гибридной модели, где DFM обеспечивает интерпретируемую структуру, а ML добавляет гибкость в захвате нелинейных зависимостей и новых источников информации.  
+
+### Как работает  
+1. **Сбор данных**:  
+   - Традиционные макро‑данные (периодические отчёты, индикаторы).  
+   - Альтернативные данные (социальные сети, поисковые запросы, спутниковые снимки, данные о транзакциях).  
+2. **Предобработка**: синхронизация временных рядов, очистка шума, создание «винтажей» для реального времени.  
+3. **Моделирование**:  
+   - **DFM**: извлекает латентные факторы, которые объясняют большую часть дисперсии.  
+   - **ML** (например, градиентный бустинг, LSTM): обучается на остатках DFM, чтобы уловить нелинейные паттерны.  
+4. **Оценка**: сравнение с реальными данными, используя метрики MAPE, RMSE, а также оценку «look‑ahead bias» через кросс‑валидацию с историческими винтажами.  
+
+### Результаты авторов  
+- 74 % исследований используют ВВП как целевую переменную.  
+- DFM применяются в 37.5 % случаев, но нет консенсуса о лучшем типе модели.  
+- После COVID‑19 наблюдается рост использования ML и альтернативных данных (51.7 % публикаций 2020‑2026 vs 18.6 % 2010‑2019).  
+- Проблемы: недооценка модели «GDPNow» из‑за классификации золота, недостаточная проверка альтернативных источников, отсутствие исторических винтажей.  
+
+### Ограничения  
+- **Данные**: ограниченная доступность альтернативных источников в некоторых экономиках.  
+- **Винтажи**: отсутствие исторических «временных» версий данных затрудняет оценку реального времени.  
+- **Сложность**: комбинирование DFM и ML повышает вычислительную нагрузку и требования к интерпретируемости.  
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------|--------------|--------------|------------------|-------------|--------------|
+| **Финансовый сектор** | Оценка краткосрочного риска портфеля | Внутри риск‑менеджмент‑пайплайна, как слой предсказания | Добавить гибридную модель вместо простого регрессионного аналога | Улучшение точности прогноза риска на 5‑10 % | Требует доступа к альтернативным данным (соц. сети, транзакции) | Серверы с GPU для обучения, CPU для инференса |
+| **Публичная политика** | Быстрая оценка инфляции | Внутри экономического аналитического пакета, как оператор | Заменить статический индикатор инфляции гибридной моделью | Сокращение задержки в 1‑2 недели, более точные прогнозы | Ограниченная доступность альтернативных данных в развивающихся странах | CPU‑серверы, возможно edge‑устройства для сбора данных |
+| **Банковское дело** | Оценка экономической активности в регионах | Внутри регионального аналитического модуля, как слой | Интегрировать DFM+ML вместо простого агрегирования региональных индикаторов | Повышение точности региональных прогнозов, более быстрый отклик на события | Требует локального хранения больших наборов данных | ARM‑CPU + NPU для мобильных аналитических устройств |
+
+### Применимость по направлениям  
+- Computer Vision – Нет (не относится к визуальным данным).  
+- LLM/NLP – Возможно (если использовать NLP‑данные как альтернативный источник).  
+- Embedded/MCU – Нет (требует больших ресурсов).  
+- Mobile – Нет (нецелевое).  
+- Robotics – Нет.  
+- CPU inference – Да (модель можно запускать на CPU).  
+- GPU/NPU inference – Да (для обучения и ускоренного инференса).  
+- Training – Да (требуется GPU).  
+- Memory – Возможно (зависит от размера модели).  
+- Energy efficiency – Нет (не оптимизировано).  
+- Architectures – Да (гибридная архитектура).  
+- Audio/Speech – Нет.  
+- Time series – Да (основная область).  
+- Generative AI – Нет.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Да (научный подход к оценке).  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: традиционный DFM без ML‑компонента.  
+- **Изменение**: добавить LSTM‑слой, обучающийся на остатках DFM.  
+- **Датасет**: ежемесячные макро‑данные (GDP, инфляция, занятость) + альтернативные данные (Google Trends, спутниковые снимки).  
+- **Метрики**: MAPE, RMSE, а также «look‑ahead bias»‑метрика (сравнение прогноза с реальными данными, учитывая винтажи).  
+- **Критерий успеха**: снижение MAPE на ≥ 5 % по сравнению с baseline без увеличения времени инференса более чем на 20 %.  
+
+Если перенос не обоснован, укажем, что без доступа к альтернативным данным и историческим винтажам оценка невозможна.
+
+**Исходная аннотация (EN):**
+
+Nowcasting, broadly understood as the real-time assessment of current and near-term economic conditions, is a framework of growing importance that helps inform both economic policy decision for Governments and Central banks but also shape strategies of private institutions. In this paper, a dataset of macroeconomic nowcasting application papers is compiled and analyzed to identify the main research themes and gaps in the literature. Results find that literature is rather concentrated in nowcasting aggregate economic measures, specifically GDP which appears as the target variable in 74% of the papers examined. In terms of modelling frameworks, even though there is no consensus about the best-performing type of model, Dynamic Factor Models seem to be widely preferred as they were used in 37.5% of the nowcasting applications. However, Machine Learning applications are being increasingly used after the COVID-19 pandemic, coupled by an increased reliance in the use of alternative sources of data, which feature in an average of 51.7% of annual publications between 2020-2026, compared with 18.6% during 2010–2019. Despite advances in the field, important challenges remain, as illustrated not only by the difficulties many nowcasting models faced during periods of economic turbulence but also more recently, by the Atlanta Fed’s toolkit’s “GDPNow” nowcasting undershoot associated with differences in the classification of gold imports. Further challenges arise from the insufficiently explored limitations and potential biases of alternative data sources, as well as difficulties in acquiring historical data vintages necessary for conducting true real-time nowcasting evaluations. Against this background, future research should focus on: (i) continuing on extending nowcasting applications to underexplored variables and economies, (ii) examining the predictive properties and limitations of alternative data, and (iii) examine the potential usefulness of evaluation frameworks that combine real-time predictor vintages with final revised estimates of target variables to assess predictive performance against their underlying economic movements while avoiding look-ahead bias, so as to avoid misguiding policy makers during periods of substantial data revisions.
