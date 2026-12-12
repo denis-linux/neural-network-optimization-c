@@ -664,3 +664,71 @@ FeatureFormer превосходит существующие GNN/transformer‑
 **Исходная аннотация (EN):**
 
 As neural networks are increasingly deployed on resource constrained edge devices, accurate prediction of latency and energy is critical for efficient neural architecture search. Existing GNN and transformer based predictors achieve strong results but largely ignore node-level computational cost, limiting their ability to model performance critical operations. To address this, we introduce FeatureFormer, a neural performance predictor that incorporates explicit node-wise encodings of FLOPs, parameter counts, and memory proxies within a gated graph attention architecture. We also present NNEQ, a new large-scale energy consumption dataset that enables unified evaluation of latency and energy prediction. Extensive experiments demonstrate that FeatureFormer achieves state-of-the-art performance across both metrics, including challenging out-of-domain settings. Finally, we show that the proposed encoding is broadly applicable and consistently improves existing predictors with negligible overhead.
+
+<!-- paper-id: arxiv:2605.19247 -->
+## Structuring Open-Ended NAS: Semi-Automated Design Knowledge Structuring with LLMs for Efficient Neural Architecture Search
+http://arxiv.org/abs/2605.19247v2
+
+### Проблема  
+Нейронные архитектурные поиски (NAS) обычно ограничены фиксированными, узкими пространствами поиска. Открытые пространства, поддерживаемые LLM, страдают от неэффективного исследования из‑за смещённых или низкокачественных идей.
+
+### Концепция  
+Сформировать «структурированный шаблон» архитектурных атрибутов, а затем заполнить его LLM‑ом, анализируя научные статьи. Полученный шаблон создаёт обширное, но контролируемое пространство поиска. Для обхода огромного пространства используется FairNAD – многотиповый мутационный механизм с «справедливым» выбором идей, Pareto‑осознанной мутацией, итеративным LLM‑поддержанным мутацией и тонкой петлей обратной связи.
+
+### Как работает  
+1. **Шаблон** – набор высокоуровневых атрибутов (слои, соединения, параметры).  
+2. **LLM‑заполнение** – LLM читает публикации, генерирует конкретные варианты атрибутов, создавая разнообразный набор.  
+3. **FairNAD** –  
+   - *Fair idea sampling* – равномерный выбор идей из разных категорий.  
+   - *Pareto-aware mutation* – мутация, учитывающая компромиссы (точность‑производительность).  
+   - *LLM-driven iterative mutation* – LLM предсказывает, какие мутации улучшат результат.  
+   - *Fine‑grained feedback* – оценка каждой модели и обновление распределения мутаций.
+
+### Результаты авторов  
+- CIFAR‑10: +0.84  
+- CIFAR‑100: +2.17  
+- ImageNet16‑120: +2.35  
+по сравнению с лучшими существующими методами. (Точные метрики, как Top‑1/Top‑5, не указаны.)
+
+### Ограничения  
+- Не раскрыт размер и тип LLM, используемого для заполнения шаблона.  
+- Нет информации о вычислительных затратах FairNAD (число мутаций, время обучения).  
+- Оценка только на изображениях; перенос на другие домены не подтверждён.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Оптимизация CNN для мобильных устройств** | Слой‑обёртка, отвечающий за выбор конфигурации сверточных блоков | Заменить фиксированный набор блоков на динамический, генерируемый FairNAD | Улучшение точности при сохранении или снижении FLOPs | Требует предварительного обучения LLM на мобильных датасетах; возможна задержка при генерации |
+| **Автоматическое проектирование моделей для IoT‑датчиков** | Pipeline препроцессинга и обучения | Встроить LLM‑генерируемый шаблон для выбора слоёв и соединений, оптимизированных под ограниченную память | Снижение объёма модели без потери точности | Ограничения памяти MCU; LLM‑обучение может быть слишком тяжёлым |
+| **Построение гибридных моделей для автономных роботов** | Runtime‑компонент, переключающий архитектуру в зависимости от задачи | Использовать FairNAD для генерации вариантов, подходящих под разные режимы (видимость, скорость) | Улучшение адаптивности и производительности в реальном времени | Необходима быстрая генерация и оценка, что может быть узким местом |
+
+### Применимость по направлениям  
+- Computer Vision – Да – прямое применение к CNN.  
+- LLM/NLP – Возможно – LLM используется только для генерации шаблона, но не для инференса.  
+- Embedded/MCU – Нет – Нет доказательств эффективности на ограниченных ресурсах.  
+- Mobile – Да – Возможна оптимизация под мобильные NPU.  
+- Robotics – Возможно – Требует дополнительной проверки на реальном оборудовании.  
+- CPU inference – Да – Модели можно запускать на CPU после оптимизации.  
+- GPU/NPU inference – Да – Архитектуры, найденные FairNAD, подходят для GPU/NPU.  
+- Training – Да – Процесс поиска требует обучения, но это уже часть NAS.  
+- Memory – Возможно – Не указано, как управлять памятью.  
+- Energy efficiency – Возможно – Улучшение точности может сопровождаться ростом энергопотребления.  
+- Architectures – Да – Основная цель.  
+- Audio/Speech – Нет – Нет данных о применении к аудио.  
+- Time series – Нет – Нет доказательств.  
+- Generative AI – Нет – Не рассматривается.  
+- Reinforcement learning – Нет – Нет упоминаний.  
+- Scientific ML – Нет – Нет данных.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – стандартный NAS (например, ENAS) на CIFAR‑10.  
+- **Изменение** – внедрить FairNAD с LLM‑заполненным шаблоном.  
+- **Датасет** – CIFAR‑10, но с добавленными шумовыми искажениям (разные уровни Gaussian noise).  
+- **Метрика** – Top‑1 accuracy + FLOPs.  
+- **Критерий успеха** – улучшение точности на ≥1 % при сохранении FLOPs ≤ baseline.  
+- **Потенциальный результат** – проверка устойчивости найденных архитектур к шуму и оценка эффективности FairNAD в более «реальном» сценарии.
+
+**Исходная аннотация (EN):**
+
+Current neural architecture search (NAS) methods are often limited by their predefined, restrictive search spaces. While recent large language model (LLM)-assisted NAS methods enable open-ended search spaces, they often suffer from inefficient exploration due to biased or low-quality design ideas. To address these issues, we propose to semi-automatically structure model design knowledge to guide the search process. Our approach first defines a high-level structural template of architectural attributes. An LLM then populates this template by analyzing papers, creating a rich and diverse search space that embodies this structured design knowledge. To efficiently explore this vast space, we introduce FairNAD, using a multi-type mutation that enables broad exploration through mutation with fair idea sampling, Pareto-aware mutation, LLM-driven iterative mutation, and a fine-grained feedback loop. We demonstrate the effectiveness of FairNAD in discovering high-performing architectures that yield 0.84, 2.17, and 2.35 points improvement on CIFAR-10, CIFAR-100, and ImageNet16-120, respectively, compared to current state-of-the-art methods.
