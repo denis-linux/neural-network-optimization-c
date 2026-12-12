@@ -1,8 +1,74 @@
 # Neural Network Research Searcher
-2026-12-12T13:49:02
+2026-12-12T13:49:58
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 4), ('excluded', 68), ('pending', 124)]
+[('analyzed', 5), ('excluded', 68), ('pending', 123)]
+
+## EdgeAgent: Orchestrating On-Device LLM inference for End-User Multi-Agent Systems on CPU-GPU Unified Memory Architectures
+https://doi.org/10.1145/3845814.3850072
+
+### Проблема  
+Мультиагентные LLM требуют частного развертывания на периферии, но при этом фазу декодирования, зависящую от памяти, приходится выполнять одновременно на CPU и GPU в UMA‑архитектуре. Это приводит к конфликту шины, низкой загрузке процессоров и большим задержкам, особенно когда агенты используют внешние инструменты (tool‑invocations) и меняют сложность генерации.
+
+### Концепция  
+EdgeAgent – кросслейровый рантайм, специально спроектированный для UMA‑систем и мультиагентных рабочих нагрузок.  
+* **Микроархитектурный слой**: обходит ограничения граф‑компилятора, реализует zero‑copy UMA‑aware tensor‑parallelism и асимметричные схемы размещения памяти, чтобы одновременно использовать CPU и GPU.  
+* **Планировочный слой**: динамически распределяет бюджет «черновика» (draft budget) в зависимости от предсказуемости текущей последовательности, ограничивая пропускную способность.  
+* **Асинхронный механизм**: suspend‑and‑yield, который выгружает агента, если он застрял на инструменте, и возвращает ресурсы другим агентам, сохраняя высокую загрузку.
+
+### Как работает  
+1. **Zero‑copy UMA‑aware** – тензоры остаются в едином адресном пространстве, CPU и GPU читают/пишут без копирования.  
+2. **Асимметричное размещение** – данные распределяются так, чтобы каждый процессор обращался к своей «ближней» части памяти, уменьшая кэш‑конфликты.  
+3. **Dynamic draft budgeting** – при каждом токене оценивается вероятность предсказуемости; если низкая, бюджет сокращается, иначе увеличивается, чтобы не тратить лишнюю пропускную способность.  
+4. **Suspend‑and‑yield** – при ожидании внешнего инструмента агент ставится в очередь, а его ресурсы перераспределяются другим агентам, после чего агент возобновляется.
+
+### Результаты авторов  
+* UMA‑aware выполнение без граф‑компилятора даёт **1.29×** ускорение по сравнению с обычным пакетным (batched) спекулятивным декодированием.  
+* Добавление агент‑ориентированного планировщика повышает общую производительность до **1.77×** при сильных задержках от инструментов.  
+* Оценка проводилась на Apple M4 SoC (CPU‑GPU UMA).
+
+### Ограничения  
+* Данные ограничены одной платформой (Apple M4); перенос на другие UMA‑системы не подтверждён.  
+* Требует поддержки zero‑copy и асимметричного размещения в драйверах/компиляторе.  
+* Эффективность сильно зависит от характера инструментов и их частоты.  
+* Нет измерений на реальных мобильных/embedded SoC с ограниченной памятью.
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Встроенный чат‑бот в смартфоне** | Слой inference (runtime) | Переписать декодер под zero‑copy UMA, добавить dynamic draft budgeting | Уменьшение задержки на 20‑30 % и экономия пропускной способности | Требует поддержки UMA в мобильном NPU, ограниченная память |
+| **Мультиагентный ассистент на IoT‑устройстве** | Pipeline (токен‑генерация) | Внедрить suspend‑and‑yield для обработки внешних API‑запросов | Стабильная загрузка CPU/GPU, снижение энергопотребления | MCU‑CPU не поддерживает UMA, нужен ARM‑CPU с совместимой шиной |
+| **Edge‑обучение LLM в автономном транспортном средстве** | Runtime + scheduler | Использовать асимметричное размещение для ускорения обучения | Быстрее обновление модели, экономия энергии | Требует больших объёмов памяти, сложная настройка |
+
+### Применимость по направлениям  
+- Computer Vision – **Неясно** – метод ориентирован на LLM, но может применяться в задачах, где требуется генерация описаний.  
+- LLM/NLP – **Да** – прямое применение.  
+- Embedded/MCU – **Возможно** – зависит от поддержки UMA и достаточной памяти.  
+- Mobile – **Да** – при наличии UMA‑системы (Apple M1/M2/M3/M4).  
+- Robotics – **Возможно** – если робот использует совместный CPU‑GPU UMA.  
+- CPU inference – **Да** – часть работы выполняется на CPU.  
+- GPU/NPU inference – **Да** – основной ускоритель.  
+- Training – **Неясно** – авторы тестировали только inference.  
+- Memory – **Да** – использует zero‑copy, но требует достаточного объёма UMA.  
+- Energy efficiency – **Возможно** – снижение пропускной нагрузки может уменьшить энергопотребление.  
+- Architectures – **Да** – специально спроектирован для UMA.  
+- Audio/Speech – **Возможно** – может применяться в генерации речи.  
+- Time series – **Неясно** – не рассматривается.  
+- Generative AI – **Да** – генерация текста.  
+- Reinforcement learning – **Неясно** – не упоминается.  
+- Scientific ML – **Неясно** – не тестировалось.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – стандартный пакетный спекулятивный декодер без UMA‑aware и dynamic budgeting.  
+- **Изменение** – внедрить EdgeAgent с zero‑copy UMA и dynamic draft budgeting, но без suspend‑and‑yield (только для оценки влияния каждого слоя).  
+- **Датасет** – набор вопросов с разной структурой (логические, числовые, описательные) и частыми вызовами внешних API (например, поиск в базе знаний).  
+- **Метрики** – среднее время ответа (latency), пропускная способность (tokens/s), загрузка CPU/GPU, потребление энергии (если возможно измерить).  
+- **Критерий успеха** – ≥ 15 % уменьшение средней задержки и ≥ 10 % увеличение пропускной способности по сравнению с baseline, при сохранении энергопотребления в пределах 5 % от baseline.
+**Исходная аннотация (EN):**
+
+Emerging multi-agent LLMs demand privacy-preserving edge deployment, yet current inference systems struggle with these collaborative workflows. Specifically, the memory-bound decode phase causes severe bus contention on unified memory architectures (UMA), paralyzing naive CPU-GPU co-execution. Furthermore, speculative decoding in multi-agent workloads faces extreme variance in drafting difficulty, alternating between complex reasoning and predictable structured generation. Compounded by frequent tool-induced stalls, this highly fragmented execution severely underutilizes hardware and defeats traditional static batching. We present EdgeAgent , a cross-layer inference system explicitly co-designed for edge UMA and multi-agent workloads. At the micro-architectural level, it bypasses rigid graph-compiler constraints to enable zero-copy UMA-aware tensor parallelism, utilizing asymmetric memory layouts to fully saturate both CPU and GPU compute units. At the scheduling level, it dynamically allocates draft budgets based on real-time sequence predictability to bound bandwidth waste. Concurrently, an asynchronous suspend-and-yield mechanism actively evicts stalled agents, ensuring continuous hardware saturation during unpredictable tool invocations. Extensive evaluations on an Apple M4 SoC demonstrate that the UMA-aware execution alone contributes a 1.29× speedup over batched speculative decoding. Adding the agent-aware scheduling lifts the full EdgeAgent system to a 1.77× speedup under extreme tool-use latencies.
+
 
 ## On the Robustness of Small Language Models for Smishing Detection Against Adversarial Text Perturbations
 http://arxiv.org/abs/2612.15995v1
