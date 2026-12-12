@@ -450,3 +450,68 @@ http://arxiv.org/abs/2104.03439v1
 **Исходная аннотация (EN):**
 
 Laser-induced breakdown spectroscopy (LIBS) is a popular, fast elemental analysis technique used to determine the chemical composition of target samples, such as in industrial analysis of metals or in space exploration. Recently, there has been a rise in the use of machine learning (ML) techniques for LIBS data processing. However, ML for LIBS is challenging as: (i) the predictive models must be lightweight since they need to be deployed in highly resource-constrained and battery-operated portable LIBS systems; and (ii) since these systems can be remote, the models must be able to self-adapt to any domain shift in input distributions which could be due to the lack of different types of inputs in training data or dynamic environmental/sensor noise. This on-device retraining of model should not only be fast but also unsupervised due to the absence of new labeled data in remote LIBS systems. We introduce a lightweight multi-layer perceptron (MLP) model for LIBS that can be adapted on-device without requiring labels for new input data. It shows 89.3% average accuracy during data streaming, and up to 2.1% better accuracy compared to an MLP model that does not support adaptation. Finally, we also characterize the inference and retraining performance of our model on Google Pixel2 phone.
+
+<!-- paper-id: arxiv:1912.03647 -->
+## Compressing 3DCNNs Based on Tensor Train Decomposition
+http://arxiv.org/abs/1912.03647v2
+
+### Проблема  
+3D‑CNN используют сверточные ядра с тремя пространственными измерениями, что приводит к экспоненциальному росту количества параметров и памяти по сравнению с 2D‑CNN. Это затрудняет развертывание моделей на ограниченных устройствах (embedded, mobile, MCU).
+
+### Концепция  
+Применяется разложение Tensor‑Train (TT) к 3‑D‑сверточным ядрам. Ядро размером \(I_1\times I_2\times I_3\times C_{\text{in}}\times C_{\text{out}}\) заменяется последовательностью TT‑ядров, что позволяет контролировать размерность (рanks) и, соответственно, число параметров.
+
+### Как работает  
+1. **Tensorизация ядра** – преобразование 5‑мерного ядра в последовательность 3‑мерных матриц‑ядров TT‑формата.  
+2. **Выбор рангов** – подбор TT‑рангов, балансирующий компрессию и точность.  
+3. **Обучение in‑situ** – после разложения модель переобучается, корректируя TT‑ядра без дополнительного этапа fine‑tuning.  
+4. **Вычисление** – при инференсе сверточный оператор реализуется как цепочка матричных умножений, что теоретически снижает FLOPs, но реальное время зависит от реализации.
+
+### Результаты авторов  
+- На датасетах VIVA, UCF11, UCF101 модели 3D‑CNN были сжаты до ~100‑раз меньшего размера.  
+- Потери точности незначительны (точно не указано, но «без значительной потери»).  
+- Теоретическая сложность сокращается, но практическое время выполнения не всегда уменьшается из‑за накладных расходов на TT‑операции.
+
+### Ограничения  
+- Требуется ручной подбор рангов; слишком низкие ранги приводят к деградации качества.  
+- Реальное ускорение зависит от аппаратной поддержки матричных умножений; без оптимизации TT‑операции могут быть медленнее обычных 3D‑сверток.  
+- Нет данных о памяти и энергопотреблении на целевых платформах.
+
+### Практическое применение  
+| Сценарий | Задача | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------|--------------|--------------|------------------|-------------|--------------|
+| **Видео‑аналитика на edge‑устройствах** | Детекция действий в реальном времени | Слой 3D‑свертки в backbone (например, 3D‑ResNet) | Заменить ядра TT‑форматом, подобрать ранги 4–8 | Снижение памяти до 1–2 МБ, ускорение инференса на 2–3× при оптимизированном runtime | Нужно реализовать TT‑операцию в фреймворке (PyTorch/ONNX) | ARM Cortex‑A55 + Mali‑G57 NPU |
+| **Обработка 3D‑точечных облаков на мобильном** | Классификация объектов в LiDAR‑данных | Последний 3D‑сверточный блок | TT‑разложение, ранги 6–10 | Уменьшение модели до 5 МБ, экономия энергии | Ограничения памяти GPU, отсутствие специализированных библиотек | Snapdragon 8 Gen 2 (Adreno 740) |
+| **Видеодетекция на MCU** | Сегментация движущихся объектов | 3D‑свертка в encoder‑decoder | TT‑разложение, ранги 2–4 | Память < 200 КБ, инференс < 10 мс | Низкая вычислительная мощность, отсутствие SIMD для TT | STM32H7 (ARM Cortex‑M7) |
+
+### Применимость по направлениям  
+- Computer Vision – Да – 3D‑CNN широко применяются в видео‑аналитике.  
+- LLM/NLP – Нет – метод ориентирован на сверточные ядра, не применим к трансформерам.  
+- Embedded/MCU – Возможно – TT‑разложение снижает память, но требует поддержки матричных умножений.  
+- Mobile – Да – Сжатие до нескольких мегабайт подходит для мобильных устройств.  
+- Robotics – Да – 3D‑CNN используются в SLAM и восприятии.  
+- CPU inference – Возможно – TT‑операции можно реализовать на CPU, но эффективность зависит от BLAS.  
+- GPU/NPU inference – Да – При наличии оптимизированных TT‑операций ускорение возможно.  
+- Training – Нет – Авторы не демонстрируют ускорения обучения.  
+- Memory – Да – Существенное снижение объёма параметров.  
+- Energy efficiency – Возможно – Меньше параметров → меньше энергопотребления, но зависит от реализации.  
+- Architectures – Да – Метод можно интегрировать в любые 3D‑CNN архитектуры.  
+- Audio/Speech – Нет – 3D‑CNN не типичны для аудио.  
+- Time series – Нет – 3D‑CNN не применяются для одномерных временных рядов.  
+- Generative AI – Нет – Метод не описывает генеративные модели.  
+- Reinforcement learning – Нет – Не рассматривается.  
+- Scientific ML – Возможно – 3D‑CNN применяются в биомедицине, но требуется проверка.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – 3D‑ResNet‑18 на UCF101 (top‑1 70 %).  
+- **Изменение** – заменить все 3D‑свертки TT‑форматом с рангов 4, 8, 12.  
+- **Датасет** – UCF101, но с добавлением шумных видео (добавить Gaussian noise, размытость).  
+- **Метрики** – точность (top‑1), размер модели, latency на ARM Cortex‑A55, энергопотребление (мВт·ч).  
+- **Критерий успеха** – уменьшение модели до ≤ 10 МБ и сохранение точности ≥ 68 % при latency ≤ 30 мс.  
+
+Этот эксперимент позволит оценить устойчивость TT‑сжатия к шуму и реальные показатели на целевой платформе.
+
+**Исходная аннотация (EN):**
+
+Three dimensional convolutional neural networks (3DCNNs) have been applied in many tasks, e.g., video and 3D point cloud recognition. However, due to the higher dimension of convolutional kernels, the space complexity of 3DCNNs is generally larger than that of traditional two dimensional convolutional neural networks (2DCNNs). To miniaturize 3DCNNs for the deployment in confining environments such as embedded devices, neural network compression is a promising approach. In this work, we adopt the tensor train (TT) decomposition, a straightforward and simple in situ training compression method, to shrink the 3DCNN models. Through proposing tensorizing 3D convolutional kernels in TT format, we investigate how to select appropriate TT ranks for achieving higher compression ratio. We have also discussed the redundancy of 3D convolutional kernels for compression, core significance and future directions of this work, as well as the theoretical computation complexity versus practical executing time of convolution in TT. In the light of multiple contrast experiments based on VIVA challenge, UCF11, and UCF101 datasets, we conclude that TT decomposition can compress 3DCNNs by around one hundred times without significant accuracy loss, which will enable its applications in extensive real world scenarios.
