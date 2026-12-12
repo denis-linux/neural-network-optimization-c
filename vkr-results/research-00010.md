@@ -628,3 +628,69 @@ Separable Self‑Attention (SSA) заменяет матричное умнож�
 
 Mobile vision transformers (MobileViT) can achieve state-of-the-art performance across several mobile vision tasks, including classification and detection. Though these models have fewer parameters, they have high latency as compared to convolutional neural network-based models. The main efficiency bottleneck in MobileViT is the multi-headed self-attention (MHA) in transformers, which requires $O(k^2)$ time complexity with respect to the number of tokens (or patches) $k$. Moreover, MHA requires costly operations (e.g., batch-wise matrix multiplication) for computing self-attention, impacting latency on resource-constrained devices. This paper introduces a separable self-attention method with linear complexity, i.e. $O(k)$. A simple yet effective characteristic of the proposed method is that it uses element-wise operations for computing self-attention, making it a good choice for resource-constrained devices. The improved model, MobileViTv2, is state-of-the-art on several mobile vision tasks, including ImageNet object classification and MS-COCO object detection. With about three million parameters, MobileViTv2 achieves a top-1 accuracy of 75.6% on the ImageNet dataset, outperforming MobileViT by about 1% while running $3.2\times$ faster on a mobile device.
   Our source code is available at: \url{https://github.com/apple/ml-cvnets}
+
+<!-- paper-id: arxiv:2605.17707 -->
+## Speed Kills: Exploring Confused Deputy Attacks Through Edge AI Accelerators
+http://arxiv.org/abs/2605.17707v3
+
+### Проблема  
+AI‑акселераторы (TPU, NPU и др.) работают без полного доступа к ОС и не видят механизмов изоляции памяти и процессов. Это открывает «confused deputy» уязвимости: вредоносное приложение может заставить акселератор выполнять привилегированные операции от его имени.  
+
+### Концепция  
+Авторский подход – **DeputyHunt**: LLM‑помощник, который комбинирует статический и динамический анализ кода акселератора, извлекает информацию, релевантную CDAs, и генерирует сценарии атак.  
+
+### Как работает  
+1. **Сбор данных** – динамический трассинг обращения к API акселератора и статический анализ бинарных файлов.  
+2. **LLM‑интерпретация** – модель обрабатывает собранные данные, выделяет потенциальные «точки входа» и формирует описание атаки.  
+3. **Эксплуатация** – создаётся набор инструкций, которые заставляют акселератор выполнять операции с привилегиями (например, чтение/запись защищённой памяти).  
+
+### Результаты авторов  
+- CDAs возможны на 6 из 7 исследованных AIAs (Google, NVIDIA, Hailo, Texas Instruments, NXP, AWS, Rockchip).  
+- Уязвимость затрагивает более 128 SoC‑ов и 100 млн устройств.  
+- Предложено «on‑demand validation»‑защита: проверка целостности запросов в реальном времени.  
+- В Gem5‑salam среде средняя задержка ~15 % (vs. ~56 % у традиционных защит).  
+
+### Ограничения  
+- Исследование ограничено семью конкретными моделями AIAs; неизвестно, как метод применим к новым архитектурам.  
+- Оценка производительности основана на симуляторе, а не на реальном железе.  
+- Защита требует дополнительного кода в runtime, что может увеличить потребление памяти.  
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Безопасный запуск inference** | Runtime‑пакет (например, TensorRT, ONNX‑Runtime) | Добавить проверку целостности входных команд перед передачей в NPU | Снижение риска CDAs, минимальная задержка (~15 %) | Требуется поддержка LLM‑модели в runtime | ARM‑CPU + NPU (мобильные/edge) |
+| **Защита критичных данных** | Фильтр в драйвере AIAs | Интегрировать «on‑demand validation» в драйвер | Предотвращение чтения/записи защищённой памяти | Увеличение объёма драйвера | SoC с поддержкой NPU (например, NVIDIA Jetson) |
+| **Проверка целостности моделей** | Пайплайн подготовки модели | Добавить статический анализ модели через LLM перед загрузкой | Устранение скрытых команд, которые могут вызвать CDA | Затраты времени на анализ | Любой edge‑устройство с AIА |
+
+### Применимость по направлениям  
+- Computer Vision – Да – модели CV часто используют NPU, где CDAs актуальны.  
+- LLM/NLP – Возможно – LLM‑модели могут быть загружены на AIAs, но уязвимость зависит от API.  
+- Embedded/MCU – Нет – большинство MCU не имеют специализированных AIAs.  
+- Mobile – Да – мобильные NPU подвержены CDAs, защита релевантна.  
+- Robotics – Да – роботы используют edge‑AI, где важна безопасность.  
+- CPU inference – Нет – CDAs специфичны для ускорителей.  
+- GPU/NPU inference – Да – NPU‑уязвимости подтверждены.  
+- Training – Нет – обучение обычно на сервере, а не на edge‑AI.  
+- Memory – Да – защита целостности памяти критична.  
+- Energy efficiency – Нет – метод не влияет напрямую на энергию.  
+- Architectures – Да – исследование охватывает различные архитектуры AIAs.  
+- Audio/Speech – Возможно – если используется NPU для распознавания.  
+- Time series – Возможно – при использовании NPU для предсказаний.  
+- Generative AI – Возможно – модели могут быть загружены на AIAs.  
+- Reinforcement learning – Нет – обычно на сервере.  
+- Scientific ML – Нет – редко используют edge‑AI.  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – запуск стандартного inference‑pipeline (ONNX‑Runtime) на Jetson‑Nano без защиты.  
+- **Изменение** – внедрить «on‑demand validation» в драйвер NPU.  
+- **Датасет** – ImageNet‑subset (10 000 изображений).  
+- **Метрика** – время инференса + количество успешно отфильтрованных «подозрительных» команд (созданных вручную).  
+- **Критерий успеха** – увеличение количества отфильтрованных команд на ≥ 90 % при падении времени инференса ≤ 20 %.  
+
+Если эксперимент покажет, что защита не приводит к существенной деградации производительности и успешно блокирует искусственно созданные CDAs, то перенос будет обоснован. Если же падение времени превысит 20 % или защита не отфильтрует большинство атак, перенос не считается практичным.
+
+**Исходная аннотация (EN):**
+
+AI Accelerators (AIAs) are specialized hardware, such as Tensor Processing Units (TPUs), that enable optimal and efficient execution of AI applications and on-device inference. The growing demand for AI applications has led to the widespread adoption of AIAs on edge and embedded devices. Unlike applications, AIAs are not bound by Operating System (OS) restrictions and have limited visibility into Application Processor (AP) security mechanisms (e.g., kernel versus application memory and process isolation). This semantic gap can lead to confused deputy vulnerabilities, where an AIA can be tricked by a malicious application into performing privileged operations on its behalf.
+  In this paper, we conduct the first in-depth study of Confused Deputy Attacks (CDAs) using AIAs. We design DeputyHunt, a Large Language Model (LLM)-assisted framework to extract CDA-relevant information for a given AIA through a combination of dynamic and static analysis. We use this information to explore the feasibility of CDAs on seven different AIAs from popular vendors, including Google, NVIDIA, Hailo, Texas Instruments, NXP, AWS, and Rockchip. Our analysis reveals that CDAs are feasible on six out of the seven AIAs, impacting over 128 System-on-Chips (SoCs) and over 100 million devices. Our findings highlight critical security risks posed by AIAs to system security. Our work has been acknowledged by the corresponding vendors and assigned CVE-2025-66425. We propose an on-demand validation defense against CDAs, and our evaluation on the Gem5-salam simulator shows that the average runtime overhead of our mechanism is significantly lower (~15% versus ~56%) than that of traditional defenses.
