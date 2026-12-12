@@ -215,3 +215,79 @@ MobileRUA – агент‑фреймворк, объединяющий:
 **Исходная аннотация (EN):**
 
 Household mobile manipulation alternates between cross-room search and bimanual manipulation. Driving this loop with one multimodal large language model (M-LLM) faces three obstacles: constrained workspaces obscure reachability in egocentric views, slow inference precludes high-frequency control, and local views lose room context. We present MobileRUA, a generalist robot-use agent (RUA) framework coupling spatial prompts, offline language priors, and two-tier primitives. MobileRUA projects single-arm reachability masks onto the head view for stance and arm choice, builds a truncated signed distance field (TSDF) map online via simultaneous localization and mapping (SLAM), and pairs goal-level and motion-level primitives to reduce queries while preserving low-level control. Without per-task training or routing, MobileRUA (GPT-6.2-sol) achieves a 0.5485 Q-score and 42.00% success rate on 100 BEHAVIOR-1K tasks, exceeding RoboHarness V2 (0.4572, 26.00%), and reaches a 70.5 five-dimension average on 37 RobotAgentBench tasks, surpassing Codex / Astra 6.2 (62.3).
+
+<!-- paper-id: arxiv:2609.31114 -->
+## From Shortcut Learning to Discrete Neural Insertion Sort
+http://arxiv.org/abs/2609.31114v1
+
+### Проблема  
+Нейронные модели, обученные на алгоритмических задачах, часто «обучаются» коротким путём: они дают правильный финальный ответ, но не следуют реальному алгоритму. Это приводит к плохой обобщаемости и непредсказуемому поведению при изменении входов.
+
+### Концепция  
+Discrete Neural Insertion Sort (DNIS) представляет список как цепочку узлов, разделяет обмены элементов и переходы состояния управления, а после каждого шага проектирует представления узлов обратно в дискретные состояния. Это заставляет модель выполнять явные дискретные операции, приближая её к истинному алгоритму вставки.
+
+### Как работает  
+1. **Инициализация**: каждый элемент списка становится узлом графа с векторным представлением.  
+2. **Обработка**: в каждом шаге обучаемый процессор обновляет вектор узлов, но только после обновления они «квантируются» в дискретный набор состояний (например, «сортировано» / «не сортировано»).  
+3. **Контроль**: отдельный контроллер отслеживает глобальное состояние внутреннего цикла (индекс вставки), обеспечивая правильный порядок итераций.  
+4. **Выход**: после завершения всех шагов дискретные состояния преобразуются в отсортированный список.
+
+### Результаты авторов  
+- При обучении на длине 16 модель достигает **100 %** точности сортировки на длинах 64 и 128.  
+- Ablation показала, что без дополнительного супервизора глобального состояния модель не справляется даже с длиной 16.  
+- Указано, что дискретизация и графовая структура сами по себе недостаточны без специфической индуктивной силы.
+
+### Ограничения  
+- Требуется явный супервизор глобального состояния, что усложняет обучение.  
+- Модель не доказана на более длинных последовательностях (> 128) и в реальных задачах с шумом.  
+- Нет данных о вычислительной сложности и памяти, необходимых для внедрения в реальные системы.
+
+### Практическое применение  
+1. **Встроенные системы сортировки данных**  
+   - *Задача*: упорядочивание небольших буферов (до 256 элементов) в микроконтроллерах.  
+   - *Внедрение*: заменить стандартный алгоритм вставки на слой DNIS в RTOS‑пакете.  
+   - *Ожидаемый эффект*: более предсказуемое время выполнения и возможность адаптации к разным входным распределениям.  
+   - *Ограничения*: требуется небольшая память для хранения графа (≈ O(n)), но это укладывается в 32‑битные MCU.  
+
+2. **Пайплайн предобработки изображений**  
+   - *Задача*: сортировка признаков (feature vectors) перед кластеризацией.  
+   - *Внедрение*: оператор DNIS в графе обработки изображений (например, в OpenCV‑DNN).  
+   - *Ожидаемый эффект*: стабильная сортировка при изменении размера входа, уменьшение количества ошибок в последующих шагах.  
+   - *Ограничения*: увеличение вычислительной нагрузки на CPU, но не критично для десктопных GPU.  
+
+3. **Обучение моделей с внутренним циклом**  
+   - *Задача*: обучение RNN, где внутренний цикл должен выполнять сортировку (например, в задачах памяти).  
+   - *Внедрение*: заменить внутренний цикл RNN на DNIS‑модуль.  
+   - *Ожидаемый эффект*: улучшенная обобщаемость к более длинным последовательностям.  
+   - *Ограничения*: требуется доработать интеграцию с существующим фреймворком (PyTorch/TensorFlow).  
+
+### Применимость по направлениям  
+- Computer Vision – **Возможно** – может использоваться в пайплайнах предобработки, но требует дополнительной интеграции.  
+- LLM/NLP – **Неясно** – сортировка не типична для NLP, но возможны применения в задачах упорядочивания токенов.  
+- Embedded/MCU – **Да** – небольшие размеры модели подходят для MCU.  
+- Mobile – **Возможно** – потребует оптимизации памяти и вычислений.  
+- Robotics – **Неясно** – зависит от задачи, но сортировка не является ключевой.  
+- CPU inference – **Да** – модель легко реализуема на CPU.  
+- GPU/NPU inference – **Возможно** – графовая структура может быть ускорена, но не доказано.  
+- Training – **Да** – требуется дополнительный супервизор, но обучение возможно.  
+- Memory – **Да** – память O(n), но небольшая.  
+- Energy efficiency – **Возможно** – дискретные операции могут быть энергоэффективными, но без измерений нельзя утверждать.  
+- Architectures – **Да** – модель демонстрирует новый подход к архитектуре алгоритмических сетей.  
+- Audio/Speech – **Неясно** – сортировка не типична, но возможны специфические применения.  
+- Time series – **Возможно** – сортировка временных меток может быть полезна.  
+- Generative AI – **Неясно** – не очевидная связь.  
+- Reinforcement learning – **Неясно** – требуется дополнительное исследование.  
+- Scientific ML – **Возможно** – сортировка часто нужна в научных вычислениях.  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: CLRS30 NAR на задаче вставки сортировки длины 32.  
+- **Изменение**: заменить слой сортировки на DNIS, обучая только на длине 32.  
+- **Датасет**: синтетические массивы длины 32–256 с разными распределениями (сортированные, обратные, случайные).  
+- **Метрики**: точность сортировки, количество шагов до завершения, время выполнения на ARM Cortex‑M7.  
+- **Критерий успеха**: DNIS достигает ≥ 95 % точности на длине 256 и время выполнения ≤ 1,5× baseline.  
+- **Дополнительно**: измерить энергопотребление на MCU, чтобы оценить эффективность.
+
+**Исходная аннотация (EN):**
+
+Neural algorithmic reasoning aims to train neural networks to follow known algorithms and generalize beyond the input sizes seen during training. However, correct final outputs and intermediate supervision do not necessarily show that a model follows the intended execution. We study this problem using insertion sort. Our analysis of the CLRS30 baseline NAR shows that the hint objective is weakly optimized and that hint accuracy remains low. Moreover, many intermediate representations can already be decoded into sorted sequences before the reference insertion-sort execution terminates, suggesting that the model learns a shortcut to the final output. Motivated by these findings, we introduce Discrete Neural Insertion Sort. Our model represents the sequence as a chain, separates scalar exchanges from control-state transitions, and projects node representations back to discrete states after every processor step. When trained only on sequences of length 16, the model achieves $100\%$ sorted-sequence accuracy on sequences of length 64 and 128. However, an ablation shows that discretization and graph structure alone are insufficient: without additional supervision of the global inner-loop state, the model fails even at the training length. Our results show that discrete execution can support strong length generalization, while also highlighting the problem-specific inductive bias required to learn a faithful algorithmic execution.
