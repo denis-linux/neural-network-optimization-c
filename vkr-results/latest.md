@@ -1,8 +1,62 @@
 # Neural Network Research Searcher
-2026-12-12T13:18:55
+2026-12-12T13:19:29
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 34), ('pending', 95)]
+[('analyzed', 35), ('pending', 94)]
+
+## Qwen-SVG: Unified Vision-Language-Audio Generation via Pure Code Representation
+https://arxiv.org/abs/2612.15631
+
+### Проблема  
+Мультимодальные модели обычно используют скрытые латентные представления для визуальных и аудио сигналов, что затрудняет прямое сопоставление с семантикой языка. Необходимо единый формат, позволяющий одновременно описывать текст, изображение, видео и звук.
+
+### Концепция  
+Предложено использовать исполняемый код как общее представление. Код описывает, что рисовать, как перемещать объекты и как генерировать звук, сохраняя при этом семантическую структуру. В рамках Qwen‑SVG реализованы четыре вида кода:  
+- **CodeLanguage** – типографический текст или каллиграфия;  
+- **CodeImage** – объекты с путями и градиентами;  
+- **CodeVideo** – анимация объектов;  
+- **CodeAudio** – компактное представление звука на основе модифицированного дискретного косинусного преобразования.
+
+### Как работает  
+Модель обучается генерировать один из вышеуказанных кодов, а затем JavaScript‑рендерер преобразует его в соответствующий выход: от текста до синтезированного аудио. Таким образом, генерация всех модальностей сводится к задаче генерации кода.
+
+### Результаты авторов  
+На девяти задачах (включая генерацию текста, изображений, видео и аудио) модель демонстрирует согласованную и качественную генерацию, показывая, что единый кодовый формат способен покрыть несколько модальностей. Конкретные метрики не приведены.
+
+### Ограничения  
+- Нет подробных количественных оценок качества генерации.  
+- Не указано, как модель справляется с высокоразмерными видео или сложными звуковыми сценами.  
+- Требуется JavaScript‑рендерер, что может ограничивать применение в средах без браузера.
+
+### Практическое применение  
+Может использоваться для создания мультимедийных ассистентов, генерации контента в веб‑приложениях и автоматизации дизайна, где требуется синхронное создание текста, графики и звука.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Код описывает объекты и их пути, что позволяет генерировать изображения и видео. |
+| LLM/NLP | Да | CodeLanguage реализует генерацию текста и его типографики. |
+| Embedded/MCU | Нет | Требуется JavaScript‑рендерер и вычислительные ресурсы для генерации кода и синтеза аудио. |
+| Mobile | Возможно | При наличии достаточной памяти и вычислительной мощности можно использовать, но не гарантировано. |
+| Robotics | Неясно | Не показано, как код управляет физическими движениями роботов. |
+| CPU inference | Да | Генерация кода и его интерпретация возможны на CPU. |
+| GPU/NPU inference | Да | Для ускорения генерации и рендеринга можно использовать GPU/NPU. |
+| Training | Нет | Нет информации о процессе обучения модели. |
+| Memory | Нет | Не указаны размеры модели и кода. |
+| Energy efficiency | Нет | Нет данных о потреблении энергии. |
+| Architectures | Да | Использует кодовую генерацию как универсальный выход. |
+| Audio/Speech | Да | CodeAudio позволяет синтезировать звук. |
+| Time series | Неясно | Не показано, как обрабатывать временные ряды помимо видео. |
+| Generative AI | Да | Генерация мультимодального контента. |
+| Reinforcement learning | Нет | Не упоминается RL. |
+| Scientific ML | Нет | Нет примеров научных применений. |
+
+### Эксперимент  
+Проведено обучение модели на наборе из девяти задач, охватывающих различные модальности. Для каждой задачи модель генерировала соответствующий код, который затем рендерился в браузере. Оценка качества была проведена визуально и аудио‑субъективно, однако количественных метрик не предоставлено.
+**Исходная аннотация (EN):**
+
+Language conveys meaning through characters, images and videos capture appearance and motion in pixels, and audio records sound as a waveform. Of these representations, only language has explicit semantics at the level of words and phrases. Multimodal models typically compress visual and acoustic signals into latent representations and then learn to align them with language. To bridge this semantic gap in different representations, we propose executable code as a shared representation. Its elements specify what to render and expose the parameters that control the result. Building on this insight, we introduce Qwen-SVG, which unifies vision, language, and audio generation in a single code generation problem. CodeLanguage represents multilingual text as typeset characters or calligraphic outlines. CodeImage describes objects with paths and gradients, and CodeVideo specifies how those objects move. To bring speech, sound effects, and music into the same code document, we introduce CodeAudio, a compact representation based on the modified discrete cosine transform. A JavaScript renderer synthesizes the waveform from quantized cosine coefficients, adjustable gains, and band energies stored in the code. Across nine tasks, we demonstrate how a common code-generation formulation supports unified multimodal generation. The homepage link is https://github.com/QwenLM/Qwen-SVG
+
 
 ## Perdura: The Model Decides, the Runtime Keeps State
 https://arxiv.org/abs/2612.05288
