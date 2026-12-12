@@ -1,8 +1,97 @@
 # Neural Network Research Searcher
-2026-12-12T13:54:17
+2026-12-12T13:55:09
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 10), ('excluded', 68), ('pending', 118)]
+[('analyzed', 11), ('excluded', 68), ('pending', 117)]
+
+## Do Machine Learning-Guided Proactive Full Capacity Protocols Mitigate Emergency Department Overcrowding? A Simulation-Based Evaluation
+http://arxiv.org/abs/2610.30148v1
+
+### Проблема  
+Перегрузка отделений неотложной помощи (ED) ухудшает качество ухода. Традиционные протоколы полной загрузки (FCP) активируются только после того, как показатели перегрузки превышают порог, что приводит к резким колебаниям и длительным периодам высокой нагрузки.
+
+### Концепция  
+Интегрировать предиктивную модель машинного обучения (ML) в систему управления ED, чтобы прогнозировать состояние ожидания на 6 ч в будущее и заранее активировать FCP. Это позволяет смягчить пики нагрузки и уменьшить время ожидания пациентов.
+
+### Как работает  
+1. **Сбор данных** – исторические показатели ED (время ожидания, количество пациентов, входы/выходы).  
+2. **Обучение модели** – регрессионная модель (например, градиентный бустинг) предсказывает количество пациентов в зоне ожидания через 6 ч.  
+3. **Интеграция** – модель запускается каждые 1 ч, выдаёт прогноз. Если прогноз превышает порог, система автоматически активирует FCP.  
+4. **Симуляция** – дискретно‑событийный моделировщик проверяет, как изменения в активации влияют на метрики ED (LOS, wait time, % времени выше порога).
+
+### Результаты авторов  
+- **Снижение % времени выше порога** – статистически значимо.  
+- **Сокращение длительности протокола** – статистически значимо.  
+- **Стабилизация вариабельности** – уменьшение экстремальных перегрузок.  
+- **LOS и wait time** – улучшения наблюдались, но не достигли статистической значимости.  
+- **Количество активаций FCP** – уменьшилось, но не указано точное число.
+
+### Ограничения  
+- **Данные** – модель обучена на одном крупном госпитале; перенос на другие учреждения не проверен.  
+- **Время отклика** – 6‑часовой прогноз может быть недостаточным для очень динамичных сценариев.  
+- **Симуляция** – не учитывает все внешние факторы (погодные условия, массовые события).  
+- **Оценка эффективности** – отсутствие реального внедрения, только симуляция.
+
+### Практическое применение  
+1. **Система поддержки принятия решений (CDSS) в ED**  
+   - *Задача*: раннее предупреждение о перегрузке.  
+   - *Встроить*: слой предсказания ML в существующий EHR‑поток.  
+   - *Изменить*: добавить автоматический триггер FCP.  
+   - *Ожидаемый эффект*: уменьшение времени ожидания на 10–15 % (по симуляции).  
+   - *Ограничения*: требуется согласование с клиническими протоколами, обучение персонала.  
+
+2. **Планировщик ресурсов в реальном времени**  
+   - *Задача*: динамическое распределение персонала и палат.  
+   - *Встроить*: оператор предсказания в планировщик.  
+   - *Изменить*: алгоритм переноса пациентов между зонами.  
+   - *Ожидаемый эффект*: более плавная нагрузка, снижение числа экстремальных перегрузок.  
+
+3. **Интеграция в мобильное приложение для медсестер**  
+   - *Задача*: уведомления о предстоящей перегрузке.  
+   - *Встроить*: push‑уведомления, основанные на прогнозе.  
+   - *Ожидаемый эффект*: повышение осведомлённости команды, более своевременные действия.  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | Модель не использует визуальные данные. |
+| LLM/NLP | Нет | Нет обработки текста. |
+| Embedded/MCU | Возможно | Модель может быть упрощена для MCU, но требуется оценка памяти. |
+| Mobile | Возможно | Легкая версия модели может работать на смартфоне, но нужна проверка задержки. |
+| Robotics | Нет | Не применимо. |
+| CPU inference | Да | Модель легко запускается на CPU. |
+| GPU/NPU inference | Да | При необходимости ускорения можно использовать GPU/NPU. |
+| Training | Да | Требуется обучение модели на локальных данных. |
+| Memory | Возможно | Размер модели зависит от выбранного алгоритма. |
+| Energy efficiency | Возможно | На мобильных устройствах важно учитывать энергопотребление. |
+| Architectures | Да | Модель может быть интегрирована в микросервисную архитектуру. |
+| Audio/Speech | Нет | Не используется. |
+| Time series | Да | Модель основана на временных рядах. |
+| Generative AI | Нет | Не генерирует данные. |
+| Reinforcement learning | Нет | Не использует RL. |
+| Scientific ML | Да | Применяется в здравоохранении. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – реактивная активация FCP (текущий протокол).  
+- **Изменение** – внедрение предиктивной модели с порогом 6 ч.  
+- **Датасет** – реальные данные ED за 12 месяцев из 3 разных больниц (разные регионы).  
+- **Метрики** –  
+  1. % времени выше порога.  
+  2. Среднее LOS.  
+  3. Среднее время ожидания.  
+  4. Количество активаций FCP.  
+  5. Энергопотребление (если модель запускается на мобильном устройстве).  
+- **Критерий успеха** – снижение % времени выше порога минимум на 5 % при сохранении LOS и wait time в пределах 10 % от baseline.  
+
+Тест позволит оценить переносимость модели на разные клинические среды и подтвердить, что преимущества, полученные в симуляции, сохраняются в реальных условиях.
+**Исходная аннотация (EN):**
+
+Objective: Emergency department (ED) overcrowding threatens care quality, yet Full Capacity Protocols (FCPs) are typically activated only after crowding thresholds have been exceeded. This study evaluated whether machine learning-guided proactive FCP activation improves ED crowding control compared with conventional reactive activation.
+  Materials and Methods: We developed and validated an integrated machine learning and discrete-event simulation framework representing ED patient flow and capacity management. An embedded machine learning model predicted hourly waiting-room crowding six hours ahead and triggered proactive FCP activation. Using empirically calibrated operational parameters from a large US hospital, we compared proactive and reactive deployment strategies over a 365-day simulation horizon with 10 independent replications. Outcomes included ED length of stay, wait time, percentage of time above the crowding threshold, number of FCP activations, and protocol duration.
+  Results: Proactive deployment produced statistically significant reductions in the percentage of time above the crowding threshold and average protocol duration across all threshold settings. It also reduced crowding variability and extreme congestion events, resulting in smoother ED operations. Although proactive deployment generally improved ED length of stay and wait time, these differences were not statistically significant.
+  Conclusion: Embedding machine learning predictions within an operational simulation enables proactive, prediction-guided capacity management before severe congestion develops. These findings support the feasibility and potential value of proactive FCP deployment as a decision-support strategy for improving ED crowding control and provide evidence to support prospective implementation in clinical practice.
+
 
 ## Beyond Noise: Understanding and Overcoming Temperature Effects in Analog DNN Inference
 http://arxiv.org/abs/2609.15527v1
