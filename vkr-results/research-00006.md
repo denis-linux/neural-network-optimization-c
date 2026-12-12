@@ -196,3 +196,100 @@ http://arxiv.org/abs/2612.17326v1
 **Исходная аннотация (EN):**
 
 Humans are fragile species, we evolved to survive in societies, working together, relying closely on how we model other humans' performance and behaviors, ultimately making information our survival currency. Cognitively, there is a tax on all information we input, output, process, keep, remember, and even when we forget. We built tools to help ourselves with all types of cognitive tasks, from students who are learning to older adults living with neurodegenerative diseases such as Alzheimer's or other forms of dementia. The distribution of our cognitive efforts around how we process information splintered starting with the first songs, cave paintings and all the way to the written books, calculators, websites, mobile phones, Large Language Models (LLMs), Brain-Computer Interfaces (BCIs). This work addresses the spectrum of cognitive abilities impacted by use of multitude of our current and future technologies, providing the summary for future cognitive anthropologists to dig deeper. We offer a multidimensional framework to map the impact on human cognition in temporal, attentional, augmentation, diminishment, and other dimensions. Our framework builds upon analysis of over 160 papers and provides an overview of each tool in the proposed framework and its cognitive impact on each age group. Finally, we introduce KChart interactive tool to be able to track the impact on the human cognition and differentiate between multiple tools.
+
+<!-- paper-id: arxiv:2612.17231 -->
+## Typed Plans, Lightweight Judges: Rethinking Representation and Verification in Tool-Calling Agents
+http://arxiv.org/abs/2612.17231v1
+
+### Проблема  
+Tool‑calling агенты используют LLM для генерации последовательностей вызовов внешних API.  
+Существующие методы проверки (LLM‑ревьюер, граф‑поиск) требуют запуска тяжёлой модели на каждом шаге, что дорого и непредсказуемо: ревьюер может «галлюцинировать» и одобрить неверный план.
+
+### Концепция  
+JEV‑based архитектура:  
+1. **Planner** (Qwen3‑4B) генерирует *Typed IR* – промежуточное представление с типами, ссылками на данные и меткой «safe/danger».  
+2. **JEV** – лёгкая модель‑верификатор, выдающая только вероятность корректности. При превышении порога план/шаг отклоняется.  
+3. **Editor & Judge** (27B) запускаются лишь при тревоге JEV, исправляя или проверяя план.
+
+### Как работает  
+- Planner пишет IR, указывая типы и безопасность.  
+- JEV оценивает IR/шаг, выдаёт вероятность.  
+- Если вероятность ниже порога, активируется Editor/Judge, которые корректируют план.  
+- Процесс повторяется до успешного выполнения.
+
+### Результаты авторов  
+| Метрика | BFCL Non‑Live | TaskBench | τ2‑bench |
+|---------|---------------|-----------|----------|
+| Relevance | 91.2 % (vs. 91.8 % GPT‑4o+reviewer) | аналогично | аналогично |
+| Harm | 0.6 % (vs. 11.7 % GPT‑4o+reviewer) | — | — |
+| Help:Harm | 9.1:1 (vs. 3.1:1 GPT‑4o+reviewer) | — | — |
+| Reviewer calls | 9.5× меньше | — | — |
+
+LoRA‑тюнинг повышает релевантность до 94.9 %. Typed IR менее ломается, чем граф‑план (Help:Harm 9.1:1 vs. 3.7:1).
+
+### Ограничения  
+- Требуется отдельная модель‑верификатор (JEV) и 27B‑модель для редактирования.  
+- Эффективность зависит от качества Typed IR и порога JEV.  
+- Нет данных о работе на мобильных/NPU‑платформах.  
+- Возможна потеря гибкости при слишком строгом пороге.
+
+### Практическое применение  
+1. **Встроенный ассистент на ARM‑CPU**  
+   - *Задача*: генерация запросов к облачным сервисам.  
+   - *Встроить*: Planner как слой генерации, JEV как lightweight verifier.  
+   - *Изменить*: заменить тяжёлый LLM‑ревьюер на Qwen3‑4B + JEV.  
+   - *Ожидаемый эффект*: 10‑20× экономия вычислений, снижение ложных отклонений.  
+   - *Ограничения*: 27B‑модель недоступна; использовать только Planner+JEV.
+
+2. **Edge‑NPU для домашней автоматизации**  
+   - *Задача*: планирование последовательности команд для умного дома.  
+   - *Встроить*: Typed IR как промежуточный слой, JEV как NPU‑оператор.  
+   - *Изменить*: убрать редактор, оставить только JEV.  
+   - *Ожидаемый эффект*: мгновенная проверка без лишних вызовов, низкая энергия.  
+   - *Ограничения*: JEV должен быть портирован на NPU; без редактора возможны ошибки.
+
+3. **Серверный пайплайн для обработки запросов**  
+   - *Задача*: автоматизация бизнес‑процессов.  
+   - *Встроить*: Planner + JEV в качестве предварительного фильтра перед полным LLM‑обработчиком.  
+   - *Изменить*: уменьшить количество полных LLM‑вычислений.  
+   - *Ожидаемый эффект*: экономия ресурсов, повышение надёжности.  
+   - *Ограничения*: требуется инфраструктура для запуска 27B‑модели при необходимости.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Нет | Метод ориентирован на API‑вызывание, не на визуальные данные. |
+| LLM/NLP | Да | Планирование и верификация основаны на LLM. |
+| Embedded/MCU | Возможно | Planner+JEV могут работать на ARM, но 27B недоступен. |
+| Mobile | Возможно | Требуется портирование JEV на мобильный NPU; без редактора применимо. |
+| Robotics | Нет | Нет прямой связи с управлением роботами. |
+| CPU inference | Да | Planner и JEV легко запускаются на CPU. |
+| GPU/NPU inference | Да | JEV можно ускорить на GPU/NPU. |
+| Training | Нет | Архитектура не предназначена для обучения. |
+| Memory | Возможно | 4B Planner + JEV требуют умеренной памяти; 27B только при ошибке. |
+| Energy efficiency | Да | Снижает количество тяжёлых вызовов, экономит энергию. |
+| Architectures | Да | Предлагает новый слой IR + probabilistic verifier. |
+| Audio/Speech | Нет | Нет упоминания аудио‑обработки. |
+| Time series | Нет | Не относится к временным данным. |
+| Generative AI | Да | Использует LLM для генерации планов. |
+| Reinforcement learning | Нет | Нет RL‑компонентов. |
+| Scientific ML | Нет | Не связано с научными моделями. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: GPT‑4o + o3‑mini reviewer на TaskBench.  
+- **Изменение**: заменить reviewer на JEV‑based (Planner+JEV+Editor).  
+- **Датасет**: TaskBench (50 задач).  
+- **Метрики**:  
+  - *Relevance* (точность выполнения).  
+  - *Harm* (количество неверных вызовов).  
+  - *Latency* (время до первого корректного шага).  
+  - *Compute cost* (кол-во токенов/модели).  
+- **Критерий успеха**: ≥ 90 % релевантности, ≤ 5 % вреда, ≥ 30 % экономии вычислений по сравнению с baseline.  
+- **План**: провести 3‑разный запуск, измерить средние значения, сравнить с baseline.  
+
+Если эксперимент покажет, что JEV‑based сохраняет релевантность и снижает вред, но экономит вычисления, то перенос будет подтверждён.
+
+**Исходная аннотация (EN):**
+
+Tool-calling agents let language models act through external APIs and are now used in many assistants and automation pipelines. Existing works improve tool planning by adding a large reviewer model that checks every provisional call, or by structuring the problem with graphs and search-based methods. These approaches have two problems. They are costly, because they run a heavy model on every call, even for simple tasks that a small model could handle. They are also not deterministic: an LLM reviewer can hallucinate, so it may approve a wrong plan or break a correct one, and the outcome cannot be predicted in advance. We propose a JEV-based architecture that adds certainty to planning at lower cost. A Qwen3-4B[17] planner writes a typed intermediate representation (IR) with explicit data references, return types and a safe/danger tag; JEV, a decision-only verifier that returns label probabilities and is applied with a fixed threshold, screens the plan before execution and each step after it; and a 27B editor and judge run only when JEV flags a problem. We compare with Reinforced Agent (GPT-4o with an o3-mini reviewer) on BFCL. On BFCL Non-Live, our 4B planner matches the reviewer system (91.2 vs. 91.8 relevance, and above the 90.9 of GPT-4o alone) while using 9.5x fewer reviewer calls, 19x less harm (0.6% vs. 11.7%) and a 2.9x higher help : harm ratio (9.1:1 vs. 3.1:1). LoRA tuning raises relevance to 94.9, and typed IR is broken less by the reviewer than a graph plan (help : harm 9.1:1 vs. 3.7:1). Similar performance is seen on TaskBench and τ2-bench. Typed plans with selective, probabilistic verification thus match a large reviewer at a fraction of the cost.
