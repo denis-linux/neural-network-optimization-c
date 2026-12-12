@@ -356,6 +356,91 @@ IsoLM заменяет традиционные словарные таблиц�
 
 Small Language Models (SLMs) with large word vocabularies spend 50%-94% of parameters on learned embedding and unembedding matrices (V x d), inflating footprints and starving rare tail words. We introduce IsoLM (Isotropic Language Model), replacing free lexical lookup tables with a frozen semantic manifold extracted from a contrastive encoder (google/embeddinggemma-2). Because raw contrastive vectors collapse into a narrow anisotropic cone, naive cosine prediction lags; float32 ZCA whitening with L2 hypersphere normalization, learned logit temperature, a lightweight residual adapter, and an embedding-conditioned bias MLP convert the static geometry into a generative manifold. Across TinyStories (1M-180M tokens, V=24k), a 4.77M-parameter IsoLM Pure 2L outperforms a 4.6x larger Scratch 2L baseline (22.00M) on validation PPL (5.53 vs. 5.60), top-1 accuracy (58.25% vs. 57.57%), and rare-word PPL (21,440.8 vs. 32,060,876.2; 1,495x better). On WikiText-103 (V=100k, 40M tokens), Pure IsoLM stays fixed at 4.77M params (16.9x smaller than 80.44M Scratch) while improving top-1 accuracy (32.67% vs. 31.94%) and rare PPL by 75.5x. In controlled 4-layer (d=512, V=30k) tests, InOutStruct128 (15.67M) narrows the closed test gap to 1.77 PPL (56.14 vs. 54.37) with 2.8x fewer params, while a rank-32 lexical residual (HybridLex32, 16.66M) beats Scratch (43.60M) on WikiText-103 official test (47.14 vs. 54.37 PPL; 31.01 at 40M tokens). Dynamic zero-shot OOV encoding also lifts BLiMP 6-suite syntax accuracy from 54.3% (Scratch) to 70.0% (Pure) and 76.5% (HybridLex32) without retraining.
 
+<!-- paper-id: arxiv:2612.16559 -->
+## Small Language Models for Verified OpenQASM State Preparation
+http://arxiv.org/abs/2612.16559v1
+
+### Проблема  
+Нужно быстро и надёжно генерировать корректные программы OpenQASM 2.0, которые реализуют заданные квантовые состояния (на 2–5 кубитах). Традиционные методы требуют ручного конструирования схемы или перебора, что затруднено и непрактично для больших наборов состояний.
+
+### Концепция  
+Используются небольшие языковые модели (≈124 M параметров), обученные с нуля, каждая специализируется на одной семейной категории состояний. Генерация происходит в два этапа:  
+1. **Специализированная модель** выдаёт первую попытку схемы.  
+2. **Детерминированный роутер** проверяет схему симулятором, сравнивая готовое состояние с запросом (с учётом глобальной фазы). При несоответствии модель генерирует новую схему.
+
+### Как работает  
+- **Обучение**: модели обучаются на паре «запрос‑схема» для конкретного семейства состояний.  
+- **Генерация**: при запросе модель выдаёт полную программу QASM.  
+- **Верификация**: симулятор запускает схему, сравнивает результат с целевым состоянием. Если совпадение, схема считается корректной.  
+- **Роутинг**: если запрос явно задан, роутер направляет его к нужной модели; иначе – к универсальному роутеру, который выбирает подходящую модель.
+
+### Результаты авторов  
+- На закрытых панелях: 383 из 384 запросов получили корректную первую схему.  
+- На публичной панели: обе системы (специализированная и детерминированная) решили все 24 случая, сохранив одинаковое число инструкций.  
+- В пилотном тесте с Qwen3.5‑9B нормализатором: 18/18 точных запросов и 10/18 перефразированных запросов (Gemini‑assisted) успешно обработаны.  
+- Все 10 ассистированных запросов, которые дошли до специалиста, дали корректные схемы.
+
+### Ограничения  
+- Работают только на 2–5 кубитах; масштабирование на большее число кубитов не доказано.  
+- Не покрывают все возможные семейства состояний – каждая модель ограничена своей специализацией.  
+- Требуется симулятор для проверки, что добавляет вычислительную нагрузку.  
+- Нет измерений на реальном квантовом оборудовании; корректность подтверждена только в симуляторе.
+
+### Практическое применение  
+1. **Автоматический конструктор схем для квантовых симуляторов**  
+   - *Задача*: генерация тестовых цепей для проверки новых квантовых процессоров.  
+   - *Встроить*: как отдельный сервис в пайплайн симулятора, принимающий запросы вида «сгенерировать QASM для состояния |ψ⟩».  
+   - *Ожидаемый эффект*: сокращение времени подготовки тестов до секунд, уменьшение ошибок ручного конструирования.  
+   - *Ограничения*: только 2–5 кубитов, требуется симулятор для проверки.  
+
+2. **Поддержка обучения студентов квантовой информатики**  
+   - *Задача*: быстро генерировать примеры схем для заданных состояний.  
+   - *Встроить*: как плагин в образовательные IDE (например, Qiskit Lab).  
+   - *Ожидаемый эффект*: мгновенное получение корректных схем, улучшение понимания связи между состоянием и схемой.  
+   - *Ограничения*: ограничение по размеру кубитов, отсутствие поддержки сложных многокубитных состояний.  
+
+3. **Проверка корректности пользовательских QASM‑скриптов**  
+   - *Задача*: верификация пользовательских схем, сравнение с ожидаемым состоянием.  
+   - *Встроить*: как сервис в CI/CD пайплайне квантовых приложений.  
+   - *Ожидаемый эффект*: раннее обнаружение ошибок в схемах, экономия времени на ручной проверке.  
+   - *Ограничения*: требует симулятора, не покрывает все типы ошибок (например, синтаксические).  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | Модель генерирует QASM, не связано с изображениями. |
+| LLM/NLP | Да | Модель – языковая модель, генерирует текстовый код. |
+| Embedded/MCU | Возможно | Модель небольшая, но требует памяти и вычислений; возможна интеграция в MCU‑систему, но без доказанных измерений. |
+| Mobile | Возможно | Аналогично MCU, но с учётом ограничений мобильных CPU/NPU. |
+| Robotics | Нет | Нет прямой связи с робототехникой. |
+| CPU inference | Да | Модель обучена и инференс возможен на CPU. |
+| GPU/NPU inference | Да | Модель может использовать GPU/NPU для ускорения инференса. |
+| Training | Нет | Обучение модели не описано как часть решения. |
+| Memory | Да | Параметры модели ~124 M, потребление памяти ~500 МБ. |
+| Energy efficiency | Неясно | Нет данных о потреблении энергии. |
+| Architectures | Да | Модель может быть развернута в различных архитектурах (CPU, GPU, NPU). |
+| Audio/Speech | Нет | Нет связи с аудио. |
+| Time series | Нет | Нет обработки временных рядов. |
+| Generative AI | Да | Модель генерирует коды, относится к генеративным ИИ. |
+| Reinforcement learning | Нет | Нет упоминания RL. |
+| Scientific ML | Да | Генерация квантовых схем относится к научным задачам. |
+
+### Эксперимент  
+**Цель**: проверить переносимость модели на мобильный NPU (ARM‑based).  
+
+| Шаг | Описание | Метрика | Критерий успеха |
+|-----|----------|---------|-----------------|
+| 1 | Запустить инференс модели на мобильном устройстве (Android, ARM‑CPU + NPU) | Время инференса (мс) | ≤ 200 мс |
+| 2 | Сгенерировать 10 QASM‑запросов (2–5 кубитов) | Точность (кол-во корректных схем) | 100 % |
+| 3 | Сравнить размер модели и потребление памяти | Память (МБ) | ≤ 600 МБ |
+| 4 | Оценить энергопотребление (мАч) | Энергия | ≤ 50 мАч за 10 запросов |
+
+**Почему**: Если модель успешно работает на мобильном NPU с указанными ограничениями, это подтверждает её пригодность для встроенных и мобильных сценариев, где память и энергия критичны.
+
+**Исходная аннотация (EN):**
+
+We study direct generation of complete OpenQASM 2.0 programs for three families of states on two to five qubits. Three 124-million-parameter language models, trained from random initialization, each specialize in a single family. A deterministic router admits explicitly specified requests, and a simulator checks the first generated circuit against the requested state up to global phase. The released models generated 383 correct first circuits for 384 exact-format requests across two sealed panels. The verifier withheld the sole incorrect circuit. On a public panel, the specialist and deterministic pipelines each solved all 24 cases with identical instruction counts and held six off-contract requests. In a separate paired pilot using a frozen Qwen3.5-9B normalizer and simulated review for free-form inputs, the system delivered 18/18 exact-format requests and 10/18 Gemini-assisted paraphrases under the applicable delivery policies. All ten assisted prompts that reached a specialist yielded correct first circuits. We release the checkpoints, final-continuation data, public questions, raw outputs, and runnable harness.
+
 <!-- paper-id: arxiv:2612.15995 -->
 ## On the Robustness of Small Language Models for Smishing Detection Against Adversarial Text Perturbations
 http://arxiv.org/abs/2612.15995v1
