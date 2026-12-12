@@ -1,8 +1,59 @@
 # Neural Network Research Searcher
-2026-12-12T13:04:16
+2026-12-12T13:04:48
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 11), ('pending', 109)]
+[('analyzed', 12), ('pending', 108)]
+
+## Agentic Video Motion Editing with Point Tracks
+https://arxiv.org/abs/2612.17336
+
+### Проблема  
+Редактирование видео, которое меняет действия и события (например, передачу мяча или падение кеглей), остаётся сложной задачей для существующих инструкционных редакторов и генеративных моделей. Они обычно фокусируются на визуальных изменениях, а не на корректном изменении траекторий объектов.
+
+### Концепция  
+Предлагается агентный подход, где «кодирующий агент» преобразует траектории (point tracks) исходного видео в целевые траектории, соответствующие текстовому запросу. Далее используется модель видео‑видео, условная по траекториям, для генерации отредактированного видео. Итог проверяется агентом, который при необходимости корректирует траектории.
+
+### Как работает  
+1. **Сбор траекторий** – Vision‑инструменты извлекают point tracks из исходного видео.  
+2. **Кодирование** – Агент генерирует код, преобразующий исходные tracks в target tracks, задавая новые позиции для каждого отслеживаемого объекта.  
+3. **Генерация** – Track‑conditioned V2V модель создаёт видео, следуя заданным траекториям; неизменённые tracks сохраняют остальную сцену.  
+4. **Проверка и доработка** – Новый агентный сеанс оценивает результат и при необходимости пересматривает tracks.
+
+### Результаты авторов  
+Эксперименты на задачах изменения действий, взаимодействий и физических событий показали улучшение точности редактирования и сохранения сцены по сравнению с открытыми видео‑редакторами и коммерческими генеративными моделями. Конкретные метрики не приведены.
+
+### Ограничения  
+- Нет публичных численных оценок (точность, скорость).  
+- Требуется наличие точных point tracks; качество зависит от vision‑инструментов.  
+- Не обсуждается масштабируемость на длинные видео или сложные сцены.
+
+### Практическое применение  
+Может использоваться в кинопроизводстве, видеоиграх и рекламных роликах, где необходимо быстро менять действия без перезаписи всего материала.
+
+### Применимость по направлениям  
+- Computer Vision – Да, использует vision‑инструменты.  
+- LLM/NLP – Да, текстовый запрос преобразуется в код.  
+- Embedded/MCU – Нет, требуются ресурсы GPU и сложные модели.  
+- Mobile – Нет, высокая вычислительная нагрузка и память.  
+- Robotics – Возможно, если нужны точные траектории, но не проверено.  
+- CPU inference – Нет, модель V2V обычно GPU‑ориентирована.  
+- GPU/NPU inference – Да, требуется GPU/NPU.  
+- Training – Нет, метод ориентирован на inference.  
+- Memory – Нет, большие модели видео‑генерации.  
+- Energy efficiency – Нет, высокая энергопотребляемость.  
+- Architectures – Да, использует агентную архитектуру.  
+- Audio/Speech – Нет, не затрагивает аудио.  
+- Time series – Возможно, но не подтверждено.  
+- Generative AI – Да, использует генеративную модель.  
+- Reinforcement learning – Нет, не упоминается.  
+- Scientific ML – Нет, не применимо напрямую.
+
+### Эксперимент  
+Проведены сравнительные тесты с открытыми редакторами и коммерческими генеративными системами на задачах изменения действий и событий. Результаты показывают более высокую точность редактирования и сохранения сцены, однако конкретные метрики и набор данных не раскрыты.
+**Исходная аннотация (EN):**
+
+Many video edits change what happens rather than how things look: a pass should reach another player, or a ball should knock down all ten pins. Such motion edits must change the actions and the events they cause while keeping the rest of the video intact. Yet existing instruction-based editors and video generation models struggle with these tasks. We present an agentic framework for text-driven video motion editing. First, a coding agent measures the motion of the source video as point tracks with vision tools and writes code that turns these source tracks into target tracks for the prompt. We then use a track-conditioned video-to-video model to generate the edited video. The target tracks specify where each tracked point moves, so the model follows the edit instead of inferring it from text. The unchanged tracks preserve the rest of the scene. Finally, a fresh session of the agent reviews the result and, if the user approves, revises the tracks. Experiments on edits to actions, interactions, and physical events show that our method improves edit accuracy and preservation compared with open video editors and commercial video generation models. Project page: https://agentic-video-motion-editing.github.io/
+
 
 ## Planopolis: From a Single Layout to a Realistic 3D Urban World
 https://arxiv.org/abs/2612.16851
