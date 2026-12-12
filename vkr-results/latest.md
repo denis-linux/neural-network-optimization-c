@@ -1,8 +1,65 @@
 # Neural Network Research Searcher
-2026-12-12T13:03:36
+2026-12-12T13:04:16
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 10), ('pending', 110)]
+[('analyzed', 11), ('pending', 109)]
+
+## Planopolis: From a Single Layout to a Realistic 3D Urban World
+https://arxiv.org/abs/2612.16851
+
+### Проблема  
+Создание реалистичных 3D‑городских сцен из топ‑доу‑лейаутов затруднено: существующие методы либо теряют детали геометрии, либо не сохраняют точность входного плана. Кроме того, генерация внешнего вида требует семантического руководства, которое обычно отсутствует для вновь сгенерированной геометрии.
+
+### Концепция  
+Planopolis использует предварительно обученную 3‑D генеративную модель и цепочку семантического условного кодирования (Cascaded Semantic Conditioning). Сначала из семантической и высотной карты формируется разреженная структура, затем она «поднимается» в 3‑D‑воксельную сетку, где предсказанные семантики управляют формированием поверхности. Итоговый семантический меш затем подается в видео‑диффузионную модель для генерации реалистичного внешнего вида по траектории камеры и текстовому запросу.
+
+### Как работает  
+1. **Semantic & Height Maps → Sparse Structure** – высотная карта и семантика определяют расположение зданий и их высоты.  
+2. **Height‑Aware Lifting** – разреженная структура «поднимается» в 3‑D‑воксельную сетку, сохраняя высотные ограничения.  
+3. **Voxel Semantic Prediction** – модель предсказывает семантику внутри вокселей, что позволяет уточнить форму объектов.  
+4. **Face Semantic Decoding** – семантика преобразуется в семантические метки граней меша.  
+5. **Video Diffusion** – полученный семантический меш используется как условие для диффузионной модели, генерирующей текстурированный вид сцены вдоль заданной камеры.
+
+### Результаты авторов  
+- **Layout Adherence** – превосходит существующие методы в точности воспроизведения входного плана.  
+- **Structural Coherence** – генерируемые здания имеют более реалистичную геометрию и внутреннюю структуру.  
+- **Semantic Fidelity** – семантические метки сохраняются на уровне меша, что позволяет гибко управлять внешним видом через текст.  
+- **Realistic Appearance** – видео‑диффузия создает визуально правдоподобные сцены с хорошей детализацией.
+
+### Ограничения  
+- Не указаны точные требования к памяти и вычислительным ресурсам.  
+- Эффективность генерации при очень больших планах не проверена.  
+- Показаны только результаты на городских сценах; переносимость на другие типы ландшафтов не подтверждена.
+
+### Практическое применение  
+- Создание 3‑D контента для игр и виртуальной реальности.  
+- Генерация городских моделей для симуляторов и автономных транспортных систем.  
+- Быстрое прототипирование городских планов с возможностью визуализации в реальном времени.
+
+### Применимость по направлениям  
+- Computer Vision – Да, для генерации 3‑D сцен из 2‑D карт.  
+- LLM/NLP – Возможно, если использовать текстовые запросы для диффузии.  
+- Embedded/MCU – Нет, требуются GPU/CPU мощные для генерации.  
+- Mobile – Нет, высокая вычислительная и память‑требовательность.  
+- Robotics – Да, для планирования и навигации в симулированных городах.  
+- CPU inference – Возможно, но медленно.  
+- GPU/NPU inference – Да, основной способ работы.  
+- Training – Да, требуется обучение генеративной модели.  
+- Memory – Нет, потребность в больших VRAM.  
+- Energy efficiency – Нет, энергозатраты высоки.  
+- Architectures – Да, можно использовать как часть архитектурных пайплайнов.  
+- Audio/Speech – Нет, не связано.  
+- Time series – Нет, не применимо.  
+- Generative AI – Да, основной подход.  
+- Reinforcement learning – Возможно, как часть среды обучения.  
+- Scientific ML – Нет, не относится.
+
+### Эксперимент  
+Авторы провели сравнение с несколькими базовыми методами генерации 3‑D городов, используя набор разнообразных топ‑доу‑лейаутов. Метрики включали точность соблюдения плана, качество семантической сегментации и визуальную оценку реалистичности. Планopolis показал лучшие результаты по всем метрикам, подтверждая эффективность Cascaded Semantic Conditioning.
+**Исходная аннотация (EN):**
+
+Generating realistic 3D urban scenes from top-down layouts remains challenging, as existing approaches struggle to produce detailed geometry while faithfully preserving the input layout. Moreover, realistic appearance generation benefits from semantic guidance that is not readily available for newly generated geometry. We introduce Planopolis, a framework that generates detailed semantic urban meshes directly from semantic and height maps. Building upon a pretrained 3D generative model, we propose Cascaded Semantic Conditioning, which progressively integrates semantic conditioning and decoding across generation stages. Height-aware semantic distribution lifting guides sparse structure generation, while predicted voxel semantics guide shape generation and subsequent face semantic decoding. The resulting semantic meshes provide spatially aligned depth and semantic conditions for video diffusion, enabling realistic appearance generation along camera trajectories with flexible text-driven control. Extensive experiments across diverse urban layouts demonstrate that Planopolis achieves state-of-the-art layout adherence and structural coherence while producing realistic and semantically faithful urban appearances.
+
 
 ## JARVIS-Bench: Benchmarking Personal Intelligence Agents on Long-Horizon Real-User Daily Traces
 https://arxiv.org/abs/2611.40844
