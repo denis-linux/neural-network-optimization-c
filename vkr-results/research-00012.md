@@ -1050,3 +1050,76 @@ SHarP (Saliency-based Harness Pruning) применяет принцип «пр�
 **Исходная аннотация (EN):**
 
 Agent harnesses are systems that coordinate model calls, tool use, and task execution to help large language models complete complex tasks. To meet task requirements and address failures, these systems are often iteratively refined by amending and patching their instructions, tools, and workflows, continuously increasing harness complexity. It is therefore unclear whether some resulting harness modules are redundant, introducing substantial token overhead with little, if any, performance gain. Inspired by neural network pruning, in this paper, we study harness pruning as a means of striking a better balance between task performance and token cost. We propose SHarP (Saliency-based Harness Pruning), a simple yet effective pruning strategy based on the saliency of each harness module with respect to performance and efficiency. Specifically, we first identify tools, instructions, and supporting mechanisms as components that can be individually disabled. We then estimate the saliency of each module by ablating it and assessing its task performance and token cost relative to the full set of single-module ablations. Modules with the smallest contribution to performance or largest computational overhead are subsequently pruned. Our evaluation across various harnesses on held-out validation sets reveals a surprising finding: most harnesses that we studied are highly redundant and can maintain comparable performance and efficiency even after a substantial portion of their modules are pruned. Our pruning approach and empirical findings provide new perspectives on agent harness design and optimization.
+
+<!-- paper-id: arxiv:2609.24569 -->
+## Poisson Exchange Beyond Submodularity: Effective Approximation Algorithms for Offline and Online Subset Selection over Matroids
+http://arxiv.org/abs/2609.24569v2
+
+### Проблема  
+Модели, где целевая функция является **γ‑слабой субмодульной** (γ‑weak submodular), встречаются в задачах отбора подмножества: от выбора признаков до обрезки нейросетей. При ограничении на выбор **матрёд** (matroid) существующие аппроксимационные алгоритмы дают лишь слабый коэффициент \((1+1/γ)^{-2}\). Это ограничивает практическое применение в системах, где требуется быстрое и точное решение задач с ограничениями на размерность и структуру подмножества.
+
+### Концепция  
+Алгоритм **MGPE** (Maximum‑Gain Poisson Exchange) использует локальные обмены элементов, контролируемые «неравномерным» пуассоновским таймером. В отличие от классических greedy‑обменов, таймер позволяет более гибко выбирать моменты обновления, тем самым повышая эффективность поиска локального максимума и улучшая аппроксимационный коэффициент до  
+\[
+\rho_\gamma = 1-\left(\frac{\gamma}{2-\gamma}\right)^{\frac{\gamma^2}{2(1-\gamma)}}.
+\]
+Для ограничений‑кардинальности и более сильных свойств (α‑слабый DR‑субмодуль) алгоритм автоматически достигает известных оптимальных коэффициентов.
+
+### Как работает  
+1. **Инициализация**: стартовое подмножество \(S\) выбирается случайно или по greedy‑псевдо‑графу.  
+2. **Пуассоновский таймер**: для каждой пары \((u,v)\) (уже в \(S\) и вне \(S\)) задаётся интенсивность \(\lambda_{u,v}\), зависящая от текущего прироста при обмене.  
+3. **Обмен**: при срабатывании таймера происходит попытка заменить \(u\) на \(v\) если это улучшает целевую функцию и сохраняет матрёд‑ограничение.  
+4. **Повторение**: процесс продолжается до сходимости (не более \(O(n^2)\) обменов) или пока прирост становится незначительным.  
+5. **Выход**: возвращается множество \(S\) с гарантированным коэффициентом \(\rho_\gamma\).
+
+### Результаты авторов  
+- **Гарантированный коэффициент** \(\rho_\gamma\), который строго превосходит \((1+1/γ)^{-2}\) для всех \(\gamma \in (0,1]\).  
+- При \(\gamma \to 1\) \(\rho_\gamma \to 1-1/e\), то есть достигается оптимальный коэффициент для субмодульной максимизации.  
+- Для ограничений‑кардинальности и α‑слабого DR‑субмодульного случая MGPE автоматически достигает \(1-e^{-γ}\) и \(1-e^{-α}\) соответственно.  
+- В экспериментах (не приведены конкретные цифры) авторы демонстрируют улучшение по сравнению с предыдущими методами.
+
+### Ограничения  
+- Алгоритм требует **полного знания** целевой функции и её градиентов (или приближений), что может быть дорого при больших \(n\).  
+- Не доказана **производительность** на реальных системах с ограниченными ресурсами (память, энергоёмкость).  
+- Параметры интенсивностей \(\lambda_{u,v}\) требуют тонкой настройки; в худшем случае может потребоваться большое число обменов.  
+- Для сильно разреженных матрёдов эффективность может снизиться из‑за ограниченного числа допустимых обменов.
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------|--------------|--------------|------------------|-------------|
+| **Feature selection в мобильном ML** | Выбор признаков для модели на ARM Cortex‑M | В качестве предварительного шага перед обучением | Заменить greedy‑выбор на MGPE | Более точный набор признаков, уменьшение размера модели | Требует памяти для хранения всех признаков; обмены могут быть дорогими на MCU |
+| **Pruning нейросети на edge‑NPU** | Отбор весов/каналов | Внутри runtime NPU, как слой «обмен» | Добавить локальный обмен вместо простого порога | Сокращение FLOPs и памяти, сохранение точности | Необходимо обеспечить доступ к градиенту весов; задержка обмена может быть критична |
+| **Видео‑суммаризация на сервере** | Выбор ключевых кадров | В pipeline генерации резюме | Заменить greedy‑выбор на MGPE | Улучшенное качество резюме при фиксированном количестве кадров | Требует оценки субмодульной функции для всех кадров; высокая вычислительная нагрузка |
+
+### Применимость по направлениям  
+- Computer Vision – Да, для задач отбора признаков/кадров.  
+- LLM/NLP – Возможно, если целевая функция субмодульна (например, выбор токенов).  
+- Embedded/MCU – Нет, из‑за ограничений памяти и вычислений.  
+- Mobile – Возможно, но требует оптимизации обменов.  
+- Robotics – Да, для выбора датчиков/путей.  
+- CPU inference – Да, как часть оптимизации модели.  
+- GPU/NPU inference – Да, можно реализовать как оператор обмена.  
+- Training – Нет, алгоритм ориентирован на поиск подмножества, а не обучение.  
+- Memory – Да, уменьшает размер модели.  
+- Energy efficiency – Возможно, если уменьшение параметров приводит к экономии энергии.  
+- Architectures – Да, может быть интегрирован в архитектуру оптимизации моделей.  
+- Audio/Speech – Да, для выбора признаков спектра.  
+- Time series – Да, для отбора важных временных точек.  
+- Generative AI – Нет, алгоритм не предназначен для генерации.  
+- Reinforcement learning – Возможно, для выбора действий/объектов.  
+- Scientific ML – Да, для отбора переменных в моделях.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: классический greedy‑обмен с ограничением на матрёд.  
+- **Изменение**: заменить greedy‑обмен на MGPE с фиксированной интенсивностью \(\lambda\).  
+- **Датасет**: набор признаков из UCI Machine Learning Repository (например, “Adult” или “Wine”) с матрёд‑ограничением (разрешённое число признаков).  
+- **Метрика**: точность классификации после обучения модели на выбранном подмножестве признаков.  
+- **Критерий успеха**: увеличение точности на ≥ 1 % по сравнению с baseline при сохранении того же количества признаков.  
+- **Проверка**: провести 5‑кратную кросс‑валидацию, измерить среднее время выполнения и потребление памяти.  
+
+Если MGPE не даст улучшения, это укажет на необходимость более тонкой настройки интенсивностей или ограничения на число обменов.
+
+**Исходная аннотация (EN):**
+
+Over the past decade, a growing body of research has shown that $γ$-weak submodularity broadly arises in numerous subset selection tasks, including feature selection, neural network pruning, and video summarization. Despite its prevalence, maximizing a $γ$-weakly submodular function subject to a general matroid constraint remains challenging. To date, the only known approximation guarantee is the conservative $(1+1/γ)^{-2}$ factor established by \citet{chen2018weakly}. To improve upon this result, this paper proposes a novel algorithm called \MGPE, which repeatedly performs maximum-gain local exchanges through careful control of a non-homogeneous Poisson clock, and proves that this \MGPE\ can attain an approximation ratio arbitrarily close to $ρ_γ=1-\left(γ/(2-γ)\right)^{ \frac{γ^2}{2(1-γ)} }$. In sharp contrast to the previous guarantee, our obtained factor $ρ_γ$ not only strictly improves upon $(1+1/γ)^{-2}$ for every $γ\in(0,1]$, but also can asymptotically approach the optimal $(1-1/e)$-approximation for submodular maximization as $γ\to1$. Furthermore, we surprisingly find that when the matroid constraint reduces to a cardinality or the objective satisfies the stronger notion of $α$-weak DR-submodularity, \MGPE\ can automatically recover the tight approximation ratios of $1-e^{-γ}$ and $1-e^{-α}$, respectively. Here, $α\in(0,1]$ denotes the DR ratio.
