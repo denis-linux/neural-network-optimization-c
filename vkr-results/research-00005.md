@@ -67,6 +67,85 @@ EdgeAgent – кросслейровый рантайм, специально с
 
 Emerging multi-agent LLMs demand privacy-preserving edge deployment, yet current inference systems struggle with these collaborative workflows. Specifically, the memory-bound decode phase causes severe bus contention on unified memory architectures (UMA), paralyzing naive CPU-GPU co-execution. Furthermore, speculative decoding in multi-agent workloads faces extreme variance in drafting difficulty, alternating between complex reasoning and predictable structured generation. Compounded by frequent tool-induced stalls, this highly fragmented execution severely underutilizes hardware and defeats traditional static batching. We present EdgeAgent , a cross-layer inference system explicitly co-designed for edge UMA and multi-agent workloads. At the micro-architectural level, it bypasses rigid graph-compiler constraints to enable zero-copy UMA-aware tensor parallelism, utilizing asymmetric memory layouts to fully saturate both CPU and GPU compute units. At the scheduling level, it dynamically allocates draft budgets based on real-time sequence predictability to bound bandwidth waste. Concurrently, an asynchronous suspend-and-yield mechanism actively evicts stalled agents, ensuring continuous hardware saturation during unpredictable tool invocations. Extensive evaluations on an Apple M4 SoC demonstrate that the UMA-aware execution alone contributes a 1.29× speedup over batched speculative decoding. Adding the agent-aware scheduling lifts the full EdgeAgent system to a 1.77× speedup under extreme tool-use latencies.
 
+<!-- paper-id: https://openalex.org/W7223671833 -->
+## TranSAGE: Automating Spatial Accelerator Generation for Large-Scale Transformer Models
+https://doi.org/10.1145/3845814.3850039
+
+### Проблема  
+Большие трансформеры требуют огромных вычислительных и памяти ресурсов, что делает их инференс дорогим и энергоёмким. Специализированные Spatial‑accelerators могут решить это, но их проектирование вручную затруднено из‑за необходимости балансировать многооперационную пайплайнинг‑схему и ограниченные ресурсы.
+
+### Концепция  
+TranSAGE – компилятор‑генератор, который одновременно оптимизирует расписание и данные‑поток для больших трансформеров, используя multi‑operation pipelining. Он объединяет DSE, динамическое программирование для разбиения графа на пайплайнинг‑дружелюбные кластеры и набор пространственных архитектурных примитивов, чтобы автоматически генерировать RTL‑реализацию.
+
+### Как работает  
+1. **Graph partitioning** – динамическое программирование выделяет группы операций, которые можно выполнять в одном пайплайне.  
+2. **Dataflow optimization** – для каждой группы подбираются параметры потоков (параллелизм, буферы, шины).  
+3. **DSE** – перебирает варианты размещения и расписания, оценивая пропускную способность и энергию.  
+4. **Lowering** – преобразует оптимизированный граф в набор пространственных примитивов (сдвиговые регистры, конвейерные блоки).  
+5. **RTL generation** – автоматически генерирует Verilog/VHDL, готовый к синтезу.
+
+### Результаты авторов  
+- На четырёх LLM показано до **2.41×** повышения throughput и **13.04×** повышения энергоэффективности по сравнению с GPU/NPU‑базисами.  
+- По сравнению с лучшими генераторами – до **11.33×** throughput и **6.07×** энергоэффективность.  
+- Код доступен в репозитории.
+
+### Ограничения  
+- Оценка проводится только на четырёх моделях; неизвестно, как будет вести себя на более крупных или специализированных архитектурах.  
+- Требуется ручная настройка примитивов для конкретных целевых платформ (FPGA/ASIC).  
+- Нет данных о латентности и памяти, которые критичны для embedded‑систем.
+
+### Практическое применение  
+1. **LLM inference на edge‑устройствах**  
+   - *Задача*: ускорить генерацию текста на мобильном сервере.  
+   - *Встроить*: слой генерации трансформера в Spatial‑pipeline, заменив стандартный GPU‑kernel.  
+   - *Ожидаемый эффект*: 2–3× ускорение, 10× экономия энергии, сохраняя качество.  
+   - *Ограничения*: требуется ASIC/FPGA с достаточным количеством DSP‑ядр и буферов.  
+
+2. **Обучение трансформеров в дата‑центрах**  
+   - *Задача*: ускорить forward‑pass в больших батчах.  
+   - *Встроить*: pipeline‑схему в ускорителе, заменив часть матричных умножений.  
+   - *Ожидаемый эффект*: снижение времени обучения на 1.5–2×, экономия электроэнергии.  
+   - *Ограничения*: сложность интеграции в существующие фреймворки, необходимость поддержки back‑prop.  
+
+3. **Робототехника (NLP‑помощник)**  
+   - *Задача*: быстрый ответ на голосовые команды.  
+   - *Встроить*: слой трансформера в NPU‑пайплайн, заменив CPU‑обработку.  
+   - *Ожидаемый эффект*: уменьшение задержки до <50 мс, экономия энергии на 5×.  
+   - *Ограничения*: ограниченная память на MCU, необходимость компрессии модели.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | TranSAGE ориентирован на трансформеры, не на CNN‑архитектуры. |
+| LLM/NLP | Да | Основная цель – ускорение больших трансформеров. |
+| Embedded/MCU | Возможно | Требует небольшого ASIC/FPGA, но MCU‑уровень ограничен по памяти. |
+| Mobile | Возможно | Возможна интеграция в мобильный NPU, но нужна поддержка pipeline‑операций. |
+| Robotics | Возможно | Для NLP‑подсистем, но не для визуальных задач. |
+| CPU inference | Нет | Специализированный Spatial‑pipeline, не подходит для общего CPU. |
+| GPU/NPU inference | Да | Сравнение с GPU/NPU показало значительные выигрыши. |
+| Training | Возможно | Улучшает forward‑pass, но back‑prop не покрыт. |
+| Memory | Нет | Не рассматривается как основной фактор. |
+| Energy efficiency | Да | Авторские данные подтверждают значительное снижение потребления. |
+| Architectures | Да | Предлагает новые пространственные примитивы. |
+| Audio/Speech | Возможно | Трансформеры применимы, но не доказано на аудио‑данных. |
+| Time series | Возможно | Трансформеры применимы, но нет конкретных результатов. |
+| Generative AI | Да | Генерация текста – ключевая задача. |
+| Reinforcement learning | Нет | Нет упоминаний о RL‑сценариях. |
+| Scientific ML | Нет | Не рассматривается в работе. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – стандартный PyTorch‑инференс на GPU (CUDA).  
+- **Изменение** – заменить слой трансформера на RTL‑генерированный pipeline от TranSAGE, запустить на FPGA‑системе (например, Xilinx UltraScale+).  
+- **Датасет** – GPT‑2‑small, 1 M токенов из WikiText‑103.  
+- **Метрики** – пропускная способность (tokens/s), энергопотребление (Вт), латентность (мс).  
+- **Критерий успеха** – ≥2× увеличение throughput и ≥5× снижение энергии при сохранении латентности < 100 мс.  
+- **Потенциальные проблемы** – синхронизация пайплайна с внешним контроллером, ограничение памяти на FPGA.
+
+**Исходная аннотация (EN):**
+
+Large-scale Transformers have achieved remarkable success across NLP, computer vision, and robotics, but their growing computational and memory demands challenge efficient inference. Spatial accelerators offer advantages in on-chip bandwidth and energy efficiency, yet designing them for large models remains costly and time-consuming. Existing accelerator generators typically focus on single-operation support, overlooking the benefits of multi-operation pipelining, which limits throughput and energy efficiency. We propose TranSAGE, a compiler-based framework that jointly optimizes scheduling for large-scale Transformers under multi-operation pipelining and generates corresponding accelerator implementations. Our approach integrates a design space exploration (DSE) engine with multi-operation dataflow optimization and a dynamic programming-based graph partitioning algorithm to efficiently identify pipeline-friendly operation clusters and their optimal dataflow parameters. We further design spatial architecture primitives and lowering passes to automatically generate efficient RTL implementations. Evaluations on four representative LLMs demonstrate that TranSAGE achieves up to 2.41x higher throughput and 13.04x higher energy efficiency than commercial GPU/NPU baselines. Compared with state-of-the-art accelerator generators, TranSAGE achieves up to 11.33x higher throughput and 6.07x higher energy efficiency. Our code is available at https://github.com/sjtu-zhao-lab/TranSAGE.
+
 <!-- paper-id: https://openalex.org/W7225183460 -->
 ## BitLLM: Efficient Low-Bit, Conversion-Hiding LLM Decoding on Mobile GPUs
 https://doi.org/10.1145/3845814.3850028
