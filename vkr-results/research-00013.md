@@ -1475,3 +1475,69 @@ http://arxiv.org/abs/2103.16827v3
 **Исходная аннотация (EN):**
 
 End-to-end neural network models achieve improved performance on various automatic speech recognition (ASR) tasks. However, these models perform poorly on edge hardware due to large memory and computation requirements. While quantizing model weights and/or activations to low-precision can be a promising solution, previous research on quantizing ASR models is limited. In particular, the previous approaches use floating-point arithmetic during inference and thus they cannot fully exploit efficient integer processing units. Moreover, they require training and/or validation data during quantization, which may not be available due to security or privacy concerns. To address these limitations, we propose an integer-only, zero-shot quantization scheme for ASR models. In particular, we generate synthetic data whose runtime statistics resemble the real data, and we use it to calibrate models during quantization. We apply our method to quantize QuartzNet, Jasper, and Conformer and show negligible WER degradation as compared to the full-precision baseline models, even without using any data. Moreover, we achieve up to 2.35x speedup on a T4 GPU and 4x compression rate, with a modest WER degradation of <1% with INT8 quantization.
+
+<!-- paper-id: arxiv:2508.10555 -->
+## A Differentiable Framework for Full and Phaseless Data Inversion Using Neural Implicit Contrast-Source Representation
+http://arxiv.org/abs/2508.10555v2
+
+### Проблема  
+Восстановление контрастного поля в электромагнитной инверсии (CSI) традиционно использует дискретную, пиксель‑по‑пиксельную репрезентацию, что ограничивает точность, устойчивость к шуму и масштабируемость. Кроме того, при работе с фазовыми данными требуется сложная обработка, а при фазовых‑без‑данных (phaseless) – ещё более низкая точность.
+
+### Концепция  
+Предлагается дифференцируемый, несупервизированный подход, где контрастный источник описывается непрерывным нейронным полем (ResMLP), зависящим от координат и настроек передатчика. Это позволяет совместить уравнение состояния и уравнение данных в одну дифференцируемую функцию цели с регуляризацией TV, а затем оптимизировать параметры сети и контраст одновременно через автодифференцирование.
+
+### Как работает  
+1. **Нейронное поле**: ResMLP принимает координаты и параметры передатчика, выдаёт значение контрастного источника.  
+2. **Уравнение состояния**: Векторное интегральное уравнение (VIE) связывает поле с измерениями.  
+3. **Функция потерь**: Сумма квадратичной ошибки между предсказанными и измеренными данными (полностью или только по модулю) + TV‑регуляризация.  
+4. **Оптимизация**: Автодифференцирование по всем параметрам (нейронной сети и контрасту) в рамках end‑to‑end обучения.
+
+### Результаты авторов  
+- Улучшенная точность реконструкции по сравнению с классическим CSI при различных уровнях шума.  
+- Повышенная устойчивость к шуму и к изменению измерительных настроек.  
+- Возможность сверх‑разрешающей инференции (вычисление на сетке, более мелкой, чем обучающая).  
+- Ablation‑стади показывают, что как ResMLP, так и VIE‑формулировка критичны для улучшений.
+
+### Ограничения  
+- Эксперименты проведены только на симуляционных данных; нет подтверждения на реальных измерениях.  
+- Требуется GPU‑поддержка для обучения ResMLP и расчёта VIE.  
+- Нет оценки времени инференса и памяти при сверх‑разрешающей работе.  
+- Не исследовано влияние на большие объёмы данных (много передатчиков, 3‑D объёмы).
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Медицинская томография (электромагнитная)** | Слой реконструкции в pipeline обработки данных | Заменить дискретный CSI‑слой на ResMLP‑инверсию | Более точная локализация патологий, уменьшение количества измерений | Требует GPU‑ускорения, ограниченная память при 3‑D | GPU (NVIDIA RTX 30xx) |
+| **Безопасность (сканирование контейнеров)** | Runtime‑инверсия в реальном времени | Интегрировать дифференцируемый VIE‑слой в существующий pipeline | Снижение количества фазовых измерений, повышение устойчивости к шуму | Задержка инференса может быть критична | ARM CPU + NPU (Qualcomm Hexagon) |
+| **Калибровка антенн в IoT‑сетах** | Пайплайн калибровки | Добавить ResMLP‑обучение для оценки контраста среды | Улучшенная точность калибровки при низком энергопотреблении | Ограниченная память MCU | MCU (STM32) + TinyML |
+
+### Применимость по направлениям  
+- Computer Vision — Нет (не связано с изображениями).  
+- LLM/NLP — Нет.  
+- Embedded/MCU — Возможно (при использовании TinyML‑вариантов ResMLP).  
+- Mobile — Возможно (с ограниченной моделью, но требуется NPU).  
+- Robotics — Возможно (для сенсорной калибровки).  
+- CPU inference — Да (если модель небольшая).  
+- GPU/NPU inference — Да (исходная реализация).  
+- Training — Да (требуется GPU).  
+- Memory — Нет (требует больших матриц VIE).  
+- Energy efficiency — Нет (не исследовано).  
+- Architectures — Да (ResMLP + VIE).  
+- Audio/Speech — Нет.  
+- Time series — Нет.  
+- Generative AI — Нет.  
+- Reinforcement learning — Нет.  
+- Scientific ML — Да (применимо к физическим задачам).
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: классический CSI на 2‑D симуляции с 64 передатчиками, шум SNR=20 dB.  
+- **Изменение**: заменить дискретный слой на ResMLP‑инверсию, обучить без фазовых данных.  
+- **Датасет**: синтетический набор с разными геометриями объектов (круг, эллипс, сложные формы).  
+- **Метрики**: средняя ошибка контраста (MAE), коэффициент корреляции, время инференса.  
+- **Критерий успеха**: MAE ≤ 10 % от baseline при сохранении времени инференса ≤ 1.5× baseline.  
+- **Проверка**: провести на реальном датасете (если доступен) и сравнить устойчивость к разным уровням шума.
+
+**Исходная аннотация (EN):**
+
+In this study, we extend the contrast source inversion to a fully differentiable, unsupervised framework based on a neural implicit representation of the contrast source. Specifically, instead of a pixel-wise discrete representation, the contrast source is parameterized by a lightweight residual multilayer perceptron (ResMLP) as a continuous neural field conditioned on spatial coordinates and transmitter settings. This continuous parameterization provides a more flexible representation of the contrast source and improves reconstruction accuracy and robustness under noisy measurements. Building on this representation, the state equation and data equation are combined with total-variation regularization to form a differentiable objective function. By reformulating the VIE-constrained inversion as an end-to-end differentiable optimization problem, the network parameters and the medium contrast are jointly optimized via automatic differentiation. Within the same framework, both full and phaseless data inversion are accommodated by only modifying the data misfit function. Numerical experiments demonstrate that this scheme yields higher reconstruction accuracy and robustness than conventional CSI across a range of noise levels and measurement settings. The continuous neural field further enables super-resolution inference at resolutions finer than the training grid, decoupling inversion cost from reconstruction fidelity. Ablation studies and comparisons with alternative neural architectures further confirm that the contrast source parameterization and VIE-based formulation are both essential to the observed improvements.
