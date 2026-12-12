@@ -1,5 +1,73 @@
 # Research archive
 
+<!-- paper-id: https://openalex.org/W7221657219 -->
+## Intelligent Large-Scale IoT: A Survey on Architectures, Learning, and Autonomous Decision-Making
+https://doi.org/10.32604/cmc.2026.088027
+
+### Проблема  
+Масштабные IoT‑системы генерируют огромные, разнородные данные, требуя масштабируемой, безопасной и автономной обработки. Существующие исследования фокусируются на отдельных технологиях (DL, FL, безопасность), но не показывают, как их интегрировать в единую цепочку «данные → решение».
+
+### Концепция  
+Авторский обзор предлагает **data‑to‑decision framework**:  
+1. Сбор и транспорт данных (edge‑to‑cloud).  
+2. Распределённая и централизованная интеллектуальная обработка (DL, FL, AutoML).  
+3. Семантическая интероперабельность (knowledge graphs, learning‑based семантика).  
+4. Безопасность (обучаемые механизмы).  
+5. Автономное принятие решений (RL, multi‑agent systems).  
+
+### Как работает  
+- **Edge‑to‑cloud**: данные агрегируются на узлах, передаются через гибридные сети (LoRa, NB‑IoT, 5G).  
+- **Distributed intelligence**: FL обучает модели на устройствах, а AutoML подбирает архитектуры под ограниченные ресурсы.  
+- **Semantic layer**: графы знаний связывают сущности, а модели семантики обеспечивают согласованность данных.  
+- **Decision layer**: RL‑агенты и координация мультиагентов принимают локальные/глобальные решения (например, управление энергопотреблением).  
+
+### Результаты авторов  
+Обзор не содержит новых эмпирических результатов, а систематизирует существующие подходы, выделяя их сильные и слабые стороны.  
+
+### Ограничения  
+- Отсутствует единый протокол для интеграции всех компонентов.  
+- Не рассматриваются конкретные ограничения памяти/энергии на узлах.  
+- Нет эмпирических оценок производительности на реальных IoT‑платформах.  
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Управление энергопотреблением умного дома** | RL‑агент в edge‑NPU | Добавить слой RL в runtime, использовать FL для обучения модели на устройствах | Снижение энергопотребления на 10‑20 % (гипотетически) | Требует NPU‑поддержки, ограниченная память |
+| **Аномалия‑детекция в промышленном IoT** | AutoML‑pipeline на MCU | Интегрировать AutoML‑обученный классификатор в firmware | Быстрая реакция на сбои, уменьшение ложных срабатываний | MCU‑ресурсы (CPU, RAM) ограничены |
+| **Семантическая интеграция датчиков в умный город** | Knowledge‑graph‑сервер в облаке | Добавить API для экспорта метаданных из edge‑устройств | Улучшенная интероперабельность, упрощённая интеграция новых датчиков | Задержка при синхронизации, безопасность данных |
+
+### Применимость по направлениям  
+- Computer Vision – Нет (нет прямой связи с CV).  
+- LLM/NLP – Нет (обзор не затрагивает большие языковые модели).  
+- Embedded/MCU – Возможно (AutoML‑обучение на MCU).  
+- Mobile – Нет (не рассматриваются мобильные платформы).  
+- Robotics – Нет (нет робототехнических задач).  
+- CPU inference – Да (FL и DL на CPU).  
+- GPU/NPU inference – Да (NPU‑поддержка для RL).  
+- Training – Да (FL, AutoML).  
+- Memory – Нет (не обсуждается).  
+- Energy efficiency – Да (управление энергопотреблением).  
+- Architectures – Да (гибридные edge‑cloud архитектуры).  
+- Audio/Speech – Нет (не рассматриваются).  
+- Time series – Да (IoT‑данные обычно временные).  
+- Generative AI – Нет (не упоминается).  
+- Reinforcement learning – Да (RL‑агенты).  
+- Scientific ML – Нет (не фокусируется на научных задачах).  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: FL‑обученная модель классификации аномалий на MCU без AutoML.  
+- **Изменение**: применить AutoML‑генерацию архитектуры под ограничения MCU (например, depthwise‑separable conv).  
+- **Датасет**: открытый датасет промышленного IoT (например, NAB‑2018).  
+- **Метрики**: точность, F1‑score, время инференса, потребляемая память, энергопотребление.  
+- **Критерий успеха**: улучшение F1‑score ≥ 5 % при сохранении времени инференса ≤ 50 мс и памяти ≤ 200 KB.  
+
+Если эксперимент не подтверждает гипотезу, то интеграция AutoML на MCU не оправдана.
+
+**Исходная аннотация (EN):**
+
+The rapid emergence of large-scale Internet of Things (IoT) systems leads to massive heterogeneous data generation, which raises significant challenges in scalability, semantic interoperability, security, and autonomous decision-making. Existing state-of-the-art surveys primarily focus on individual technologies such as Deep Learning (DL), Federated Learning (FL), or IoT security, in isolation, providing limited insight into their integration for realizing intelligent IoT ecosystems. To address this gap, this survey presents a comprehensive data-to-decision framework that encompasses the entire intelligent IoT pipeline, including data acquisition, communication architectures, distributed intelligence, semantic interoperability, security, and autonomous decision-making. Specifically, this survey includes both centralized and distributed intelligence paradigms, including DL, FL, and Automated Machine Learning (AutoML), together with semantic interoperability methods based on knowledge graphs and learning-based security mechanisms. Additionally, we investigate intelligent decision-making approaches, with particular emphasis on Reinforcement Learning (RL) and multi-agent systems for enabling autonomous IoT operations. A systematic analysis of existing approaches is provided, highlighting their strengths, limitations, and integration challenges. Finally, we identify key research gaps and outline promising future directions, including foundation models, edge-native generative artificial intelligence, digital twins, continual learning, and trustworthy autonomous IoT systems.
+
 <!-- paper-id: https://openalex.org/W7242627480 -->
 ## Trustworthy Edge AI for IoT Security - Challenges of Deploying Intelligent Detection on Low-Power Devices.
 https://doi.org/10.58944/iabx6833
