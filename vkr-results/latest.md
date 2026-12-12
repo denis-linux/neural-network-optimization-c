@@ -1,8 +1,68 @@
 # Neural Network Research Searcher
-2026-12-12T13:19:29
+2026-12-12T13:20:09
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 35), ('pending', 94)]
+[('analyzed', 36), ('pending', 93)]
+
+## H2-DETR: Hierarchical Hybrid Vision Transformer for Real-Time Object Detection
+https://arxiv.org/abs/2612.14489
+
+### Проблема  
+Компактные ViT‑бэкенды, полученные через дистилляцию, уступают CNN‑моделям в обнаружении мелких объектов, несмотря на хорошую общую точность. Не хватает многоуровневых, высокоразрешающихся признаков, которые критичны для мелких объектов.
+
+### Концепция  
+H2-DETR использует **гибридный иерархический ViT**:  
+- **Высокое‑разрешение** – сверточные слои для мелких деталей.  
+- **Низкое‑разрешение** – глобальное самовнимание для контекста.  
+Дистилляция проводится путем интерполяции признаков из нескольких стадий бэкенда к общей решётке и совместного выравнивания с учителем ViT.
+
+### Как работает  
+1. **Бэкенд**: несколько сверточных блоков создают высоко‑разрешенные карты, а затем глобальные self‑attention‑модули обрабатывают более крупные масштабы.  
+2. **Дистилляция**: признаки каждой стадии интерполируются к одной размерности, затем сравниваются с соответствующими признаками учителя ViT.  
+3. **Обучение**: комбинируется стандартная задача DETR (регрессия bbox, классификация) и потери от дистилляции.
+
+### Результаты авторов  
+| Датасет | Модель | AP (общий) | AP_S (мелкие) | Параметры | Скорость |
+|---------|--------|------------|---------------|-----------|----------|
+| VisDrone | Small/Medium | +3.0 / +3.6 | – | – | – |
+| COCO | H2‑DETR‑X | 61.0 (box) | +2.1–3.0 (с pretrain) | 41 % от RF‑DETR‑2X | 1.68× быстрее |
+| COCO | Instance Segmentation | 51.1 mask AP | – | – | – |
+
+### Ограничения  
+- Данные о памяти, задержке и энергопотреблении не приведены.  
+- Дистилляция требует наличия учителя ViT, что увеличивает сложность обучения.  
+- Нет подробных сравнений на мобильных/embedded платформах.
+
+### Практическое применение  
+- Системы реального времени, где критична точность мелких объектов (дроны, автономные транспортные средства).  
+- Платформы с достаточной вычислительной мощностью (GPU/NPU), где можно использовать H2‑DETR‑X.
+
+### Применимость по направлениям  
+| Направление | Применимость | Почему |
+|-------------|--------------|--------|
+| Computer Vision | Да | Специализирован для детекции объектов. |
+| LLM/NLP | Нет | Не относится к NLP. |
+| Embedded/MCU | Неясно | Нет данных о памяти/задержке. |
+| Mobile | Неясно | Не указана мобильная оптимизация. |
+| Robotics | Да | Требуется быстрая детекция мелких объектов. |
+| CPU inference | Возможно | Модель компактна, но не оптимизирована для CPU. |
+| GPU/NPU inference | Да | Быстрая инференция на GPU/NPU подтверждена. |
+| Training | Да | Требуется обучение с учителем ViT. |
+| Memory | Неясно | Нет конкретных цифр. |
+| Energy efficiency | Неясно | Нет измерений энергопотребления. |
+| Architectures | Да | Предлагает новый гибридный ViT‑архитектуру. |
+| Audio/Speech | Нет | Не относится к аудио. |
+| Time series | Нет | Не относится к временным рядам. |
+| Generative AI | Нет | Не генерирует данные. |
+| Reinforcement learning | Нет | Не связано с RL. |
+| Scientific ML | Нет | Не ориентировано на научные задачи. |
+
+### Эксперимент  
+Авторы обучали модели на VisDrone и COCO, используя предобученный ViT‑учитель. Для VisDrone применили два варианта (Small/Medium), получив прирост AP на 3.0–3.6 пунктов. На COCO с предобучением Objects365 достигли AP_S +2.1–3.0 и 61.0 box AP для H2‑DETR‑X, при этом параметры и скорость значительно превосходят RF‑DETR‑2X. Инференс измеряли на GPU, где H2‑DETR‑X работал 1.68× быстрее.
+**Исходная аннотация (EN):**
+
+Distillation from large pretrained vision transformers (ViTs) has made compact ViT backbones competitive for real-time object detection. Yet among the real-time DETRs we compare, ViT-based models tend to lag behind their CNN-based counterparts on small objects at comparable overall accuracy. This gap motivates us to rethink the feature hierarchy of compact ViTs, given the importance of multi-scale representations, particularly high-resolution features, for small-object detection. We introduce H2-DETR, a real-time detector built upon a hierarchical hybrid ViT backbone, which learns fine-scale features directly through high-resolution convolutions and uses global self-attention at coarser resolutions to capture context efficiently. To distill this multi-scale backbone from a plain ViT teacher operating on a single spatial grid, we interpolate features from multiple backbone stages to a common spatial resolution and jointly align them with those of the teacher. On VisDrone, where small objects predominate, the small and medium variants improve AP over ECDet by 3.0 and 3.6 points, respectively. H2-DETR establishes a new state of the art in real-time object detection on COCO. With Objects365 pretraining, H2-DETR improves COCO small-object AP (AP_S) over ECDet by 2.1--3.0 points across four model sizes. Notably, H2-DETR-X achieves 61.0 box AP on COCO, surpassing RF-DETR-2X by 0.9 points with only 41% as many parameters and 1.68times faster inference speed. It also achieves 51.1 mask AP on COCO instance segmentation, surpassing all existing real-time methods.Code and pretrained models are available at https://intellindust-ai-lab.github.io/projects/H2-DETR/.
+
 
 ## Qwen-SVG: Unified Vision-Language-Audio Generation via Pure Code Representation
 https://arxiv.org/abs/2612.15631
