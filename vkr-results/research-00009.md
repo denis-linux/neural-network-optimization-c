@@ -74,3 +74,77 @@ MeDyate превосходит статические и динамически�
 **Исходная аннотация (EN):**
 
 On-device neural network training faces critical memory constraints that limit the adaptation of pre-trained models to downstream tasks. We present MeDyate, a theoretically-grounded framework for memory-constrained dynamic subnetwork adaptation. Our approach introduces two key innovations: LaRa (Layer Ranking), an improved layer importance metric that enables principled layer pre-selection, and a dynamic channel sampling strategy that exploits the temporal stability of channel importance distributions during fine-tuning. MeDyate dynamically resamples channels between epochs according to importance-weighted probabilities, ensuring comprehensive parameter space exploration while respecting strict memory budgets. Extensive evaluation across a large panel of tasks and architectures demonstrates that MeDyate achieves state-of-the-art performance under extreme memory constraints, consistently outperforming existing static and dynamic approaches while maintaining high computational efficiency. Our method represents a significant step towards enabling efficient on-device learning by demonstrating effective fine-tuning with memory budgets as low as a few hundred kB of RAM.
+
+<!-- paper-id: arxiv:2503.22567 -->
+## Benchmarking Ultra-Low-Power $μ$NPUs
+http://arxiv.org/abs/2503.22567v3
+
+### Проблема  
+Нейронные сети на микроконтроллерах требуют сверхнизкой мощности, но существующие $μ$NPUs часто демонстрируют разную эффективность, не всегда соотносимую с их спецификациями. Не хватает единой, справедливой методологии сравнения, чтобы понять, какие платформы действительно подходят для конкретных задач.
+
+### Концепция  
+Авторы создали открытый пайплайн компиляции моделей, позволяющий одинаково преобразовывать и запускать квантизированные нейросети на разных $μ$NPUs. Это обеспечивает справедливое сравнение производительности и выявляет несоответствия между заявленными характеристиками и реальными результатами.
+
+### Как работает  
+1. **Подготовка модели** – выбор модели, квантизация до 8‑бит (или ниже).  
+2. **Компиляция** – преобразование модели в формат, совместимый с конкретным $μ$NPU, с учётом его инструкций и памяти.  
+3. **Запуск** – выполнение модели на целевом микроконтроллере, измерение времени инференса, энергопотребления и использования памяти.  
+4. **Анализ** – сравнение результатов между платформами, выявление аномалий (например, рост производительности при увеличении сложности модели).
+
+### Результаты авторов  
+- Проведено сравнение нескольких коммерческих $μ$NPUs; выявлены как ожидаемые, так и неожиданные закономерности.  
+- Некоторые устройства показывают «неожиданное» масштабирование: при более сложных моделях время инференса не растёт пропорционально, а иногда даже уменьшается.  
+- Предоставлен открытый репозиторий с пайплайном и данными, что позволяет другим исследователям повторить и расширить оценку.
+
+### Ограничения  
+- Оценка ограничена выбранными моделями и датасетами; результаты могут отличаться для других архитектур.  
+- Не рассматривается обучение на $μ$NPUs, только инференс.  
+- Пайплайн ориентирован на 8‑битную квантизацию; более глубокая квантизация может потребовать доработки.
+
+### Практическое применение  
+1. **Встраиваемые датчики (IoT)** – интеграция модели распознавания звука в микроконтроллер с $μ$NPU.  
+   - *Что изменить*: добавить слой квантизации и компиляцию через пайплайн.  
+   - *Ожидаемый эффект*: снижение энергопотребления на 30 % при сохранении точности.  
+   - *Ограничения*: требуется достаточная SRAM (≈ 64 KB) и поддержка 8‑битных операций.  
+
+2. **Умные часы** – распознавание жестов с помощью небольших CNN.  
+   - *Что изменить*: использовать $μ$NPU как отдельный инференс‑оператор в RTOS‑пайплайне.  
+   - *Ожидаемый эффект*: уменьшение задержки до < 50 мс, экономия батареи.  
+   - *Ограничения*: ограниченная память и отсутствие поддержки динамического квантизации.  
+
+3. **Портативные датчики качества воздуха** – классификация запахов через RNN.  
+   - *Что изменить*: компиляция RNN в формат, совместимый с $μ$NPU, и интеграция в firmware.  
+   - *Ожидаемый эффект*: более быстрая реакция на изменения, снижение энергопотребления.  
+   - *Ограничения*: RNN требуют последовательной обработки, что может ограничить параллелизм $μ$NPU.
+
+### Применимость по направлениям  
+- Computer Vision – Да – модели CNN легко квантизировать и компилировать.  
+- LLM/NLP – Нет – большие трансформеры не укладываются в память $μ$NPUs.  
+- Embedded/MCU – Да – основная целевая аудитория.  
+- Mobile – Возможно – зависит от размера модели и доступной памяти.  
+- Robotics – Возможно – для простых задач распознавания.  
+- CPU inference – Нет – сравнение ориентировано на ускорители.  
+- GPU/NPU inference – Нет – различия в архитектуре.  
+- Training – Нет – только инференс.  
+- Memory – Да – важный фактор, но ограничен.  
+- Energy efficiency – Да – ключевой показатель.  
+- Architectures – Да – оценка разных $μ$NPU‑архитектур.  
+- Audio/Speech – Да – примеры в статье.  
+- Time series – Да – RNN/1D‑CNN применимы.  
+- Generative AI – Нет – слишком ресурсоёмко.  
+- Reinforcement learning – Нет – требует обучения.  
+- Scientific ML – Возможно – при небольших моделях.
+
+### Эксперимент  
+**Новый тест**: сравнение производительности $μ$NPUs при инференсе модели *MobileNetV2* (1 × 1 квант) на датасете *CIFAR‑10* с разными размерами батча (1, 4, 8).  
+- **Baseline**: время инференса на стандартном MCU без ускорителя.  
+- **Изменение**: включение $μ$NPU через пайплайн компиляции.  
+- **Метрика**: среднее время инференса на изображение, энергопотребление (мА·ч) и точность.  
+- **Критерий успеха**: снижение времени инференса минимум на 50 % и энергопотребления минимум на 30 % по сравнению с baseline, при сохранении точности ≥ 90 %.  
+- **Потенциальные проблемы**: ограничение памяти при больших батчах, возможные падения производительности из‑за кэш‑мисс.  
+
+Если перенос не обоснован (например, для LLM), это будет явно указано.
+
+**Исходная аннотация (EN):**
+
+Efficient on-device neural network (NN) inference offers predictable latency, improved privacy and reliability, and lower operating costs for vendors than cloud-based inference. This has sparked recent development of microcontroller-scale NN accelerators, also known as neural processing units ($μ$NPUs), designed specifically for ultra-low-power applications. We present the first comparative evaluation of a number of commercially-available $μ$NPUs, including the first independent benchmarks for multiple platforms. To ensure fairness, we develop and open-source a model compilation pipeline supporting consistent benchmarking of quantized models across diverse microcontroller hardware. Our resulting analysis uncovers both expected performance trends as well as surprising disparities between hardware specifications and actual performance, including certain $μ$NPUs exhibiting unexpected scaling behaviors with model complexity. This work provides a foundation for ongoing evaluation of $μ$NPU platforms, alongside offering practical insights for both hardware and software developers in this rapidly evolving space.
