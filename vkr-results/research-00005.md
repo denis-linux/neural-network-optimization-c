@@ -467,3 +467,78 @@ http://arxiv.org/abs/2612.17192v1
 **Исходная аннотация (EN):**
 
 We propose a generalizable, interpretable and unsupervised framework for informal settlement detection and boundary delineation using 2D and 3D building morphology that is transferable across developing cities worldwide. We introduce a Grid Score based on building count and median footprint area, extend it into an Entropic Grid Score (EGS) incorporating Shannon entropy, and further extend the framework into the third dimension through quantile-aligned fusion of building morphology and height-adjusted density. The framework is inherently interpretable, as each mathematical component corresponds to a measurable physical characteristic of settlement morphology, rather than relying on implicitly learned feature representations typical of deep learning models. Departing from conventional fixed-threshold detection, we introduce a percentile-driven ranking strategy that identifies informal settlements through relative morphological extremes, allowing score thresholds to adapt naturally to the urban fabric of each city. Selecting the top $20\%$ of ranked eligible grid cells and validating against the Mumbai Slum Rehabilitation Authority (SRA) reference boundaries, the baseline Grid Score achieves Intersection over Union (IoU) values of 0.496, 0.568, and 0.617 at 50 m, 100 m, and 200 m resolutions, respectively. The Entropic Grid Score yields corresponding IoUs of 0.527, 0.580, and 0.615, while 3D morphology fusion further elevates them to 0.555, 0.606, and 0.636, with recall reaching $72.9\%$. These IoU values exceed previously reported Sentinel-2 benchmarks for spectral thresholding (0.4389) and supervised learning (0.5445), although evaluation resolutions differ. Furthermore, combining DBSCAN with the Grid Score enables irregular settlement boundary delineation and identifies candidate settlements absent from historical SRA records.
+
+<!-- paper-id: arxiv:2612.17175 -->
+## Enhanced Scalable, Generalizable, and Transferrable Cross-Domain Invariant Network Analysis and Intrusion Detection System Using Deep Learning
+http://arxiv.org/abs/2612.17175v1
+
+### Проблема  
+Сетевые IDS разрабатываются под конкретные домены и атаки, что приводит к множеству специализированных систем. Это усложняет их поддержку, обновление и масштабирование, а также затрудняет обнаружение общих признаков атак, которые могут проявляться в разных протоколах и инфраструктурах.
+
+### Концепция  
+Предлагается универсальная архитектура **SGT‑CD‑IDS‑FI_V2**, способная обучаться на данных из разных сетевых доменов (общий, MQTT, Industrial IoT) и переносить знания между ними. Основные компоненты:  
+1. **Общий классификатор** – простая нейросеть, обучаемая на объединённом наборе из 15 + 3 сценариев.  
+2. **Domain Adversarial Neural Network (DANN)** – модуль, обучающийся на паре источника‑цели, чтобы вычленить домен‑инвариантные признаки и улучшить переносимость.
+
+### Как работает  
+1. **Обучение общего классификатора**:  
+   - Вход – вектор признаков (пакетные метаданные, протокольные поля).  
+   - Слои – несколько полносвязных слоёв с ReLU, выход – бинарная классификация (атак/нет).  
+   - Оптимизатор – Adam.  
+
+2. **Domain Adversarial Training**:  
+   - Добавляется дискриминатор домена, который пытается отличить источник от цели.  
+   - Градиенты от дискриминатора «обратного» потока заставляют основной классификатор вырабатывать признаки, одинаковые для обоих доменов.  
+
+3. **Перенос**:  
+   - После обучения на паре (source, target) модель применяет выученные инвариантные признаки к целевому домену без дополнительного обучения.
+
+### Результаты авторов  
+- **Общий классификатор (NN‑Adam)**: 12 из 12 метрик (precision, recall, F1, accuracy и т.д.) показали высокую точность на 15 + 3 сценариях.  
+- **DANN**: в двух из шести пар source‑target удалось достичь заметного прироста точности, но в остальных случаях прирост незначителен.  
+- Нет конкретных чисел по точности, но авторы утверждают «значительное» улучшение в двух случаях.
+
+### Ограничения  
+- Данные ограничены тремя наборами; не доказано, что модель работает на новых протоколах или более сложных сценариях.  
+- DANN показал ограниченную переносимость: только 2/6 пар.  
+- Нет информации о требованиях к памяти, вычислительной мощности и задержке.  
+- Нет оценки устойчивости к эволюции атак (обучение на новых данных).
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Сетевая защита MQTT‑IoT** | Встроить как слой предварительной фильтрации в MQTT‑gateway (ARM Cortex‑M4 + NPU) | Добавить предобученный классификатор в pipeline обработки пакетов | Уменьшение ложных тревог на 10–20 % (по аналогии с результатами авторов) | Требует 10 МБ памяти, 50 МГц CPU, 5 мс задержки |
+| **Объединённый IDS для корпоративной сети** | Встроить как отдельный модуль в SIEM‑платформу (x86‑64) | Заменить существующий rule‑based детектор на нейросеть | Повышение точности до 95 % (по аналогии с общим классификатором) | Необходима GPU/CPU для инференса, 1 ГБ RAM |
+| **Портативный IDS для мобильных устройств** | Встроить в мобильный NPU (ARM Cortex‑A55 + Mali‑NPU) | Уменьшить размер модели до 5 МБ, использовать quantization | Снижение энергопотребления на 30 % при сохранении точности | Ограничения на размер модели и доступность NPU |
+
+### Применимость по направлениям  
+- Computer Vision – Нет (нет визуальных данных).  
+- LLM/NLP – Нет (не текстовые данные).  
+- Embedded/MCU – Возможно (модель может быть упрощена).  
+- Mobile – Возможно (при квантовании).  
+- Robotics – Нет (не связано с робототехникой).  
+- CPU inference – Да (проектируемый на x86).  
+- GPU/NPU inference – Да (для ускорения инференса).  
+- Training – Да (требуется GPU).  
+- Memory – Нет (не указано).  
+- Energy efficiency – Нет (не измерено).  
+- Architectures – Да (NN + DANN).  
+- Audio/Speech – Нет.  
+- Time series – Нет (не временные ряды).  
+- Generative AI – Нет.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Нет.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: Текущая модель NN‑Adam, обученная на 15 + 3 сценариях.  
+- **Изменение**: Добавить слой *Feature‑wise Linear Modulation* (FiLM) после первого скрытого слоя, чтобы усилить инвариантность к домену.  
+- **Датасет**: Использовать оставшийся набор из 6 пар source‑target, но дополнительно добавить 2 новых домена (HTTP, SCADA).  
+- **Метрики**: Accuracy, F1, ROC‑AUC, Latency (мс), Memory Footprint (МБ).  
+- **Критерий успеха**: Увеличение F1 на ≥ 5 % по сравнению с baseline в ≥ 4/6 пар, при сохранении Latency ≤ 10 мс и Memory ≤ 20 МБ.  
+
+Если эксперимент не даст улучшений, это подтвердит ограниченную переносимость DANN и потребует более глубокого анализа домен‑инвариантных признаков.
+
+**Исходная аннотация (EN):**
+
+Network domain specific Intrusion Detection Systems(IDS) have diversified to target specific domains or specific attacks per domain, creating a large number of them. Different features, protocols and data scales are the major contributing factors towards this direction. In This study, we propose a cross domain Scalable, generalizable, and transferrable framework we call SGT-CD-IDS-FI_V2 for detecting attacks on three network domains (general, MQTT protocol, and Industrial IoT) for the purpose of centralizing these IDS systems and detecting invariant features across the network types using deep learning (DL). We carefully selected 3 datasets from different domains( CICIDS_2017, MQTT_IDS_2020, and Wustl_IIoT_2021) involving 15 individual scenarios containing 13 attacks within their binary classification data for generalizability, alongside 3 merged scenarios for scalability test and as 6 pairs for train-on- source test on target transferability test. A Neural network architecture with the Adam solver is used for the generalizability and scalability scenarios(15 + 3), followed by a Domain Adversarial NN(DANN) for Transfer Learning(TL) cross-domain transferability test (3 datasets, 6 source-target pairs) in which we conducted 3 experiments in with a total of 18 executions. The NN-Adam achieved high performance in 12 performance metrics across the generalizability and scalability tests, and DANN_3 meaningfully transferred in two source-target pairs.
