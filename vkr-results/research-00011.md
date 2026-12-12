@@ -551,6 +551,84 @@ FlashGaze – безобучаемый подход, который удаляе
 
 Multimodal Large Language Models (MLLMs) have demonstrated strong performance in video understanding, yet efficiently processing long, high-resolution videos remains challenging. Such videos often contain substantial spatiotemporal redundancy, and processing redundant visual tokens can incur avoidable computational overhead. Many existing methods prune visual tokens during or after vision transformer (ViT) encoding, leaving much of the encoding cost unaddressed. Some approaches prune patches before encoding but rely on learned auxiliary networks for patch selection, incurring additional training and inference overhead. To address these limitations, we propose FlashGaze, a training-free method that reduces spatiotemporal redundancy before ViT encoding without introducing auxiliary networks. FlashGaze uses pixel-space differences as a proxy for information loss and employs Quadtree Dynamic Programming to jointly optimize patch dropping, merging, and keeping under a fixed budget. Experiments on two MLLM backbones across multiple benchmarks demonstrate substantial efficiency gains while largely preserving accuracy. On Qwen3-VL-8B, FlashGaze retains 98% of the full-input baseline accuracy on LongVideoBench while achieving up to 5.4x and 17x speedups in ViT encoding and MLLM prefill, respectively, and reducing peak GPU memory usage by a factor of 1.8. These efficiency gains enable the model to process videos with more frames and higher resolutions on the same GPU hardware, unlocking video understanding at scales previously out of reach.
 
+<!-- paper-id: arxiv:2604.10060 -->
+## Mosaic: Cross-Modal Clustering for Efficient Video Understanding
+http://arxiv.org/abs/2604.10060v1
+
+### Проблема  
+При потоковой обработке длинных видео VLM‑модели сохраняют кэш ключ‑значений (KVCache).  
+Кэш растёт линейно с количеством кадров, что приводит к росту вычислительной нагрузки и памяти, а также к задержкам из‑за перемещения данных между GPU и CPU. Токен‑уровневое управление приводит к высокой фрагментации и лишним операциям.
+
+### Концепция  
+Mosaic использует **кросс‑модальные кластеры** как единицы управления KVCache.  
+Кластер – это группа KV‑пар, которые одновременно связаны визуальной и семантической совместимостью.  
+Кластерный подход позволяет перемещать целые блоки данных, уменьшая фрагментацию и накладные расходы.
+
+### Как работает  
+1. **Кластеризация**: при каждом запросе к VLM извлекаются KV‑пар, которые группируются по схожести визуальных признаков и семантической близости.  
+2. **Управление кэшем**:  
+   - Активные кластеры остаются в GPU‑памяти.  
+   - Неактивные кластеры выгружаются целиком в CPU‑память.  
+3. **Восстановление**: при необходимости кластеры быстро загружаются обратно, без разбиения на токены.  
+4. **Интеграция**: кластеризация реализуется как дополнительный слой перед стандартным механизмом KV‑caching, не меняя архитектуру модели.
+
+### Результаты авторов  
+- **Скорость**: до 1.38× ускорения по сравнению с лучшими baseline‑моделями.  
+- **Память**: снижение объёма GPU‑памяти за счёт выгрузки целых кластеров.  
+- **Латентность**: уменьшение задержек при перемещении данных благодаря уменьшению количества операций.
+
+### Ограничения  
+- Эффективность зависит от качества кластеризации; плохая сегментация может привести к потере релевантных KV‑пар.  
+- Требуется дополнительный алгоритм кластеризации, который может добавить вычислительную нагрузку.  
+- Не доказана совместимость с различными VLM‑архитектурами (например, LLaMA‑Vision, BLIP‑2).
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения / оборудование |
+|----------|--------|--------------|--------------|------------------|---------------------------|
+| **Видео‑ассистент** | Синхронный поиск ключевых моментов в длинных лекциях | Слой KV‑caching модели | Добавить кластерный менеджер | Уменьшение GPU‑памяти, ускорение ответа | Требует GPU с достаточным VRAM, CPU‑память для выгрузки |
+| **Безопасность видеонаблюдения** | Постоянный мониторинг потоков с ограниченной задержкой | Runtime inference pipeline | Интегрировать кластеры в очередь запросов | Снижение задержки на 10–20 % при сохранении качества | Ограничения на размер кластера, необходимость быстрой CPU‑GPU коммуникации |
+| **AR‑интерфейс** | Обработка видео в реальном времени на мобильном устройстве | Слой inference на NPU | Перенести кластеризацию в ARM‑CPU, выгрузку в DRAM | Сокращение энергопотребления за счёт меньшего числа операций памяти | Необходима поддержка кластера на ARM‑NPU, ограниченный объём DRAM |
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Да | Кластеры основаны на визуальной совместимости. |
+| LLM/NLP | Возможно | Требуется интеграция с языковыми токенами, но пока не проверено. |
+| Embedded/MCU | Нет | MCU не поддерживает GPU‑память и сложные кластеры. |
+| Mobile | Возможно | На мобильных NPU можно реализовать простую кластеризацию, но требуется проверка. |
+| Robotics | Да | Потоковая обработка видео в роботах подходит. |
+| CPU inference | Да | Кластеризация может быть выполнена на CPU, выгрузка в память. |
+| GPU/NPU inference | Да | Основная цель – работа на GPU/NPU. |
+| Training | Нет | Модель обучается без кластера, только inference. |
+| Memory | Да | Сокращает потребление GPU‑памяти. |
+| Energy efficiency | Возможно | Меньше перемещений памяти → меньше энергии, но требуется эмпирика. |
+| Architectures | Неясно | Не доказана совместимость с разными VLM‑архитектурами. |
+| Audio/Speech | Нет | Метод ориентирован на видео‑текст. |
+| Time series | Возможно | Видео можно трактовать как временной ряд, но требуется проверка. |
+| Generative AI | Возможно | Генерация видео‑текста может использовать кластеры, но не подтверждено. |
+| Reinforcement learning | Нет | Не применимо к RL‑сценариям. |
+| Scientific ML | Возможно | При анализе длинных научных видео возможно применение. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: стандартный KV‑caching без кластеров на модели LLaMA‑Vision.  
+- **Изменение**: внедрить Mosaic‑кластеризацию с фиксированным размером кластера 32 KV‑пары.  
+- **Датасет**: длинные видеоролики из YouTube‑Long‑Video‑Dataset (длительность 10–30 мин).  
+- **Метрики**:  
+  - *Throughput* (frames/с).  
+  - *GPU‑память* (MiB).  
+  - *Latency* (ms на запрос).  
+  - *Accuracy* (BLEU/ROUGE для ответов).  
+- **Критерий успеха**: ≥ 15 % прирост throughput при сохранении accuracy ≤ 2 % от baseline и снижение GPU‑памяти ≥ 20 %.  
+- **Проверка**: провести 5‑разное повторение, использовать разные GPU (RTX 3090, A100) и CPU (Intel i7, ARM‑Cortex).  
+- **Оценка**: сравнить распределения latencies, построить графики памяти vs. frames.  
+
+Если эксперимент покажет улучшения, можно утверждать, что Mosaic переносим на целевые платформы. Если нет – необходимо пересмотреть размер кластера или алгоритм кластеризации.
+
+**Исходная аннотация (EN):**
+
+Large vision-language models (VLMs) are enabling interactive video reasoning, giving rise to streaming long-video understanding. In this setting, frames arrive continuously, while the system preserves long-term context and generates responses under strict latency constraints. A central challenge is KVCache management: as video streams grow, KVCache expands rapidly, increasing computation and memory overhead. Existing retrieval-based approaches exploit attention sparsity and offload inactive KVCache from GPU to CPU memory, but their token-level design causes high management overhead and fragmented data movement. We present Mosaic, the first cluster-driven VLM inference system for streaming long-video understanding. Our key insight is that VLM KVCache exhibits an implicit cross-modal clustering structure: retrieved KV states form groups jointly shaped by visual coherence and semantic relevance. Based on this observation, Mosaic uses cross-modal clusters as the basic unit of KVCache organization, maintenance, and retrieval. Evaluations show that Mosaic outperforms state-of-the-art baselines, achieving up to 1.38x speedup.
+
 <!-- paper-id: arxiv:2612.07540 -->
 ## Cryptanalytic Extraction of Deeper Quantized Neural Networks Beyond float64
 http://arxiv.org/abs/2612.07540v1
