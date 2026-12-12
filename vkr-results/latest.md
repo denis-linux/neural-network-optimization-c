@@ -1,8 +1,68 @@
 # Neural Network Research Searcher
-2026-12-12T13:15:59
+2026-12-12T13:16:34
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 29), ('pending', 100)]
+[('analyzed', 30), ('pending', 99)]
+
+## When Gates Block Context: Faint Visual Inputs in Multimodal Models
+https://arxiv.org/abs/2612.15170
+
+### Проблема  
+Как изменение величины визуального входа влияет на градиенты и обучение многомодальных языковых моделей, и почему разные чекпоинты реагируют по‑разному.
+
+### Концепция  
+Визуальный сигнал вводится через «гейт» (пропускной канал) в декодер модели. При уменьшении величины входа градиент потерь по этому входу может усиливаться до 23‑х порядков, но поведение зависит от типа гейта (SiLU/linear vs. sigmoid) и от того, где в модели он расположен.
+
+### Как работает  
+* Уменьшение визуального входа → увеличение градиента потерь.  
+* SiLU/linear гейт «закрывается» при малом входе, блокируя исторический контекст и усиливая градиент.  
+* Sigmoid гейт остаётся полупроходящим, быстро восстанавливая градиент.  
+* Восстановление значения гейта в прямом направлении устраняет до 20‑х порядков усиления, в то время как изменение производной влияет лишь на 5‑х порядков.  
+* Положение визуального признака в декодере определяет, как градиент возвращается к визуальному коннектору и к языковому декодеру.
+
+### Результаты авторов  
+* Четыре проверенных чекпоинта показывают разный паттерн: некоторые восстанавливают масштаб в первом блоке, другие — только в более позднем.  
+* Гейты SiLU/linear усиливают градиент до 23‑х порядков, sigmoid — до 5‑х.  
+* Восстановление прямого значения гейта снижает усиление до 20‑х порядков, изменение производной — до 5‑х.
+
+### Ограничения  
+* Исследование ограничено четырьмя чекпоинтами и четырьмя типами readout‑операторов.  
+* Нет данных о влиянии на производительность в реальных задачах.  
+* Не исследовано влияние на энергоэффективность и задержку.
+
+### Практическое применение  
+Оптимизация архитектуры многомодальных моделей: выбор типа гейта и его расположения может улучшить стабильность обучения и снизить чувствительность к слабым визуальным признакам.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Исследование напрямую связано с визуальными входами. |
+| LLM/NLP | Да | Гейты влияют на языковую часть модели. |
+| Embedded/MCU | Нет | Нет данных о памяти, вычислениях и энергии. |
+| Mobile | Нет | Нет информации о задержке и энергопотреблении. |
+| Robotics | Возможно | Модели могут использоваться в робототехнике, но не проверено. |
+| CPU inference | Да | Гейты влияют на вычислительную нагрузку, но детали не указаны. |
+| GPU/NPU inference | Да | Гейты могут менять нагрузку на ускорители. |
+| Training | Да | Гейты влияют на градиенты и обучение. |
+| Memory | Нет | Нет данных о потреблении памяти. |
+| Energy efficiency | Нет | Нет измерений энергопотребления. |
+| Architectures | Да | Предлагается изменить архитектуру гейтов. |
+| Audio/Speech | Нет | Исследование фокусируется на визуальных входах. |
+| Time series | Нет | Нет упоминаний о временных данных. |
+| Generative AI | Возможно | Модели могут применяться в генеративных задачах, но не подтверждено. |
+| Reinforcement learning | Нет | Нет данных о применении в RL. |
+| Scientific ML | Нет | Нет конкретных научных задач. |
+
+### Эксперимент  
+* Уменьшение визуального входа до нуля в разных чекпоинтах.  
+* Измерение градиента потерь по этому входу.  
+* Сравнение поведения гейтов SiLU/linear и sigmoid.  
+* Восстановление прямого значения гейта и изменение его производной для оценки влияния.  
+* Анализ распределения градиентов в разных блоках декодера.
+**Исходная аннотация (EN):**
+
+Adding visual supervision reshapes the gradients of a gated language model, and we ask where. Shrinking one visual input toward zero raises its answer-loss gradient by up to twenty-three orders of magnitude, yet thirteen released multimodal checkpoints respond very differently. Some recover residual scale in the first block, while others stay near the normalization floor until a later context-mixing block. The value of the current-token gate organizes this split. A SiLU or linear gate closes as the input shrinks, blocks the historical context and amplifies the gradient, whereas a sigmoid gate stays half open and recovers at once, a pattern that holds across all four readout operators we test. Restoring the forward gate value removes up to twenty orders of magnitude of the amplification, against at most five for cutting its derivative. Because a visual feature enters the shared decoder at an image-dependent position, the same collapse also decides how the gradient returns to the visual connector and to the language decoder that reads it.
+
 
 ## JoyAI-Retail-VL: E-Commerce Native Multimodal Foundation Models
 https://arxiv.org/abs/2612.16321
