@@ -115,11 +115,33 @@ def analyze(row):
     report()
 
 def publish():
-    pass # Private thesis-derived analysis stays local.
+    if os.getenv("VKR_PUBLISH") != "1":
+        return
+    checkout = ROOT / "publish-checkout"
+    remote = "https://github.com/denis-linux/neural-network-optimization-c.git"
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1")
+    def git(*args):
+        return subprocess.run(["git","-C",str(checkout),*args],env=env,check=True,timeout=120,capture_output=True,text=True)
+    try:
+        if not checkout.exists():
+            subprocess.run(["git","clone","--branch","main",remote,str(checkout)],env=env,check=True,timeout=180,capture_output=True)
+        if git("remote","get-url","origin").stdout.strip()!=remote:
+            raise ValueError("Unexpected remote")
+        git("pull","--rebase","origin","main")
+        rel="vkr-results/latest.md"
+        target=checkout/rel
+        target.parent.mkdir(exist_ok=True)
+        target.write_text((REPORTS/"latest.md").read_text(encoding="utf-8"),encoding="utf-8")
+        git("add","--",rel)
+        if git("status","--porcelain","--",rel).stdout.strip():
+            git("-c","user.name=Research Lab","-c","user.email=research-lab@users.noreply.github.com","commit","-m","Update VKR literature analysis","--",rel)
+        git("push","origin","HEAD:main")
+        log("PUBLISHED "+rel)
+    except Exception as e:
+        log("PUBLISH ERROR: "+type(e).__name__+"; local report retained")
 
 def cycle():
     log("START RESEARCH CYCLE")
-    publish()
     try:
         huggingface()
     except Exception as e:
@@ -139,7 +161,6 @@ def cycle():
         try:
             log("ANALYZING "+row[1])
             analyze(row)
-            publish()
         except Exception as e:
             log("ANALYSIS ERROR: "+type(e).__name__)
     publish()
