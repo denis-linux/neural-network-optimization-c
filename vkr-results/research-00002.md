@@ -70,6 +70,93 @@ https://arxiv.org/abs/2612.17181
 
 Modern 3D generative models produce realistic meshes, radiance fields, and Gaussian splats, but these outputs lack explicit structure for editing, simulation, and manufacturing. 3D coding instead represents spatial and dynamic content as executable programs that host software turns into geometry, appearance, and behavior. The field is growing quickly yet remains scattered across communities, with no shared formulation or evaluation standard. This paper places 3D coding under a unified formulation and taxonomy covering sketches, parametric CAD, procedural geometry, shaders, articulated physics, interactive scenes, animation scripts, and world-state transitions. For generation, reconstruction, editing, and library learning, we relate code pretraining, supervised fine-tuning, execution-guided reinforcement learning, and differentiable or symbolic search to multi-turn coding agents and Code World Models. We catalog 50 datasets and 71 benchmarks, identify four factors that make reported scores hard to compare (execution filtering, extra target cues, shared procedural templates, and geometric normalization), and propose a counterfactual protocol that tests whether generated programs keep their design intent after edits. Finally, we analyze applications in engineering, BIM, robotics and autonomous driving, Web 3D and games, and visual media, and discuss open problems in frontier models, fast and deliberative inference, data scaling, evaluation, and links to native 3D generation, video world models, and embodied AI.
 
+<!-- paper-id: arxiv:2612.16496 -->
+## Unlocking Compositional Visual Generation via Reinforcement Learning
+https://arxiv.org/abs/2612.16496
+
+### Проблема  
+Текущие модели text‑to‑image (T2I) плохо генерируют сложные сцены с несколькими объектами и их взаимосвязями. При обучении с помощью RL часто возникает «reward hacking» – модель учится обходить награды, а не действительно улучшать композицию.
+
+### Концепция  
+Imago – это «post‑training» рецепт, основанный на онлайн‑RL, который активирует скрытые композиционные способности уже обученных T2I‑моделей. Ключевые элементы:  
+1. **ProbScore** – оценка качества сцены, основанная на вероятностях компактного мультимодального LLM (MLLM), без дополнительного обучения.  
+2. **Сценарий‑корпус** – набор prompt‑ов, сформированных как сцена‑графы, которые служат средой RL.  
+3. **Двухэтапный курс** – сначала «короткие» сцены, затем «длинные» (с большим числом объектов).  
+4. **Prefix‑sharing tree sampling + feature‑modulation + velocity‑norm regularization** – методы, снижающие вычислительные затраты и повышающие разнообразие.
+
+### Как работает  
+1. **Инициализация**: берётся предобученная T2I‑модель (2‑8 B параметров).  
+2. **Обучение RL**: в каждом шаге модель генерирует изображение по prompt из сцена‑графа, получает reward от ProbScore, обновляет политику.  
+3. **Курс обучения**: сначала обучаем на коротких prompt‑ах (1–3 объекта), затем переходим к длинным (4–6 объектов).  
+4. **Сэмплинг**: при генерации используем prefix‑sharing tree, чтобы уменьшить количество уникальных префиксов и тем самым ускорить rollout.  
+5. **Регуляризация**: нормируем скорость градиента, чтобы избежать скачков и повысить стабильность.
+
+### Результаты авторов  
+- На открытых benchmark‑ах (с учётом длины prompt) Imago‑6B и Imago‑8B достигают state‑of‑the‑art по композиционным метрикам, при этом сохраняют визуальную привлекательность.  
+- По сравнению с Nano‑Banana~2 модель приближается к её качеству, но с более крупным backbone.  
+- Вычислительные затраты сокращаются благодаря tree‑sampling и feature‑modulation, но точных цифр в статье нет.
+
+### Ограничения  
+- Требуется доступ к MLLM для ProbScore; его размер и совместимость с целевой платформой не уточнено.  
+- RL‑обучение всё ещё требует значительных GPU‑ресурсов (потенциально > 8 GB VRAM).  
+- Нет доказательств работы на мобильных/NPU‑платформах.  
+- Возможна переобученность на специфичных сценах, если corpus не репрезентативен.
+
+### Практическое применение  
+1. **Встроенный слой генерации сцен в AR‑приложениях**  
+   - *Задача*: динамическая генерация фонов с несколькими объектами.  
+   - *Встроить*: RL‑обновляемый генератор как отдельный слой после базовой T2I‑модели.  
+   - *Ожидаемый эффект*: более реалистичные композиции без ручного редактирования.  
+   - *Ограничения*: требуется GPU‑поддержка; задержка ~ 200 мс.  
+
+2. **Пост‑обработка изображений в редакторах**  
+   - *Задача*: улучшение композиции существующего изображения.  
+   - *Встроить*: ProbScore‑based RL‑плагин, который корректирует prompt и генерирует улучшенную версию.  
+   - *Ожидаемый эффект*: автоматическое добавление/перемещение объектов для баланса сцены.  
+   - *Ограничения*: зависит от качества исходного prompt‑а.  
+
+3. **Интерактивные генераторы контента для игр**  
+   - *Задача*: создание уровней с несколькими объектами в реальном времени.  
+   - *Встроить*: RL‑обученный генератор в pipeline уровня.  
+   - *Ожидаемый эффект*: более разнообразные и сбалансированные сцены.  
+   - *Ограничения*: высокая нагрузка на CPU/GPU, возможна задержка при генерации больших сцен.  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Возможно | Модель генерирует изображения, но требует GPU. |
+| LLM/NLP | Да | Используется MLLM для оценки. |
+| Embedded/MCU | Нет | Требует больших моделей и GPU. |
+| Mobile | Возможно | При использовании небольших backbones и оптимизированного RL, но не доказано. |
+| Robotics | Возможно | Для генерации сцен в симуляторах, но требует GPU. |
+| CPU inference | Возможно | При оптимизации, но скорость может быть низкой. |
+| GPU/NPU inference | Да | Основная целевая платформа. |
+| Training | Да | RL‑обучение проводится на GPU. |
+| Memory | Возможно | Потребность в 2–8 B параметров, но можно уменьшить. |
+| Energy efficiency | Неясно | Нет данных о энергопотреблении. |
+| Architectures | Да | Предлагается новая RL‑архитектура. |
+| Audio/Speech | Нет | Не относится к задаче. |
+| Time series | Нет | Не применимо. |
+| Generative AI | Да | Является генеративной моделью. |
+| Reinforcement learning | Да | Основной метод. |
+| Scientific ML | Нет | Нет прямой связи. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: предобученная T2I‑модель без RL (например, Stable Diffusion 2B).  
+- **Изменение**: применить Imago‑2B с ProbScore и двухэтапным курсом.  
+- **Датасет**: сцена‑графы из COCO‑Stuff, разбитые по длине prompt (1–3, 4–6 объектов).  
+- **Метрики**:  
+  1. **Композиционный FID** – сравнение распределения сцен.  
+  2. **Prompt‑to‑image alignment** (CLIP‑score).  
+  3. **Время генерации** (ms).  
+- **Критерий успеха**: ≥ 10 % улучшение композиционного FID при не более чем 20 % увеличении времени генерации.  
+- **Проверка**: провести 5‑разное кросс‑валидацию по разным подмножествам prompt‑ов, чтобы убедиться в устойчивости.
+
+**Исходная аннотация (EN):**
+
+We introduce Imago, an online reinforcement learning (RL) post-training recipe for compositional text-to-image (T2I) generation. While online RL can unlock latent compositional capability in pretrained T2I models, prior work centers on policy objectives and leaves evaluation, rewards, prompt corpora, and rollout sampling insufficiently explored. We first audit existing benchmarks and aesthetic metrics to build a length-stratified evaluation suite with an independent visual-appeal metric. Under this controlled protocol, preference-trained rewards may induce reward hacking; what works instead is zero-shot probability-weighted scoring (ProbScore) from a compact multimodal LLM (MLLM), which outperforms preference-trained and prompt-likelihood rewards without requiring larger backbones. Treating the prompt corpus as the RL environment, we construct scene-graph-controlled corpora and show that a two-stage short-to-long curriculum outperforms single-stage training and naive mixing. To improve rollout efficiency and diversity, we combine prefix-sharing tree sampling with training-free feature modulation and velocity norm regularization, cutting compute and gradient variance while raising accuracy. Collectively, applying this recipe yields Imago-2B, -4B, -6B, and -8B without sacrificing visual appeal, establishing open-source state-of-the-art results at 6B and 8B while closely approaching Nano-Banana~2. We release our code, prompt corpora, evaluation infrastructure, and model weights as an open recipe for T2I RL post-training.
+
 <!-- paper-id: arxiv:2612.17232 -->
 ## EfficientStream: Towards Real-Time Streaming Video Understanding on Mobile Devices
 https://arxiv.org/abs/2612.17232
