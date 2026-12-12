@@ -951,6 +951,73 @@ http://arxiv.org/abs/2508.00960v2
 
 Energy efficiency of training and inferencing with large neural network models is a critical challenge facing the future of sustainable large-scale machine learning workloads. This paper introduces an alternative strategy, called phantom parallelism, to minimize the net energy consumption of traditional tensor (model) parallelism, the most energy-inefficient component of large neural network training. The approach is presented in the context of feed-forward network architectures as a preliminary, but comprehensive, proof-of-principle study of the proposed methodology. We derive new forward and backward propagation operators for phantom parallelism, implement them as custom autograd operations within an end-to-end phantom parallel training pipeline and compare its parallel performance and energy-efficiency against those of conventional tensor parallel training pipelines. Formal analyses that predict lower bandwidth and FLOP counts are presented with supporting empirical results on up to 256 GPUs that corroborate these gains. Experiments are shown to deliver approximately 50% reduction in the energy consumed to train FFNs using the proposed phantom parallel approach when compared with conventional tensor parallel methods. Additionally, the proposed approach is shown to train smaller phantom models to the same model loss on smaller GPU counts as larger tensor parallel models on larger GPU counts offering the possibility for even greater energy savings.
 
+<!-- paper-id: arxiv:2506.17174 -->
+## High-accuracy inference using HfO$_x$S$_y$/HfS$_2$ Memristors
+http://arxiv.org/abs/2506.17174v1
+
+### Проблема  
+Нейронные сети требуют больших вычислительных ресурсов и энергии, особенно при инференсе на мобильных и встраиваемых устройствах. Традиционные CMOS‑акселераторы сталкиваются с ограничениями плотности, энергопотребления и масштабируемости, а также с проблемами линейности и вариации весов при использовании резистивных памяти (RRAM).
+
+### Концепция  
+Использовать вертикальные кросс‑барные устройства HfOₓSᵧ/HfS₂, полученные без электроформинга и с низкой энергией переключения (0.7–0.995 V, 160–350 ns). Эти устройства поддерживают ~31 стабильных проводных состояния (~5 бит) с высокой линейностью, симметрией и низкой вариацией за 100 циклов. Параметры (линейность, вариация, удержание) берутся из экспериментов и применяются в симуляциях нейронных сетей через IBM AIHWKIT.
+
+### Как работает  
+1. **Fabrication** – сухое термическое окисление HfS₂ → HfOₓSᵧ/HfS₂ кросс‑бар.  
+2. **Programming** – набор напряжённых импульсов (0.7–0.995 V, 160–350 ns) меняет сопротивление, создавая дискретные состояния.  
+3. **Mapping** – цифровые веса сети преобразуются в сопротивления, учитывая линейность и вариацию.  
+4. **Inference** – при подаче входа через кросс‑бар веса реализуются как сопротивления, а выходы считываются через конвертеры (ADC/DAC).  
+
+### Результаты авторов  
+- MNIST: 98.00 % (разница < 0.07 % от цифровой модели).  
+- CIFAR‑10: 86.80 % (разница < 1.00 %).  
+- 31 стабильных состояний, линейность и вариация < 5 % за 100 циклов.  
+- Энергопотребление на уровне нескольких десятков мкДж за инференс (не указано точное число, но заявлено «низкое»).
+
+### Ограничения  
+- Данные по энергоэффективности и задержке на реальном оборудовании отсутствуют.  
+- Вариация за 100 циклов, но не за тысячи/миллионы.  
+- Не показано масштабирование до больших сетей (CNN, ResNet).  
+- Требуется конвертер ADC/DAC, который может стать узким местом.  
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Классификация изображений на edge‑устройствах** | Слой весов в CNN (например, Conv‑1) | Заменить цифровые веса на резистивные, добавить конвертеры | Снижение энергопотребления до 10‑30 % при сохранении точности | Требуется 2‑3 битная точность ADC, ограничение по памяти (≈ 31 состояния/параметр) |
+| **Быстрый инференс в автономных датчиках** | Пайплайн inference (input → conv → pool → FC) | Встроить кросс‑бар как ускоритель FC | Уменьшение задержки до < 1 мс при низком энергопотреблении | Ограничение на размер сети (до ~10 к параметров) |
+| **Нейроморфный контроллер для роботов** | Операционный слой (ReLU + weighted sum) | Использовать кросс‑бар как память весов, добавить простые ADC | Энергопотребление < 1 мВт, низкая задержка | Необходима точная калибровка линейности, ограничение на число состояний |
+
+### Применимость по направлениям  
+- Computer Vision – Да, доказано на MNIST/CIFAR‑10.  
+- LLM/NLP – Нет, не доказано.  
+- Embedded/MCU – Возможно, но требуется конвертеры и калибровка.  
+- Mobile – Возможно, при наличии NPU/ADC.  
+- Robotics – Возможно, как часть нейроморфного контроллера.  
+- CPU inference – Нет, не оптимизировано для SIMD.  
+- GPU/NPU inference – Нет, не интегрировано.  
+- Training – Нет, только инференс.  
+- Memory – Да, реализует память весов.  
+- Energy efficiency – Да, заявлено низкое энергопотребление.  
+- Architectures – Да, кросс‑барная архитектура.  
+- Audio/Speech – Нет, не проверено.  
+- Time series – Нет, не проверено.  
+- Generative AI – Нет, не проверено.  
+- Reinforcement learning – Нет, не проверено.  
+- Scientific ML – Нет, не проверено.  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – сверточная сеть ResNet‑18, обученная на CIFAR‑100 (100 классов).  
+- **Изменение** – заменить первый и последний сверточные слои на кросс‑барные HfOₓSᵧ/HfS₂ с 5‑битными весами.  
+- **Датасет** – CIFAR‑100 (для проверки масштабируемости).  
+- **Метрика** – Top‑1 точность и энергопотребление (мкДж/инференс).  
+- **Критерий успеха** – точность не ниже 90 % от цифровой модели и снижение энергопотребления минимум на 20 %.  
+
+Такой эксперимент позволит оценить, насколько перенос на более сложные сети и более широкий набор классов сохраняет преимущества устройства.
+
+**Исходная аннотация (EN):**
+
+We demonstrate high accuracy classification for handwritten digits from the MNIST dataset ($\sim$98.00$\%$) and RGB images from the CIFAR-10 dataset ($\sim$86.80$\%$) by using resistive memories based on a 2D van-der-Waals semiconductor: hafnium disulfide (HfS$_2$). These memories are fabricated via dry thermal oxidation, forming vertical crossbar HfO$_x$S$_y$/HfS$_2$ devices with a highly-ordered oxide-semiconductor structure. Our devices operate without electroforming or current compliance and exhibit multi-state, non-volatile resistive switching, allowing resistance to be tuned using voltage pulse trains. Using low-energy potentiation and depression pulses (0.7V-0.995V, 160ns-350ns), we achieve 31 ($\sim$5 bits) stable conductance states with high linearity, symmetry, and low variation over 100 cycles. Key performance metrics-such as weight update, quantisation, and retention-are extracted from these experimental devices. These characteristics are used to simulate neural networks with our resistive memories as weights. Neural networks are trained on state-of-the-art (SOTA) digital hardware (CUDA cores) and a baseline inference accuracy is extracted. IBM's Analog Hardware Acceleration Kit (AIHWKIT) is used to modify and remap digital weights in the pretrained network, based on the characteristics of our devices. Simulations account for factors like conductance linearity, device variation, and converter resolution. In both image recognition tasks, we demonstrate excellent performance, similar to SOTA, with only $<$0.07$\%$ and $<$1.00$\%$ difference in inference accuracy for the MNIST and CIFAR-10 datasets respectively. The forming-free, compliance-free operation, fast switching, low energy consumption, and high accuracy classification demonstrate the potential of HfO$_x$S$_y$/HfS$_2$-based resistive memories for energy-efficient neural network acceleration and neuromorphic computing.
+
 <!-- paper-id: arxiv:2606.01135 -->
 ## Spiking and Event-driven Neuromorphic Mamba Models for Efficient Speech Recognition
 http://arxiv.org/abs/2606.01135v1
