@@ -85,6 +85,74 @@ http://arxiv.org/abs/2605.09345v1
 
 We identify a Selection Plateau phenomenon in one-shot neural network pruning: all rank-monotone weight scorers converge to identical accuracy at fixed sparsity, independent of functional form. We propose the Sparsity-Information-Complexity Spectrum (SICS) hypothesis: a sparsity-dependent minimum feature complexity kappa(S) governs plateau escape, with kappa=0 sufficient at low sparsity (S<0.65), kappa=1 dominant at critical sparsity (S~0.7), and kappa=2 necessary at extreme sparsity (S>0.75). On ViT-Small/CIFAR-10, testing nine feature classes across four sparsities, smooth non-monotone features provide +6.6% escape at S=0.7, while only raw features with high-frequency wiggle escape at S=0.8 (+2.6%). A fake non-monotone scorer underperforms the gradient baseline, indicating the requirement is magnitude-independent non-monotonicity. A handcrafted Gaussian bump achieves only +0.006 escape vs. chaos-derived +0.046, indicating rank-alignment is necessary but insufficient. SICS provides a unifying explanation for the performance clustering of diverse pruning methods and suggests that future selection algorithms should adapt feature complexity to target sparsity.
 
+<!-- paper-id: arxiv:2604.05856 -->
+## Task-Aware Hybrid QUBO Optimization for Structured Neural Network Pruning
+http://arxiv.org/abs/2604.05856v2
+
+### Проблема  
+Структурное обрезание (pruning) сверточных сетей часто опирается на независимые оценки важности фильтров или упрощённые цели, что приводит к неэффективному выбору масок и ухудшению качества модели.
+
+### Концепция  
+Предлагается гибридный QUBO‑фреймворк, в котором линейный член задачи содержит чувствительность к задаче (Taylor‑ и Weight‑Fisher), а квадратичные взаимодействия учитывают сходство активаций. Вместо явного штрафа за cardinality используется бинарный поиск коэффициента «capacity incentive», чтобы достичь желаемого количества оставшихся фильтров.
+
+### Как работает  
+1. **Формулировка QUBO** – бинарные переменные обозначают, сохраняется ли фильтр.  
+2. **Линейный член** – суммирует чувствительность к задаче.  
+3. **Квадратичный член** – добавляет взаимодействия между фильтрами, основанные на сходстве активаций.  
+4. **Бинарный поиск** – находит коэффициент, при котором решение содержит нужное число фильтров.  
+5. **Tensor‑Train (TT) уточнение** – после получения маски из QUBO запускается градиент‑бесконтрольный вероятностный оптимизатор, который ищет улучшения по метрике задачи.
+
+### Результаты авторов  
+На задаче SIDD (denoising) и модели Half‑UNet Hybrid QUBO превосходит базовые Taylor‑ и L1‑QUBO по PSNR и SSIM при заданном уровне pruning. Мульти‑seed эксперименты показывают устойчивость, а TT‑уточнение становится более полезным при росте размера задачи.
+
+### Ограничения  
+- **Вычислительная нагрузка**: решение QUBO и TT‑уточнение требуют значительных ресурсов (GPU/CPU).  
+- **Переход на продакшн**: маски‑базированное pruning усложняет интеграцию в существующие пайплайны.  
+- **Обобщаемость**: доказано только для задачи denoising и конкретной архитектуры.
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------|--------------|--------------|------------------|-------------|--------------|
+| **Vision – сегментация** | Уменьшение модели DeepLabV3+ для мобильного сегментирования | Слой `Conv2d` (структурный pruning) | Маска фильтров, применяемая перед обучением | Снижение FLOPs на 30‑40 %, сохранение IoU > 90 % | Требует GPU для решения QUBO, TT‑уточнение | GPU (NVIDIA RTX 3090) |
+| **Embedded – MCU** | Уменьшение Tiny‑Yolo для IoT‑детекции | Полностью заменяемый блок `Conv2d` | Маска, экспортируемая в фиксированную точку | Уменьшение памяти на 50 %, ускорение inference на 2× | Ограничения памяти и вычислений, QUBO‑решение не на MCU | ARM Cortex‑M7 + FPGA |
+| **Mobile – NPU** | Оптимизация MobileNetV3 для AR‑приложения | Слой `DepthwiseConv2d` | Маска, интегрируемая в NPU‑runtime | Снижение энергопотребления на 20 %, сохранение Top‑1 > 70 % | Необходима поддержка QUBO‑масок в NPU‑runtime | Android‑NPU (Qualcomm Hexagon) |
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Возможно | Метод ориентирован на структурный pruning, но доказан только для denoising. |
+| LLM/NLP | Нет | Нет доказательств эффективности для трансформеров. |
+| Embedded/MCU | Возможно | Маски можно экспортировать, но решение QUBO требует внешнего оборудования. |
+| Mobile | Возможно | Подходит для мобильных CNN, но требует поддержки масок в runtime. |
+| Robotics | Нет | Не исследовано. |
+| CPU inference | Возможно | QUBO‑решение можно выполнять на CPU, но TT‑уточнение тяжёлое. |
+| GPU/NPU inference | Да | QUBO и TT‑уточнение обычно выполняются на GPU/NPU. |
+| Training | Да | Используется в процессе обучения для выбора масок. |
+| Memory | Да | Маски уменьшают память, но требуют хранения дополнительной информации. |
+| Energy efficiency | Возможно | Снижение FLOPs может уменьшить энергию, но QUBO‑решение потребляет энергию. |
+| Architectures | Нет | Доказан только для конкретных CNN. |
+| Audio/Speech | Нет | Нет экспериментов. |
+| Time series | Нет | Нет доказательств. |
+| Generative AI | Нет | Нет исследований. |
+| Reinforcement learning | Нет | Нет доказательств. |
+| Scientific ML | Нет | Нет исследований. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – стандартный L1‑pruning на модели EfficientNet‑B0 для задачи классификации ImageNet.  
+- **Изменение** – применение Hybrid QUBO с линейным членом, основанным на Weight‑Fisher, и квадратичным членом, основанным на сходстве активаций.  
+- **Датасет** – ImageNet‑2012 (train/val).  
+- **Метрика** – Top‑1 accuracy и FLOPs.  
+- **Критерий успеха** – сохранение Top‑1 accuracy ≥ 84 % при уменьшении FLOPs ≥ 30 %.  
+- **Проверка** – провести 5‑разное семя, оценить стандартное отклонение.  
+- **Оценка** – сравнить время решения QUBO и TT‑уточнения на GPU.  
+
+Если эксперимент покажет, что Hybrid QUBO достигает заявленных метрик, это будет подтверждением переносимости идеи на более широкие задачи. Если нет – необходимо уточнить, какие части формулировки не работают вне denoising.
+
+**Исходная аннотация (EN):**
+
+Neural network pruning can be formulated as a combinatorial optimization problem, yet many existing approaches rely on independent filter-importance scores or simplified objective functions. In this work, we propose a Hybrid Quadratic Unconstrained Binary Optimization (QUBO) framework for structured filter pruning that combines task-aware sensitivity information with interactions between candidate filters. The formulation incorporates first-order Taylor sensitivity and Weight-Fisher sensitivity into the linear component of the objective and can additionally incorporate activation similarity into the quadratic interactions. To control the target pruning cardinality without introducing an explicit quadratic cardinality penalty, we use a binary search over the capacity incentive to identify a coefficient that empirically yields the target pruning cardinality. We further investigate a two-stage QUBO-Tensor-Train refinement strategy in which the QUBO solution initializes a gradient-free probabilistic optimizer to search for improved pruning masks using the downstream metric. Experiments on the SIDD image denoising task and a Half-UNet model show that the Hybrid QUBO achieves higher PSNR and SSIM than the evaluated Taylor and L1-based QUBO baselines at the studied pruning target. Multi-seed experiments under a fixed dataset protocol are used to assess robustness, while controlled sub-problem experiments demonstrate that Tensor-Train refinement becomes increasingly valuable as the combinatorial problem size grows. The results support Hybrid QUBO as a task-aware structured pruning framework for the evaluated setting, while also highlighting the computational and deployment limitations of mask-based pruning.
+
 <!-- paper-id: arxiv:2105.10842 -->
 ## Toolbox Spotter: A Computer Vision System for Real World Situational Awareness in Heavy Industries
 http://arxiv.org/abs/2105.10842v1
