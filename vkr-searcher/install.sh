@@ -5,7 +5,9 @@ ROOT="$HOME/vkr-searcher"
 mkdir -p "$ROOT"
 chmod 700 "$ROOT"
 install -m 700 "$(dirname "$0")/research.py" "$ROOT/research.py"
-python3 -m py_compile "$ROOT/research.py"
+install -m 700 "$(dirname "$0")/publish_reports.py" "$ROOT/publish_reports.py"
+install -m 700 "$(dirname "$0")/reviewer.py" "$ROOT/reviewer.py"
+python3 -m py_compile "$ROOT/research.py" "$ROOT/publish_reports.py" "$ROOT/reviewer.py"
 command -v gigacode >/dev/null
 if [ ! -s "$ROOT/vkr.txt" ]; then
 cat > "$ROOT/vkr.txt" <<'EOF'
