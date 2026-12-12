@@ -346,3 +346,65 @@ http://arxiv.org/abs/2309.05829v1
 **Исходная аннотация (EN):**
 
 The introduction of robust backbones, such as Vision Transformers, has improved the performance of object tracking algorithms in recent years. However, these state-of-the-art trackers are computationally expensive since they have a large number of model parameters and rely on specialized hardware (e.g., GPU) for faster inference. On the other hand, recent lightweight trackers are fast but are less accurate, especially on large-scale datasets. We propose a lightweight, accurate, and fast tracking algorithm using Mobile Vision Transformers (MobileViT) as the backbone for the first time. We also present a novel approach of fusing the template and search region representations in the MobileViT backbone, thereby generating superior feature encoding for target localization. The experimental results show that our MobileViT-based Tracker, MVT, surpasses the performance of recent lightweight trackers on the large-scale datasets GOT10k and TrackingNet, and with a high inference speed. In addition, our method outperforms the popular DiMP-50 tracker despite having 4.7 times fewer model parameters and running at 2.8 times its speed on a GPU. The tracker code and models are available at https://github.com/goutamyg/MVT
+
+<!-- paper-id: arxiv:2309.01310 -->
+## ExMobileViT: Lightweight Classifier Extension for Mobile Vision Transformer
+http://arxiv.org/abs/2309.01310v1
+
+### Проблема  
+Мобильные Vision Transformer (ViT), построенные на MobileNet‑базе (например, MobileViT‑S), уступают оригинальному ViT по точности, хотя и обладают низкой вычислительной нагрузкой. Не хватает информации из ранних слоёв внимания, которая могла бы усилить классификатор.
+
+### Концепция  
+ExMobileViT хранит усреднённые признаки из ранних этапов внимания и вставляет их в полностью связанный слой финального классификатора, расширяя число каналов. Это добавляет «индуктивный смещение» без существенного роста параметров и вычислений.
+
+### Как работает  
+1. **Сбор признаков** – на каждом из первых нескольких слоёв внимания берётся среднее по пространству (average pooling) для разных масштабов.  
+2. **Расширение каналов** – полученные векторы конкатенируются и добавляются к входу последнего FC‑слоя, увеличивая его размерность.  
+3. **Обучение** – модель обучается как обычно, но теперь финальный классификатор использует как собственные признаки, так и агрегированные ранние признаки.
+
+### Результаты авторов  
+На ImageNet ExMobileViT показывает заметное улучшение точности по сравнению с базовыми MobileViT, при добавлении ~5 % параметров. Конкретные цифры (top‑1, top‑5) не приведены в аннотации.
+
+### Ограничения  
+- Улучшение ограничено только классификацией; влияние на другие задачи (детекция, сегментация) не исследовано.  
+- Добавление ранних признаков увеличивает размер FC‑слоя, что может повлиять на память и время инференса, особенно на MCU.  
+- Нет доказательств, что подход работает на других архитектурах ViT (не MobileViT).
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Классификация изображений на смартфоне** | Финальный классификатор MobileViT‑S | Добавить слой усреднённых ранних признаков | Увеличение точности без заметного роста FLOP | Потребуется небольшое увеличение памяти (≈5 %) |
+| **Видеоклассификация на edge‑устройстве** | Последний FC‑слой модели, обрабатывающей ключевые кадры | Встроить усреднённые признаки из первых 3‑4 кадров | Улучшение устойчивости к шуму и изменению сцены | Дополнительная задержка из‑за pooling |
+| **Интеграция в pipeline IoT‑камеры** | Финальный классификатор, работающий на ARM‑CPU | Добавить расширение каналов | Повышение точности при сохранении низкой энергопотребляемости | Ограничения памяти на Cortex‑M (необязательно) |
+
+### Применимость по направлениям  
+- Computer Vision – Да – прямое улучшение классификации.  
+- LLM/NLP – Нет – метод специфичен для ViT.  
+- Embedded/MCU – Возможно – небольшое увеличение параметров, но может выйти за пределы памяти.  
+- Mobile – Да – ориентирован на мобильные ViT.  
+- Robotics – Возможно – если задача сводится к классификации изображений.  
+- CPU inference – Да – добавление небольших операций pooling.  
+- GPU/NPU inference – Да – простые операции, легко ускоряются.  
+- Training – Да – не требует дополнительных ресурсов.  
+- Memory – Нет – увеличивает размер FC‑слоя.  
+- Energy efficiency – Возможно – небольшое увеличение вычислений, но незначительно.  
+- Architectures – Да – применимо к MobileViT‑S и, возможно, к другим Mobile‑ViT.  
+- Audio/Speech – Нет – не применимо.  
+- Time series – Нет – не исследовано.  
+- Generative AI – Нет – не подходит.  
+- Reinforcement learning – Нет – не исследовано.  
+- Scientific ML – Нет – не исследовано.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – MobileViT‑S без Ex‑слоя, обученный на ImageNet.  
+- **Изменение** – добавить Ex‑слой (усреднённые признаки из первых 4 слоёв внимания).  
+- **Датасет** – ImageNet‑2012, дополнительно к нему CIFAR‑10/100 для проверки переносимости.  
+- **Метрики** – top‑1 accuracy, FLOP, параметры, latency на ARM‑CPU и NPU.  
+- **Критерий успеха** – ≥1 % прирост top‑1 accuracy при <10 % увеличении FLOP и <5 % увеличении latency.  
+
+Если эксперимент не даст прироста, можно проверить, не зависят ли результаты от конкретного набора ранних слоёв или от размера pooling.
+
+**Исходная аннотация (EN):**
+
+The paper proposes an efficient structure for enhancing the performance of mobile-friendly vision transformer with small computational overhead. The vision transformer (ViT) is very attractive in that it reaches outperforming results in image classification, compared to conventional convolutional neural networks (CNNs). Due to its need of high computational resources, MobileNet-based ViT models such as MobileViT-S have been developed. However, their performance cannot reach the original ViT model. The proposed structure relieves the above weakness by storing the information from early attention stages and reusing it in the final classifier. This paper is motivated by the idea that the data itself from early attention stages can have important meaning for the final classification. In order to reuse the early information in attention stages, the average pooling results of various scaled features from early attention stages are used to expand channels in the fully-connected layer of the final classifier. It is expected that the inductive bias introduced by the averaged features can enhance the final performance. Because the proposed structure only needs the average pooling of features from the attention stages and channel expansions in the final classifier, its computational and storage overheads are very small, keeping the benefits of low-cost MobileNet-based ViT (MobileViT). Compared with the original MobileViTs on the ImageNet dataset, the proposed ExMobileViT has noticeable accuracy enhancements, having only about 5% additional parameters.
