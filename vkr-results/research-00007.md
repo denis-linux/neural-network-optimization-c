@@ -466,3 +466,90 @@ http://arxiv.org/abs/2606.18122v1
 **Исходная аннотация (EN):**
 
 Embedded machine learning moves inference from cloud services to resource-constrained devices that must acquire data, preprocess signals, run a model, and act within tight limits on memory, energy, and latency. This paper presents a systems-oriented synthesis of an embedded machine-learning workflow for microcontroller-class platforms. The emphasis is placed on engineering decisions that are often hidden in generic machine-learning introductions: sampling and buffering, feature extraction as dimensionality reduction, validation under class imbalance, model/runtime co-design, and streaming deployment. Two representative signal families are used throughout the paper. The first is inertial motion recognition, where a two-second, three-axis accelerometer window is transformed from raw samples into root-mean-square and spectral features before classification. The second is keyword spotting, where audio is sampled, anti-aliased, transformed into mel-frequency cepstral coefficients, and processed by a compact one-dimensional convolutional network. The paper concludes with practical design rules for robust on-device inference, including data curation, quantization, thresholding, scheduling, and field monitoring.
+
+<!-- paper-id: arxiv:2604.07322 -->
+## Explicit Electric Potential-Embedded Machine Learning Framework: A Unified Description from Atomic to Electronic Scales
+http://arxiv.org/abs/2604.07322v2
+
+### Проблема  
+Моделирование электрокинетических интерфейсов требует одновременного расчёта атомных сил и распределения электронной плотности при заданном электрическом потенциале. Традиционные методы (CP‑AIMD) медленны и требуют большого количества точек расчёта, что ограничивает масштаб и длительность симуляций.
+
+### Концепция  
+Объединённая «Explicit Electric Potential‑Embedded Machine Learning Framework» (EE‑PE‑MLF) сочетает:
+1. **Hy‑DFT** – генерацию данных с контролем потенциала, уменьшающую число точек расчёта.  
+2. **PE‑MACE** – эквивариантный графовый нейросетевой потенциал, предсказывающий атомные силы при заданном потенциале.  
+3. **PE‑EDP** – отдельный графовый модуль, предсказывающий электронную плотность при любом потенциале, что позволяет компенсировать ограничения PE‑MACE в описании сил.
+
+### Как работает  
+- **Hy‑DFT**: в ходе CP‑AIMD динамически корректирует потенциал, удерживая его постоянным, и генерирует наборы координат, сил и плотностей.  
+- **PE‑MACE**: обучается на этих данных, принимая вектор потенциала как дополнительный вход, и выдаёт предсказания сил.  
+- **PE‑EDP**: использует аналогичную архитектуру, но выводит плотность электронной плотности, позволяя получить распределение зарядов и Bader‑анализ без прямого DFT‑расчёта.
+
+### Результаты авторов  
+- PE‑MACE и PE‑EDP демонстрируют высокую точность на обучающем и тестовом наборе для Pt(111)/вода.  
+- Результирующие радиальные распределительные функции (RDF) из CP‑MLMD совпадают с CP‑AIMD.  
+- Планарные профили зарядов и Bader‑анализ из PE‑EDP согласуются с DFT‑значениями.  
+- Долгосрочные симуляции показывают потенциал‑зависимую реорганизацию межфазной воды.
+
+### Ограничения  
+- Данные и модели ограничены конкретным интерфейсом Pt(111)/вода; перенос на другие материалы не подтверждён.  
+- PE‑EDP требует значительных ресурсов для обучения из‑за предсказания плотности.  
+- Нет публичных оценок производительности на мобильных/embedded платформах.  
+
+### Практическое применение  
+1. **Симуляция электролит‑электродных реакций**  
+   - *Задача*: предсказать кинетику и структуру активной зоны при заданном потенциале.  
+   - *Встроить*: PE‑MACE как слой в пакетах MD (LAMMPS/ASE), PE‑EDP для расчёта локальных зарядов.  
+   - *Ожидаемый эффект*: ускорение расчётов на 10‑100× по сравнению с CP‑AIMD, сохранение точности.  
+   - *Ограничения*: требуется GPU‑сервер для обучения/инференса; память ~10 GB.  
+
+2. **Оптимизация электродных материалов**  
+   - *Задача*: быстро оценить влияние модификаций поверхности (допинг, наноструктуры) на распределение зарядов.  
+   - *Встроить*: PE‑EDP в pipeline генерации структур → предсказание плотности → анализ Bader.  
+   - *Ожидаемый эффект*: сокращение времени от модели до аналитических данных до часов.  
+   - *Ограничения*: модели не обучены на новых материалов, требуется дообучение.  
+
+3. **Разработка протоколов заряда/разряда**  
+   - *Задача*: моделировать динамику ионов в электролите при циклическом потенциале.  
+   - *Встроить*: PE‑MACE в MD‑пакет, PE‑EDP для расчёта локальных потенциалов.  
+   - *Ожидаемый эффект*: более реалистичное описание переноса зарядов.  
+   - *Ограничения*: высокая вычислительная нагрузка, требует параллелизации.  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | Модель ориентирована на физические данные, не на изображения. |
+| LLM/NLP | Нет | Нет связи с обработкой текста. |
+| Embedded/MCU | Нет | Требует GPU‑ресурсов, не подходит для MCU. |
+| Mobile | Нет | Потребность в больших графовых моделях. |
+| Robotics | Нет | Не относится к робототехнике. |
+| CPU inference | Возможно | На CPU можно запускать небольшие графовые сети, но производительность низкая. |
+| GPU/NPU inference | Да | Архитектура графовых сетей оптимизирована под GPU/NPU. |
+| Training | Да | Обучение требует GPU, но возможно на сервере. |
+| Memory | Нет | Требует больших объёмов памяти для графов и плотностей. |
+| Energy efficiency | Нет | Высокая энергопотребляемость GPU‑инференса. |
+| Architectures | Да | Модуль можно интегрировать в существующие MD‑архитектуры. |
+| Audio/Speech | Нет | Нет связи с аудио‑данными. |
+| Time series | Нет | Модель не предназначена для временных рядов. |
+| Generative AI | Нет | Не генерирует данные, а предсказывает физические свойства. |
+| Reinforcement learning | Нет | Нет взаимодействия с агентом. |
+| Scientific ML | Да | Явно научное приложение в области электрокинетики. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: классический CP‑AIMD на Pt(111)/вода при 0.5 V.  
+- **Изменение**: заменить CP‑AIMD на PE‑MACE + PE‑EDP, сохраняя тот же набор начальных координат.  
+- **Датасет**: 1000 конфигураций, полученных из 10 ps CP‑AIMD.  
+- **Метрики**:  
+  - Ошибка RMSD сил (PE‑MACE vs DFT).  
+  - Ошибка RMSD плотности (PE‑EDP vs DFT).  
+  - Время инференса на GPU.  
+- **Критерий успеха**:  
+  - Ошибка сил < 0.05 eV/Å и плотности < 0.02 e/Å³.  
+  - Сокращение времени на 10× по сравнению с CP‑AIMD.  
+
+Если результаты удовлетворяют критериям, это подтвердит переносимость метода на более широкие задачи электрокинетики.
+
+**Исходная аннотация (EN):**
+
+To further develop accurate and large-scale simulations of electrochemical interfaces, we propose a unified explicit electric potential framework to simultaneously predict atomic forces and electron density distributions. The framework consists of three components: data generation, model training, and application. The data generation component, implemented in Hy-DFT, efficiently regulates the potential during constant-potential ab initio molecular dynamics (CP-AIMD), reducing the number of single-point calculations required for convergence. The model training component includes two modules: Potential-Embedded MACE (PE-MACE) and Potential-Embedded Electron Density Prediction (PE-EDP). PE-MACE implements an explicit electric potential machine learning force field (EEP-MLFF) based on the MACE architecture. We develop PE-EDP to overcome the limitation of EEP-MLFF in describing atom forces. PE-EDP, also based on equivariant graph neural networks, predicts electron density distributions under arbitrary potentials. Using the Pt(111)/water interface as a model system, both PE-MACE and PE-EDP show high accuracy on training and test sets. Radial distribution functions from CP-MLMD agree well with CP-AIMD, and long-timescale simulations reveal potential-induced reorganization of interfacial water. Planar-integrated charge profiles and Bader analysis from PE-EDP are consistent with DFT results. These results demonstrate that the framework can simultaneously describe atomic dynamics and electron density distributions under arbitrary potentials, providing a useful tool for studying electrochemical interfaces.
