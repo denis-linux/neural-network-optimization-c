@@ -77,3 +77,88 @@ https://doi.org/10.58944/iabx6833
 **Исходная аннотация (EN):**
 
 The rapid expansion of Internet of Things (IoT) ecosystems has created an immediate need for intelligent security mechanisms that operate directly on devices, rather than relying solely on cloud-based analysis. Deploying artificial intelligence for network-based cyber threat detection offers lower latency, enhanced privacy, and reduced dependency, yet it also faces significant practical limitations. This paper examines the challenges of implementing reliable AI-based security detection on low-power IoT devices, such as microcontrollers, embedded sensors, and consumer-grade routers. Four interdependent challenge areas are analyzed: resource constraints, which limit model complexity through memory, computational, and power budgets; reliability and robustness, including model drift, false positive management, and adversarial manipulation of lightweight models; transparency and trust, stemming from the difficulty of explaining and auditing compressed models deployed in the field; and data governance, regarding the privacy implications of collecting behavioral telemetry from devices. The paper examines current approaches including TinyML, model quantization and pruning, behavioral anomaly detection, and energy-aware security policies and evaluates their maturity against reliability requirements arising from international AI governance frameworks. It concludes by outlining a research agenda for security mechanisms that treat energy consumption not merely as a constraint but also as a detection signal, positioning behavioral and energy-aware approaches as a promising direction for resource-constrained environments.
+
+<!-- paper-id: https://openalex.org/W7248865557 -->
+## Hamp-KD-TinyHar: Hardware-Aware Mixed-Precision Pruning and Validation-Safe Knowledge Distillation for Resource-Efficient Human Activity Recognition on TinyML Devices
+https://doi.org/10.58346/jowua.2026.i4.153
+
+### Проблема  
+Нужна точная распознавание человеческой активности (HAR) на устройствах с ограниченными ресурсами (память, вычисления, энергия). Сжатые модели теряют точность после прямого обрезания или квантования.
+
+### Концепция  
+Пайплайн из четырёх этапов:  
+1. Создание протокола данных без утечки и разделения по субъектам.  
+2. Передача знаний от временного учителя к компактному EdgeNeXt‑стилю ученику с помощью KD, вспомогательного внимания и передачи отношений.  
+3. Прогрессивное структурное канальное обрезание с физической компактизацией.  
+4. Выбор W4/W8 квантования по оценке чувствительности градиентом и обучение с учётом квантования.
+
+### Как работает  
+- **KD**: учитель (≈1.9 M параметров) обучает ученика (≈94 k) через потери внимания и отношения.  
+- **Channel pruning**: каналы удаляются постепенно, сохраняя структуру сети.  
+- **Quantization**: для каждого слоя рассчитывается «score» чувствительности, после чего назначается 4‑бит или 8‑бит.  
+- **Training**: используется quantization‑aware training, чтобы минимизировать падение точности.
+
+### Результаты авторов  
+- **HAMP‑Compact**: 93.42 % точность, 93.54 % Macro‑F1, 29 k параметров, 24.3 KB веса, 3.45 M MACs (≈15× сжатие).  
+- Сравнение с uncompressed student: 1.56 pp прирост F1, 93 % уменьшение памяти, 69 % уменьшение MACs.  
+- Сравнение с uniform‑INT8: 56 % меньше памяти, 43 % меньше MACs, F1 почти одинаково (‑0.074 pp, статистически незначимо).
+
+### Ограничения  
+- Тесты проводились только на UCI‑HAR (9 каналов, 128 сэмплов, 6 классов).  
+- Нет данных о работе на реальных IoT‑устройствах (ARM Cortex‑M, мобильные NPUs).  
+- Показатели энергоэффективности и латентности не измерены.  
+- Пороговое значение «seed variance» может отличаться при других данных.
+
+### Практическое применение  
+1. **Always‑on фитнес‑трекер**  
+   - *Задача*: классификация активности (сидение, ходьба, бег).  
+   - *Встроить*: слой квантованного EdgeNeXt‑стиля в RTOS‑runtime, заменив стандартный CNN.  
+   - *Ожидаемый эффект*: <25 KB памяти, <4 M MACs → <0.5 мВт энергопотребление, точность >93 %.  
+   - *Ограничения*: требуется поддержка 4‑битных операций на MCU (ARM Cortex‑M4/M7).  
+
+2. **Умный домашний датчик**  
+   - *Задача*: распознавание действий в помещении (вставание, сидение, приготовление пищи).  
+   - *Встроить*: компонент pruning‑aware quantization в pipeline Edge TPU (или аналогичный NPU).  
+   - *Ожидаемый эффект*: ускорение inference на 30 %, экономия памяти на 70 %.  
+   - *Ограничения*: NPU должен поддерживать 4‑битные MACs; иначе использовать 8‑бит.  
+
+3. **Встраиваемый мониторинг здоровья**  
+   - *Задача*: детекция падений у пожилых.  
+   - *Встроить*: модель в firmware MCU, заменив базовый LSTM.  
+   - *Ожидаемый эффект*: снижение задержки до <10 мс, экономия энергии.  
+   - *Ограничения*: отсутствие аппаратного ускорителя 4‑бит → возможна потеря точности.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Нет | Модель ориентирована на временные сигналы, не содержит сверточных блоков для изображений. |
+| LLM/NLP | Нет | Нет текстовых/языковых компонентов. |
+| Embedded/MCU | Возможно | Требует 4‑битных MACs, которые не всегда доступны. |
+| Mobile | Возможно | 8‑битные версии совместимы с большинством мобильных NPUs. |
+| Robotics | Нет | Не предназначено для обработки визуальных/сенсорных потоков в реальном времени. |
+| CPU inference | Да | 4‑/8‑битные операции можно реализовать в SIMD. |
+| GPU/NPU inference | Да | Поддержка 4‑битных операций возможна на современных NPU. |
+| Training | Нет | Пайплайн ориентирован на inference; обучение требует больших ресурсов. |
+| Memory | Да | Значительное сокращение веса и параметров. |
+| Energy efficiency | Да | Меньше MACs → меньше энергии. |
+| Architectures | Да | Использует EdgeNeXt‑стиль, применим к другим архитектурам. |
+| Audio/Speech | Нет | Данные – инерциальные, не аудио. |
+| Time series | Да | Обрабатывает временные сигналы. |
+| Generative AI | Нет | Не генерирует данные. |
+| Reinforcement learning | Нет | Не связано с RL. |
+| Scientific ML | Нет | Специализирована на HAR, не на научных задачах. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: стандартный 8‑битный EdgeNeXt‑стиль без pruning.  
+- **Изменение**: применить HAMP‑Compact (пробитый KD + pruning + 4/8‑бит).  
+- **Датасет**: UCI‑HAR + дополнительно датасет “WISDM” (см. 9 каналов, 128 сэмплов).  
+- **Метрики**: Macro‑F1, точность, память (KB), MACs, энергопотребление (мВт·ч) на симуляторе ARM Cortex‑M4.  
+- **Критерий успеха**: ≥5 % прирост Macro‑F1 при уменьшении памяти и MACs более чем на 30 % по сравнению с baseline.  
+- **Оценка**: провести 10‑кратную кросс‑валидацию по субъектам, измерить латентность inference на реальном MCU.  
+
+Если эксперимент покажет, что HAMP‑Compact сохраняет точность и экономит ресурсы, можно утверждать его применимость в реальных IoT‑устройствах. Если нет – необходимо доработать квантование или pruning‑параметры.
+
+**Исходная аннотация (EN):**
+
+Wearable and smartphone-based Human Activity Recognition (HAR) needs to run on energy, compute, memory (flash and SRAM) constrained Internet-of-Things (IoT) nodes, but compact models typically suffer from an accuracy degradation upon direct pruning or quantization. HAMP-KD-TinyHAR is a four-stage pipeline that (i) generates a leakage-resistant, subject-disjoint data protocol by training it only on the data; (ii) transfers knowledge from a temporal teacher with 1.89 M parameters to a EdgeNeXt-style student network with 93.6 k parameters with knowledge distillation (KD) and validation-gated auxiliary attention and relation transfer; (iii) performs progressive structured channel pruning with physical compaction; and (iv) assigns W4/W8 precision of weight quantization based on gradient-weighted quantization-sensitivity score and quantization-aware training. Operating points are locked in a development seed and tested on 5 different seeds with the UCI-HAR raw inertial benchmark (9 channels x 128 samples; 6 classes). The compact profile, HAMP-Compact, reaches 93.42 ± 1.63% accuracy and 93.54 ± 1.56% Macro-F1 with 29,038 parameters, 24.28 KB weight storage, and 3.45 M MACs, giving a 15.06× compression factor. It improves Macro-F1 by 1.56 percentage points and reduces storage by 93.36%, parameters by 68.97%, and MACs by 69.96% compared to the uncompressed student. With respect to a uniform-INT8 model, it reduces an additional 56.18% memory footprint and 42.72% of MACs while improving the Macro-F1 score by −0.074 points (p = 0.791 and p = 1.000 for the paired t-test and Wilcoxon test, respectively). The second profile (HAMP-Accuracy) achieves a Macro-F1 of 93.48 ± 1.87% at 35.55 KB and 5.34 M MACs, and HAMP-Compact has the lowest seed variance of all compressed models. In conclusion, bit-distillation before bit-compression, combined with measured layer sensitivity to guide bit-width allocation, maintains high HAR quality while operating within a sub-25 KB envelope for ubiquitous sensing in all environments, and provides a reliable operating point for always-on, ubiquitous sensing.
