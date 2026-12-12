@@ -1,7 +1,8 @@
 # VKR — Избранное
 
-Проверено: 114; избрано: 113
+Проверено: 129; избрано: 127
 
+- [favorites-00007.md](favorites-00007.md)
 - [favorites-00006.md](favorites-00006.md)
 - [favorites-00005.md](favorites-00005.md)
 - [favorites-00004.md](favorites-00004.md)
