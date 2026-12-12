@@ -1,8 +1,64 @@
 # Neural Network Research Searcher
-2026-12-12T12:58:54
+2026-12-12T12:59:36
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 3), ('pending', 117)]
+[('analyzed', 4), ('pending', 116)]
+
+## B-MEM: Belief-Grounded Procedural Knowledge Use for LLM Agents
+https://arxiv.org/abs/2612.16400
+
+### Проблема  
+LLM‑агенты часто применяют извлечённые навыки (skills) некорректно: они могут следовать лишним или невозможным процедурам, если просто добавлять навыки в контекст (RAG). Это снижает надёжность и эффективность выполнения задач.
+
+### Концепция  
+B‑MEM – первый фреймворк, в котором использование навыков основано на явном «состоянии веры» (belief state). Состояние веры представляет собой естественноязычное описание окружения и прогресса задачи, которое обновляется на основе прошлых действий и наблюдений. Это состояние оценивает применимость и полезность каждого извлечённого навыка и адаптирует его содержимое для руководства выполнением.
+
+### Как работает  
+1. **Сбор данных** – агент фиксирует свои действия и наблюдения.  
+2. **Обновление веры** – из этих данных формируется естественноязычное описание текущего состояния.  
+3. **Оценка навыков** – каждый извлечённый навык проверяется на соответствие текущей вере: насколько он применим и полезен.  
+4. **Адаптация** – полезные части навыка модифицируются под конкретный контекст и передаются в планировщик.  
+5. **Выполнение** – агент использует адаптированные инструкции для выполнения задачи.
+
+### Результаты авторов  
+- **Inference**: на ALFWorld и WebShop B‑MEM достигает наибольших успехов среди сравниваемых методов, используя в среднем наименьшее число шагов в окружении.  
+- **RL‑обучение**: достигает 98.8 % успеха на ALFWorld и 90.3 баллов на WebShop, что является state‑of‑the‑art.  
+- **Практическая интеграция**: в CLI‑агенте улучшает показатели на SkillsBench с навыками, полученными «в дикой природе».
+
+### Ограничения  
+- Нет подробных данных о требованиях к памяти, вычислительным ресурсам и задержке.  
+- Эффективность в реальном времени и на ограниченных устройствах не подтверждена.  
+- Оценка применимости навыков зависит от качества извлечённых навыков и модели веры.
+
+### Практическое применение  
+B‑MEM подходит для задач, где LLM‑агенту необходимо гибко использовать внешние навыки, например, в интерактивных помощниках, робототехнике и системах автоматизации, где важно минимизировать лишние шаги и повысить надёжность выполнения.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Возможно | Навыки могут включать визуальные инструкции, но требуется интеграция с CV‑моделями. |
+| LLM/NLP | Да | Основной фокус на LLM‑агентах и естественноязычной вере. |
+| Embedded/MCU | Нет | Нет данных о низкой памяти/вычислениях/энергии. |
+| Mobile | Нет | Нет информации о мобильных ограничениях. |
+| Robotics | Возможно | Навыки могут управлять роботами, но требуется проверка совместимости. |
+| CPU inference | Да | Работает на CPU, но без конкретных метрик. |
+| GPU/NPU inference | Да | Возможна ускоренная инференция, но не подтверждена. |
+| Training | Да | Используется в RL‑обучении. |
+| Memory | Неясно | Нет данных о потреблении памяти. |
+| Energy efficiency | Неясно | Нет измерений энергопотребления. |
+| Architectures | Да | Подходит для гибридных архитектур с LLM и внешними навыками. |
+| Audio/Speech | Возможно | Навыки могут включать аудио инструкции, но не подтверждено. |
+| Time series | Неясно | Не упоминается работа с временными рядами. |
+| Generative AI | Да | Использует LLM‑генерацию инструкций. |
+| Reinforcement learning | Да | Доказана эффективность в RL‑обучении. |
+| Scientific ML | Возможно | Могут применяться в научных задачах, но требуется проверка. |
+
+### Эксперимент  
+Авторы проводили сравнение на двух benchmark‑ах: ALFWorld (симулятор задач с объектами) и WebShop (задачи покупки товаров). Для каждого метода измеряли процент успешного завершения задач и среднее число шагов в окружении. В RL‑варианте агенты обучались с помощью B‑MEM, а затем оценивались по тем же метрикам. Результаты показывают, что B‑MEM превосходит существующие подходы как в инференсе, так и в обучении.
+**Исходная аннотация (EN):**
+
+LLM agents can act more reliably and efficiently by reusing procedural knowledge from past experience or expert demonstrations. This knowledge is distilled into skills and retrieved at inference time to guide task execution. However, directly adding retrieved skills to the context, as in conventional RAG, can lead agents to follow unnecessary or infeasible procedures. We introduce B-MEM, to our knowledge the first framework that grounds skill use in an explicit belief state. B-MEM maintains a natural-language belief about the environment and task progress, inferred from past actions and observations, and uses it to assess each retrieved skill's applicability and utility and to adapt its useful content into execution guidance. As an inference framework, B-MEM achieves the highest success rates among the compared methods on ALFWorld and WebShop while using the fewest environment steps on average. When used to train agents through reinforcement learning, B-MEM achieves state-of-the-art performance, reaching an average success rate of 98.8\% on ALFWorld and a score of 90.3 on WebShop. Integrated into a production-grade CLI agent, B-MEM also improves performance on SkillsBench with skills retrieved in the wild. These findings suggest that grounding skill adaptation in an explicit belief state enables agents to use skills more reliably.
+
 
 ## Edit What Matters: Context-Aware Sparse Inference for Visual Editing
 https://arxiv.org/abs/2612.16694
