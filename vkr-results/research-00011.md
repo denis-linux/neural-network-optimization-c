@@ -151,6 +151,87 @@ Edge‑AI устройства ограничены объёмом памяти,
 
 This brief presents a runtime-adaptive, performance-enhanced vector engine featuring a low-resource, iterative CORDIC-based MAC unit for edge AI acceleration. The proposed design enables dynamic reconfiguration between approximate and accurate modes, exploiting the latency-accuracy trade-off for a wide range of workloads. Its resource-efficient approach further enables up to 4x throughput improvement within the same hardware resources by leveraging vectorised, time-multiplexed execution and flexible precision scaling. With a time-multiplexed multi-AF block and a lightweight pooling and normalisation unit, the proposed vector engine supports flexible precision (4/8/16-bit) and high MAC density. The ASIC implementation results show that each MAC stage can save up to 33% of time and 21% of power, with a 256-PE configuration that achieves higher compute density (4.83 TOPS/mm2 ) and energy efficiency (11.67 TOPS/W) than previous state-of-the-art work. A detailed hardware-software co-design methodology for object detection and classification tasks on Pynq-Z2 is discussed to assess the proposed architecture, demonstrating a scalable, energy-efficient solution for edge AI applications.
 
+<!-- paper-id: arxiv:2603.12269 -->
+## DART: Input-Difficulty-AwaRe Adaptive Threshold for Early-Exit DNNs
+http://arxiv.org/abs/2603.12269v1
+
+### Проблема  
+Early‑exit DNN‑ы позволяют прерывать инференс, когда достигнута достаточная уверенность, тем самым экономя вычисления и энергию.  
+Однако существующие политики выхода:  
+* Оптимизируются независимо для каждого выхода, не учитывая взаимосвязь.  
+* Не учитывают сложность входа, что приводит к преждевременному выходу для сложных примеров и лишней работе для простых.  
+* Используют фиксированные пороги, не адаптируются к разным условиям работы.
+
+### Концепция  
+DART (Input‑Difficulty‑Aware Adaptive Threshold) решает эти проблемы за счёт трёх компонентов:  
+
+1. **Модуль оценки сложности входа** – лёгкая сеть (или статистика), которая оценивает, насколько «трудным» является текущий пример, при этом добавляя минимум вычислительной нагрузки.  
+2. **Оптимизация политики выхода** – динамическое программирование, которое одновременно подбирает пороги для всех выходов, учитывая взаимосвязь и целевые метрики (скорость, энергия, точность).  
+3. **Управление коэффициентами** – адаптивный механизм, который корректирует пороги в реальном времени в зависимости от текущего состояния системы (нагрузка, температура, доступная энергия).
+
+### Как работает  
+* Вход проходит через основной DNN, но при каждом промежуточном слое также вычисляется оценка сложности.  
+* На основе этой оценки и заранее обученных порогов решается, можно ли выйти на данном слое.  
+* Если выход возможен, инференс завершается, иначе продолжается до следующего выхода.  
+* Пороговые значения обновляются динамически, чтобы сохранять баланс между точностью и экономией ресурсов.
+
+### Результаты авторов  
+| Метрика | DART | Базовый (статический) |
+|---------|------|-----------------------|
+| Скорость | до 3.3× быстрее | – |
+| Энергия | до 5.1× ниже | – |
+| Средняя мощность | до 42 % ниже | – |
+| DAES‑score | до 14.8 выше | – |
+
+*Для Vision Transformers (LeViT) получены 5.0× экономия энергии и 3.6× ускорение, но с потерей точности до 17 %. Это указывает на необходимость специализированных выходов для трансформеров.*
+
+### Ограничения  
+* Модуль оценки сложности добавляет небольшую, но всё же дополнительную нагрузку.  
+* Пороговые значения требуют предварительной оптимизации; в динамических средах может потребоваться переобучение.  
+* Для трансформеров эффективность снижается, что говорит о несовместимости с текущей реализацией.  
+* Нет данных о работе на реальных мобильных/NPU‑платформах; результаты основаны на симуляциях/benchmarks.
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения / оборудование |
+|----------|--------|--------------|--------------|------------------|---------------------------|
+| **Видеонаблюдение** | Детекция объектов в реальном времени | Слой промежуточного выхода в YOLO‑подобной сети | Добавить модуль оценки сложности и адаптивный порог | Сокращение времени инференса на 2–3×, экономия энергии | Требует NPU/CPU с поддержкой динамического выхода, ограниченная память |
+| **Умный датчик** | Классификация звука/вибрации | Early‑exit в CNN‑модели для аудио | Внедрить лёгкий оценщик сложности | Уменьшение задержки до 50 % при сохранении точности | MCU/ARM‑CPU, ограниченная память, но экономия энергии критична |
+| **Робототехника** | Сегментация сцены на лету | Early‑exit в U‑Net‑подобной сети | Добавить адаптивный порог и оценку сложности | Снижение латентности до 30 %, экономия энергии | Требует GPU/NPU с поддержкой раннего выхода, но может быть сложным в интеграции |
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Да | Early‑exit уже используется в CV, DART улучшает пороги и учитывает сложность. |
+| LLM/NLP | Нет | Модуль оценки сложности и динамическая политика выхода не протестированы на трансформерах; потеря точности высокая. |
+| Embedded/MCU | Возможно | Лёгкий оценщик сложности подходит, но требуется подтверждение на реальном MCU. |
+| Mobile | Да | Экономия энергии и времени критична, но нужна интеграция с NPU/CPU. |
+| Robotics | Да | Сокращение латентности важно, но требуется поддержка раннего выхода в графах вычислений. |
+| CPU inference | Да | Динамическая политика выхода легко реализуется на CPU. |
+| GPU/NPU inference | Да | GPU/NPU могут быстро обрабатывать промежуточные слои, но требуется поддержка раннего выхода. |
+| Training | Нет | DART ориентирован на инференс, а не на обучение. |
+| Memory | Возможно | Пороговые значения могут уменьшить потребление памяти, но оценка сложности добавляет небольшую память. |
+| Energy efficiency | Да | Основная цель DART – экономия энергии. |
+| Architectures | Возможно | Требуется адаптация к конкретной архитектуре (трансформеры). |
+| Audio/Speech | Да | Early‑exit применим в аудио‑обработке, но требуется проверка. |
+| Time series | Возможно | Модуль оценки сложности может работать, но требуется эксперимент. |
+| Generative AI | Нет | Генеративные модели требуют последовательного вывода, ранний выход не подходит. |
+| Reinforcement learning | Нет | RL‑политики требуют стабильного вывода, ранний выход не доказан. |
+| Scientific ML | Возможно | При больших моделях ранний выход может экономить ресурсы, но нужно тестировать. |
+
+### Эксперимент  
+**Новый тест**:  
+* **Baseline** – стандартный ResNet‑18 без early‑exit на наборе ImageNet‑tiny.  
+* **Изменение** – внедрить DART с оценщиком сложности, обученным на 10 % данных.  
+* **Датасет** – ImageNet‑tiny (32×32) + синтетические «сложные» примеры (смешанные классы).  
+* **Метрики** – среднее время инференса, средняя потребляемая энергия (измеряется на FPGA‑платформе), точность (Top‑1).  
+* **Критерий успеха** – уменьшение времени инференса минимум на 20 % и энергии минимум на 15 % при потере точности не более 1 %.  
+
+Такой эксперимент позволит оценить, насколько DART переносится на реальное оборудование и как он справляется с более сложными входами.
+
+**Исходная аннотация (EN):**
+
+Early-exit deep neural networks enable adaptive inference by terminating computation when sufficient confidence is achieved, reducing cost for edge AI accelerators in resource-constrained settings. Existing methods, however, rely on suboptimal exit policies, ignore input difficulty, and optimize thresholds independently. This paper introduces DART (Input-Difficulty-Aware Adaptive Threshold), a framework that overcomes these limitations. DART introduces three key innovations: (1) a lightweight difficulty estimation module that quantifies input complexity with minimal computational overhead, (2) a joint exit policy optimization algorithm based on dynamic programming, and (3) an adaptive coefficient management system. Experiments on diverse DNN benchmarks (AlexNet, ResNet-18, VGG-16) demonstrate that DART achieves up to \textbf{3.3$\times$} speedup, \textbf{5.1$\times$} lower energy, and up to \textbf{42\%} lower average power compared to static networks, while preserving competitive accuracy. Extending DART to Vision Transformers (LeViT) yields power (5.0$\times$) and execution-time (3.6$\times$) gains but also accuracy loss (up to 17 percent), underscoring the need for transformer-specific early-exit mechanisms. We further introduce the Difficulty-Aware Efficiency Score (DAES), a novel multi-objective metric, under which DART achieves up to a 14.8 improvement over baselines, highlighting superior accuracy, efficiency, and robustness trade-offs.
+
 <!-- paper-id: arxiv:2612.07540 -->
 ## Cryptanalytic Extraction of Deeper Quantized Neural Networks Beyond float64
 http://arxiv.org/abs/2612.07540v1
