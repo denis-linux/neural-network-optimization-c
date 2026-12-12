@@ -633,6 +633,75 @@ FlashGaze – безобучаемый подход, который удаляе
 
 Multimodal Large Language Models (MLLMs) have demonstrated strong performance in video understanding, yet efficiently processing long, high-resolution videos remains challenging. Such videos often contain substantial spatiotemporal redundancy, and processing redundant visual tokens can incur avoidable computational overhead. Many existing methods prune visual tokens during or after vision transformer (ViT) encoding, leaving much of the encoding cost unaddressed. Some approaches prune patches before encoding but rely on learned auxiliary networks for patch selection, incurring additional training and inference overhead. To address these limitations, we propose FlashGaze, a training-free method that reduces spatiotemporal redundancy before ViT encoding without introducing auxiliary networks. FlashGaze uses pixel-space differences as a proxy for information loss and employs Quadtree Dynamic Programming to jointly optimize patch dropping, merging, and keeping under a fixed budget. Experiments on two MLLM backbones across multiple benchmarks demonstrate substantial efficiency gains while largely preserving accuracy. On Qwen3-VL-8B, FlashGaze retains 98% of the full-input baseline accuracy on LongVideoBench while achieving up to 5.4x and 17x speedups in ViT encoding and MLLM prefill, respectively, and reducing peak GPU memory usage by a factor of 1.8. These efficiency gains enable the model to process videos with more frames and higher resolutions on the same GPU hardware, unlocking video understanding at scales previously out of reach.
 
+<!-- paper-id: arxiv:2606.24477 -->
+## video-SALMONN-R$^3$: Learning to ReWatch, ReAsk, and ReAnswer for Efficient Video Understanding
+http://arxiv.org/abs/2606.24477v2
+
+### Проблема  
+Большие видео‑LLM часто ограничены вычислительными и память‑потенциалами, поэтому используют низкие частоты кадров и разрешения. Это приводит к пропуску критической информации при ответах на вопросы. Необходимо эффективный способ «пересмотра» ключевых сегментов без дорогостоящих аннотаций chain‑of‑thought (CoT).
+
+### Концепция  
+`video‑SALMONN‑R³` реализует два этапа:  
+1. **Coarse‑watch** – быстрый просмотр всего видео, локализация релевантных сегментов.  
+2. **Re‑watch** – повторный просмотр выбранных сегментов с повышенной временной/пространственной точностью.  
+Механизмы:  
+- **Re‑watch** через RL‑управляемый выбор сегментов.  
+- **Re‑answer** – сначала выдаётся прямой ответ, затем уточняется после re‑watch.  
+- **Re‑ask** – при повторном просмотре встраивается исходный запрос, чтобы удержать фокус.
+
+### Как работает  
+1. **RL‑policy** обучается выбирать сегменты, максимизируя ожидаемую точность ответа.  
+2. При re‑watch модель получает более детализированные фичи (высокое разрешение/частота).  
+3. **Re‑answer** использует предыдущий ответ как начальное состояние, а **re‑ask** добавляет вопрос в токен‑поток, чтобы избежать смещения модели к ответу без уточнения.
+
+### Результаты авторов  
+- Улучшение точности QA по сравнению с базовой моделью и QA‑SFT.  
+- Снижение вычислительной нагрузки по сравнению с предыдущими re‑watch‑подходами.  
+- Конкретных чисел в аннотации нет, но авторы утверждают «значительное» преимущество.
+
+### Ограничения  
+- Не указаны точные требования к памяти/вычислениям.  
+- RL‑обучение может требовать большого количества интеракций.  
+- Эффективность зависит от качества локализации сегментов; плохая локализация приводит к лишним re‑watch‑операциям.
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------|--------------|--------------|------------------|-------------|--------------|
+| **Видео‑ассистент для обучения** | Ответы на вопросы по обучающим видео | В слой «пост‑обработка» после предварительного LLM‑вывода | Добавить RL‑policy и re‑watch‑оператор | Улучшение точности ответов без увеличения FPS | Требуется GPU для re‑watch | Desktop GPU |
+| **Интеллектуальный мониторинг безопасности** | Выявление событий в видеорегистрации | В pipeline видеопотока перед LLM‑интерпретатором | Внедрить локализацию сегментов + re‑watch | Снижение пропусков критических событий | Ограничения памяти на edge‑устройствах | Edge GPU / NPU |
+| **Краткое резюме видео** | Генерация конспекта | В слой генерации текста после re‑watch | Использовать re‑answer для уточнения ключевых пунктов | Более точные и полные резюме | Задержка из-за re‑watch | Mobile NPU |
+
+### Применимость по направлениям  
+- Computer Vision – Да, требуется локализация сегментов.  
+- LLM/NLP – Да, основной компонент.  
+- Embedded/MCU – Нет, требуются GPU/NPU для re‑watch.  
+- Mobile – Возможно, если использовать lightweight NPU и ограничить количество re‑watch‑операций.  
+- Robotics – Да, для видео‑обработки в реальном времени.  
+- CPU inference – Нет, RL‑policy и re‑watch тяжёлые для чистого CPU.  
+- GPU/NPU inference – Да, оптимально.  
+- Training – Да, требуется RL‑обучение.  
+- Memory – Нет, повышенные требования к памяти при re‑watch.  
+- Energy efficiency – Нет, re‑watch увеличивает энергопотребление.  
+- Architectures – Да, можно интегрировать в существующие видео‑LLM.  
+- Audio/Speech – Нет, ориентировано на видео.  
+- Time series – Возможно, если видео трактовать как временной ряд.  
+- Generative AI – Да, улучшает генерацию ответов.  
+- Reinforcement learning – Да, ключевой компонент.  
+- Scientific ML – Нет, специфично для видео‑QA.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: стандартный video‑LLM без re‑watch.  
+- **Изменение**: добавить RL‑policy + re‑watch + re‑answer + re‑ask.  
+- **Датасет**: YouCook2‑QA (вопросы по кулинарным видео).  
+- **Метрика**: Exact Match (EM) и BLEU‑score для ответов.  
+- **Критерий успеха**: ≥5 % прирост EM при ≤1.5× увеличении FLOPs.  
+- **Проверка**: провести оценку на мобильном NPU (ARM Cortex‑A55 + Mali‑G57) с ограничением памяти 512 MB, измерив латентность и энергопотребление.
+
+**Исходная аннотация (EN):**
+
+Video large language models (LLMs) are often constrained by computation and memory budgets, leading them to use reduced frame rates and spatial resolutions, which may cause them to miss critical information for question answering (QA). A practical and efficient solution is a two-stage paradigm: first perform coarse video understanding to localize relevant segments, and then re-watch these segments at higher temporal or spatial fidelity. In this paper, we present video-SALMONN-R$^3$, the first end-to-end video-LLM that enables re-watch through reinforcement learning without relying on chain-of-thought (CoT) cold-start. This design removes the need for costly CoT data annotations and avoids CoT-based supervised fine-tuning (SFT), which can otherwise degrade the pretrained video understanding abilities. To address the mismatch between the reasoning-first behavior induced by re-watch and the answer-first tendency of pretrained video-LLMs, we propose a re-answer strategy, in which the model first produces a direct answer in the first watch and then refines it after re-watching. Finally, to improve question adherence during re-watching, we propose a re-ask mechanism that re-injects the query when revisiting localized segments. Experimental results show that video-SALMONN-R$^3$ consistently outperforms both the base model and the QA-SFT baseline, while surpassing prior re-watch-based approaches with significantly lower computational cost. Code, models, and data will be publicly released upon acceptance.
+
 <!-- paper-id: arxiv:2604.10060 -->
 ## Mosaic: Cross-Modal Clustering for Efficient Video Understanding
 http://arxiv.org/abs/2604.10060v1
