@@ -1,8 +1,73 @@
 # Neural Network Research Searcher
-2026-12-12T13:39:26
+2026-12-12T13:40:08
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 65), ('pending', 74)]
+[('analyzed', 66), ('pending', 73)]
+
+## Knack: Sample-Efficient On-the-Job Learning for Fixed-Option and Ranking Tasks
+http://arxiv.org/abs/2612.14239v1
+
+### Проблема  
+Маленькие языковые модели (≤ 1 B параметров) редко применяются в продакшене из‑за ограниченной глубины однопроходного вывода и нехватки знаний, которые обычно добавляются только при дообучении. Это приводит к низкой точности в задачах классификации, тегирования и ранжирования по сравнению с крупными моделями.
+
+### Концепция  
+Knack (Qwen3.5‑0.8B) использует **он‑тюнинг без человеческих меток**:  
+1. **System 1** извлекает 50 кандидатов из замороженного слоя‑7 банка.  
+2. Кандидаты **контекстуализируются** и ранжируются в одном проходе.  
+3. Асимптотически **teacher** (параллельно) маркирует смещённый подмножество запросов, а **student** обучается на основе KL‑потерь и обновляет заголовок fetch‑head.
+
+### Как работает  
+- **Fetch‑head**: фиксированный слой‑7 банка → 50 кандидатов.  
+- **Contextualizer**: один проход, ранжирование всех 50.  
+- **Teacher‑Student loop**: teacher‑labels subset → student‑updates → fetch‑head‑refit.  
+- Всё происходит онлайн, без ручных аннотаций.
+
+### Результаты авторов  
+| Тип задачи | Средний результат | Сравнение с учителем | Скорость (docs/s) | Ускорение |
+|------------|------------------|----------------------|-------------------|-----------|
+| 19 языковых бенчмарков | 0.675 | 27 B teacher 0.664 | 196 | 69× быстрее |
+| 200 первых запросов | 0.63 | 27 B teacher | — | +0.099–0.131 |
+| 14 reranking бенчмарков | 0.572 (BM25) / 0.616 (hybrid) | Qwen3‑Reranker‑8B 0.589 / 0.650 | — | 9.1× throughput |
+
+### Ограничения  
+- Данные о памяти, задержке и энергопотреблении не приведены.  
+- Эффективность на реальных продакшн‑трафиках не подтверждена.  
+- Модель обучается только на английском/англоязычных данных (не указано).
+
+### Практическое применение  
+Онлайн‑обучение без меток подходит для сервисов, где требуется быстрое обновление модели при изменении запросов: поисковые движки, рекомендательные системы, чат‑боты.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Нет | Модель ориентирована на NLP. |
+| LLM/NLP | Да | Основная цель – NLP‑задачи. |
+| Embedded/MCU | Неясно | Нет данных о памяти/энергии. |
+| Mobile | Неясно | Нет информации о задержке/энергии. |
+| Robotics | Нет | Не предназначено для робототехники. |
+| CPU inference | Да | Высокая пропускная способность на GPU, но CPU‑эффективность не указана. |
+| GPU/NPU inference | Да | 196 docs/s на GPU, 69× быстрее. |
+| Training | Да | Асинхронный teacher‑student loop. |
+| Memory | Неясно | Размер модели 0.8 B, но детали памяти не даны. |
+| Energy efficiency | Неясно | Нет измерений. |
+| Architectures | Да | Использует фиксированный слой‑7 банк + contextualizer. |
+| Audio/Speech | Нет | Нет упоминаний аудио‑данных. |
+| Time series | Нет | Не применимо. |
+| Generative AI | Нет | Модель не генерирует. |
+| Reinforcement learning | Нет | Нет RL‑компонентов. |
+| Scientific ML | Нет | Не упоминается. |
+
+### Эксперимент  
+- **Данные**: 19 языковых бенчмарков и 14 reranking‑бенчмарков.  
+- **Метрика**: средний результат (accuracy/нормализованный показатель).  
+- **Сравнение**: с 27 B teacher, GLM‑5.3‑Flash, Qwen3‑Reranker‑8B.  
+- **Параметры**: 0.8 B Qwen3.5, frozen layer‑7 bank, 50 кандидатов, один проход ранжирования.  
+- **Обучение**: асинхронный teacher‑student loop, KL‑потери, refitting fetch‑head.  
+- **Вывод**: Knack превосходит учителя по точности и значительно ускоряет инференс.
+**Исходная аннотация (EN):**
+
+Small language models rarely run production decisions because they trail large models without fine-tuning. Yet parameter count mainly limits knowledge and single-pass depth limits multi-step reasoning. For classification, tagging and reranking, a 0.8B model's pretrained features already suffice and need only supervision. We present Knack (Qwen3.5-0.8B), which learns online while serving inputs with no human labels. System 1 fetches 50 candidates from a frozen layer-7 bank, aligns them via a contextualizer, and ranks all 50 in one pass, while an asynchronous teacher labels a shift-aware subset of inputs for forward-KL student training and listwise fetch head refitting. Across 19 language benchmarks, Knack averages .675, topping its 27B teacher (.664) and GLM-5.3-Flash (.664) at 196 docs/s per GPU ($69\times$ faster). The first 200 queries close .63 of the teacher gap, beating OCaTS and Cache & Distil by +.099 to +.131. Unchanged on 14 reranking benchmarks (4B cross-encoder teacher), Knack averages .572 on BM25 (.616 hybrid) versus .589 (.650) for Qwen3-Reranker-8B at $9.1\times$ the throughput. Code will be open source.
+
 
 ## Layout Complexity Does Not Predict Extraction Loss: A Pre-Registered Test of a Routing Signal for Small and Large Language Models
 http://arxiv.org/abs/2612.14284v1
