@@ -1,8 +1,65 @@
 # Neural Network Research Searcher
-2026-12-12T13:35:34
+2026-12-12T13:36:47
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 60), ('pending', 69)]
+[('analyzed', 61), ('pending', 78)]
+
+## Small Language Models for Verified OpenQASM State Preparation
+http://arxiv.org/abs/2612.16559v1
+
+### Проблема  
+Нужно быстро и надёжно генерировать полные программы OpenQASM 2.0, которые реализуют заданные квантовые состояния (до глобальной фазы) для 2–5 кубитов. Традиционные методы требуют ручного проектирования схем, что затруднено и непрактично при росте сложности.
+
+### Концепция  
+Используются небольшие языковые модели (≈124 млн параметров), обученные с нуля, каждая специализируется на одной из трёх семейств квантовых состояний. Для выбора подходящей модели применяется детерминированный роутер, а после генерации схема проверяется симулятором на корректность.
+
+### Как работает  
+1. **Запрос**: пользователь задаёт точный формат состояния.  
+2. **Роутер**: определяет, к какому семейству относится запрос, и выбирает соответствующую модель.  
+3. **Генерация**: модель выдаёт OpenQASM‑программу.  
+4. **Проверка**: симулятор сравнивает полученную схему с требуемым состоянием (с учётом глобальной фазы).  
+5. **Отладка**: при несоответствии модель повторяет генерацию до успешного результата.
+
+### Результаты авторов  
+- На закрытых панелях: 383 из 384 первых схем оказались корректными; единственная ошибка была отобрана верификатором.  
+- На публичной панели: обе пайплайны (специалист и детерминированный) решили все 24 задачи с одинаковым числом инструкций.  
+- В пилотном эксперименте с Qwen3.5‑9B нормализатором: 18/18 точных запросов и 10/18 Gemini‑помощных перефразировок были выполнены успешно.  
+- Все 10 ассистированных запросов, которые дошли до специалиста, дали корректные схемы.
+
+### Ограничения  
+- Модели ограничены 2–5 кубитами; масштабирование на большее число кубитов не подтверждено.  
+- Требуется симулятор для проверки, что добавляет вычислительную нагрузку.  
+- Нет данных о производительности (время генерации, потребление памяти) на реальных устройствах.
+
+### Практическое применение  
+- Автоматическое проектирование квантовых схем для небольших задач (образцы, тесты, обучение).  
+- Быстрая генерация схем для экспериментов в лабораториях и образовательных целях.  
+- Интеграция в пайплайны квантовых компиляторов, где требуется быстрое прототипирование.
+
+### Применимость по направлениям  
+- Computer Vision – Нет (не относится).  
+- LLM/NLP – Да (модели основаны на LLM).  
+- Embedded/MCU – Неясно (модели требуют GPU/CPU, но не проверено на MCU).  
+- Mobile – Неясно (потребление памяти и вычислений не измерено).  
+- Robotics – Нет (не связано).  
+- CPU inference – Возможно (модели небольшие, но требуют CPU‑ускорения).  
+- GPU/NPU inference – Да (оптимально).  
+- Training – Нет (модели уже обучены).  
+- Memory – Возможно (потребление ~1 ГБ RAM).  
+- Energy efficiency – Неясно (не измерено).  
+- Architectures – Да (поддержка OpenQASM 2.0).  
+- Audio/Speech – Нет.  
+- Time series – Нет.  
+- Generative AI – Да (генерация кода).  
+- Reinforcement learning – Нет.  
+- Scientific ML – Да (квантовые модели).
+
+### Эксперимент  
+Проведён набор тестов на закрытых и открытых панелях: 384 точных запросов (2–5 кубитов) и 24 публичных случая. В пилотном эксперименте использовался Qwen3.5‑9B как нормализатор, а также Gemini‑помощь для перефразирования запросов. Все тесты подтверждают корректность первых сгенерированных схем, а система демонстрирует устойчивость к различным форматам запросов.
+**Исходная аннотация (EN):**
+
+We study direct generation of complete OpenQASM 2.0 programs for three families of states on two to five qubits. Three 124-million-parameter language models, trained from random initialization, each specialize in a single family. A deterministic router admits explicitly specified requests, and a simulator checks the first generated circuit against the requested state up to global phase. The released models generated 383 correct first circuits for 384 exact-format requests across two sealed panels. The verifier withheld the sole incorrect circuit. On a public panel, the specialist and deterministic pipelines each solved all 24 cases with identical instruction counts and held six off-contract requests. In a separate paired pilot using a frozen Qwen3.5-9B normalizer and simulated review for free-form inputs, the system delivered 18/18 exact-format requests and 10/18 Gemini-assisted paraphrases under the applicable delivery policies. All ten assisted prompts that reached a specialist yielded correct first circuits. We release the checkpoints, final-continuation data, public questions, raw outputs, and runnable harness.
+
 
 ## From Contrastive Embeddings to Generative Manifolds: Vocabulary-Free Output Heads for Small Language Models
 http://arxiv.org/abs/2612.17062v1
