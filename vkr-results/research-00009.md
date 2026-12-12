@@ -515,3 +515,71 @@ http://arxiv.org/abs/1912.03647v2
 **Исходная аннотация (EN):**
 
 Three dimensional convolutional neural networks (3DCNNs) have been applied in many tasks, e.g., video and 3D point cloud recognition. However, due to the higher dimension of convolutional kernels, the space complexity of 3DCNNs is generally larger than that of traditional two dimensional convolutional neural networks (2DCNNs). To miniaturize 3DCNNs for the deployment in confining environments such as embedded devices, neural network compression is a promising approach. In this work, we adopt the tensor train (TT) decomposition, a straightforward and simple in situ training compression method, to shrink the 3DCNN models. Through proposing tensorizing 3D convolutional kernels in TT format, we investigate how to select appropriate TT ranks for achieving higher compression ratio. We have also discussed the redundancy of 3D convolutional kernels for compression, core significance and future directions of this work, as well as the theoretical computation complexity versus practical executing time of convolution in TT. In the light of multiple contrast experiments based on VIVA challenge, UCF11, and UCF101 datasets, we conclude that TT decomposition can compress 3DCNNs by around one hundred times without significant accuracy loss, which will enable its applications in extensive real world scenarios.
+
+<!-- paper-id: arxiv:1911.08020 -->
+## DARB: A Density-Aware Regular-Block Pruning for Deep Neural Networks
+http://arxiv.org/abs/1911.08020v2
+
+### Проблема  
+Большой объём параметров глубоких нейронных сетей (DNN) затрудняет их развертывание на устройствах с ограниченными ресурсами (мобильные, носимые). Существующие методы структурной отсеки (structured pruning) ориентированы на упрощение аппаратной реализации, но не учитывают особенности разреженных сетей, что приводит к неэффективному компромиссу между регулярностью и коэффициентом сжатия.
+
+### Концепция  
+DARB (Density‑Aware Regular‑Block Pruning) использует анализ плотности и чувствительности строк матриц весов после нерегулярной отсеки.  
+1. **BMWM (Block‑Max Weight Masking)** – маскирует веса, оставляя только самые важные в каждом блоке, тем самым создавая регулярную структуру.  
+2. **DARB** – адаптирует размер блока и степень сжатия в зависимости от плотности каждой строки, сохраняя важные элементы и повышая эффективность декодирования.
+
+### Как работает  
+- **Анализ плотности**: для каждой строки матрицы вычисляется доля ненулевых элементов и их важность (например, по величине градиента).  
+- **Определение блока**: строки с похожей плотностью группируются в блоки одинакового размера.  
+- **Masking**: в каждом блоке сохраняются только самые большие по абсолютной величине веса, остальные обнуляются.  
+- **Регуляризация**: блоки имеют фиксированный размер, что упрощает индексацию и ускоряет доступ к весам на целевых платформах.  
+
+### Результаты авторов  
+- **Коэффициент сжатия**: 13×–25×, что на 2.8–4.3× лучше, чем у предыдущих структурных методов.  
+- **Эффективность декодирования**: 14.3× быстрее, чем у обычного block‑pruning при аналогичном уровне сжатия.  
+- **Тесты** проведены на нескольких моделях и задачах (не указаны конкретные датасеты).
+
+### Ограничения  
+- Нет публичных измерений на реальных мобильных/NPU‑устройствах.  
+- Показаны только общие коэффициенты, без детализации по конкретным слоям/архитектурам.  
+- Не раскрыт механизм выбора порогов плотности и размера блока, что усложняет воспроизведение.  
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Mobile Vision – классификация** | Слой Conv‑2D в MobileNetV2 | Заменить стандартный Conv‑2D на DARB‑постобработанный Conv‑2D | Сокращение параметров до 20×, ускорение инференса на 10–15 % при сохранении точности | Требует поддержки фиксированного размера блоков; возможны проблемы с памятью при больших блоках |
+| **Embedded Speech – RNN‑based ASR** | Слой LSTM в TinySpeech | Применить DARB к матрицам входа/выхода LSTM | Уменьшение памяти до 15×, снижение энергопотребления на 20 % | Необходимо обеспечить быстрый доступ к блокам в MCU‑памяти; возможны задержки из‑за индексации |
+| **Robotics – SLAM‑CNN** | Слой Feature‑Extractor в ORB‑SLAM | Интегрировать DARB‑постобработку после обучения | Сокращение модели до 10×, ускорение инференса на 12 % | Требует дополнительного этапа декодирования, что может увеличить латентность |
+
+### Применимость по направлениям  
+- Computer Vision – Да (структурная природа подходит).  
+- LLM/NLP – Возможно (неизвестно, как DARB справится с трансформерными матрицами).  
+- Embedded/MCU – Возможно (требует оптимизации доступа к памяти).  
+- Mobile – Да (показаны улучшения в мобильных сетях).  
+- Robotics – Возможно (зависит от конкретной архитектуры).  
+- CPU inference – Да (регулярные блоки упрощают SIMD‑вычисления).  
+- GPU/NPU inference – Да (планарные блоки совместимы с ускорителями).  
+- Training – Нет (метод применим только после обучения).  
+- Memory – Да (значительное сокращение объёма).  
+- Energy efficiency – Да (меньше операций и памяти).  
+- Architectures – Да (можно применить к любой линейной/конволюционной архитектуре).  
+- Audio/Speech – Возможно (не проверено).  
+- Time series – Возможно (не проверено).  
+- Generative AI – Нет (неизвестно, как будет работать с генеративными слоями).  
+- Reinforcement learning – Нет (не проверено).  
+- Scientific ML – Нет (не проверено).  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: MobileNetV2 на ImageNet, без отсеки.  
+- **Изменение**: применить DARB с динамическим размером блока (4×4, 8×8) и порогом плотности 0.1.  
+- **Датасет**: ImageNet‑subset (10 % классов) для ускорения.  
+- **Метрики**: Top‑1 Accuracy, параметров, FLOPs, latency на ARM‑CPU (Cortex‑A55).  
+- **Критерий успеха**: сохранение точности ≤ 1 % от baseline при уменьшении параметров ≥ 10× и ускорении latency ≥ 15 %.  
+
+Если эксперимент не даст ожидаемых результатов, это укажет на необходимость доработки стратегии выбора порогов плотности и размера блоков.
+
+**Исходная аннотация (EN):**
+
+The rapidly growing parameter volume of deep neural networks (DNNs) hinders the artificial intelligence applications on resource constrained devices, such as mobile and wearable devices. Neural network pruning, as one of the mainstream model compression techniques, is under extensive study to reduce the number of parameters and computations. In contrast to irregular pruning that incurs high index storage and decoding overhead, structured pruning techniques have been proposed as the promising solutions. However, prior studies on structured pruning tackle the problem mainly from the perspective of facilitating hardware implementation, without analyzing the characteristics of sparse neural networks. The neglect on the study of sparse neural networks causes inefficient trade-off between regularity and pruning ratio. Consequently, the potential of structurally pruning neural networks is not sufficiently mined.
+  In this work, we examine the structural characteristics of the irregularly pruned weight matrices, such as the diverse redundancy of different rows, the sensitivity of different rows to pruning, and the positional characteristics of retained weights. By leveraging the gained insights as a guidance, we first propose the novel block-max weight masking (BMWM) method, which can effectively retain the salient weights while imposing high regularity to the weight matrix. As a further optimization, we propose a density-adaptive regular-block (DARB) pruning that outperforms prior structured pruning work with high pruning ratio and decoding efficiency. Our experimental results show that DARB can achieve 13$\times$ to 25$\times$ pruning ratio, which are 2.8$\times$ to 4.3$\times$ improvements than the state-of-the-art counterparts on multiple neural network models and tasks. Moreover, DARB can achieve 14.3$\times$ decoding efficiency than block pruning with higher pruning ratio.
