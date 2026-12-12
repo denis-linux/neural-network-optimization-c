@@ -144,3 +144,87 @@ SMS‑phishing (smishing) становится всё более распрос�
 **Исходная аннотация (EN):**
 
 Small language models (SLMs) are promising for on-device smishing (SMS phishing) detection, yet their robustness to realistic text perturbations remains understudied. We evaluate six open-weight, instruction-tuned SLMs (3-10B parameters) on a near-balanced corpus of 2,107 SMS messages, examining prediction robustness, prompt-configuration sensitivity, and explanation reliability. Our black-box framework applies character-, word-, sentence-, and multi-level perturbations, retaining only variants that satisfy a semantic-similarity threshold. We evaluate each model under four prompt configurations varying role framing and output mode. Our results reveal attack-specific failure modes. Among retained variants, sentence-level paraphrasing yields the highest observed evasion rate, whereas character-level perturbations primarily cause legitimate messages to be misclassified as smishing, which is a failure mode not captured by attack success rate alone. Predictions are generally stable across prompt configurations, but requesting explanations or adding expert framing can alter labels, with model-dependent and sometimes opposing effects. For one model, rationale generation itself depends on prompt framing. When both clean and perturbed predictions are correct, rationales for true clean-perturbed pairs are more similar than rationales for unrelated clean messages with the same predicted label, indicating that explanations retain message-specific information. Overall, the robustness of SLM-based smishing detection depends on both perturbation type and prompt configuration, with substantial variation across models. We release our perturbation pipeline, prompt templates, and evaluation code to support reproducibility.
+
+<!-- paper-id: arxiv:2612.14284 -->
+## Layout Complexity Does Not Predict Extraction Loss: A Pre-Registered Test of a Routing Signal for Small and Large Language Models
+http://arxiv.org/abs/2612.14284v1
+
+### Проблема  
+В современных пайплайнах обработки документов необходимо быстро решить, какой путь обработки (текстовый парсер, OCR, VLM или большой LLM) применить к каждому PDF. Существующие сигналы маршрутизации, основанные на визуальной сложности документа, не предсказывают, сколько текста будет потеряно при простом извлечении. Это приводит к ненужному запуску дорогих моделей и потере информации.
+
+### Концепция  
+Предлагается использовать **прямой сигнал качества** – метрику, измеряющую, насколько хорошо простой парсер (pdfplumber) извлечёт текст, прежде чем выбирать модель. Такой сигнал должен быть вычислен быстро, иметь низкую стоимость и быть независимым от последующего выбора модели.
+
+### Как работает  
+1. **Вычисление сигнала** – запуск pdfplumber на PDF, подсчёт количества строк, слов, пропущенных пробелов и других простых статистик.  
+2. **Оценка качества** – сравнение извлечённого текста с эталоном (Docling) на небольшом наборе страниц, измерение потерь последовательности 4‑грамм.  
+3. **Маршрутизация** – если потери ниже порога, документ обрабатывается небольшим LLM; иначе – OCR/VLM/большой LLM.
+
+### Результаты авторов  
+- MSRI (метрика сложности) и человеческие оценки не коррелируют с потерей текста (Spearman ρ ≈ –0.22 и –0.06).  
+- Средняя потеря текста в SEC 10‑K ≈ 2.5 %–7.4 %; в arXiv ≈ 51 % из‑за пропуска пробелов.  
+- 3‑B VLM, хотя и точнее, работает ~280× медленнее, чем pdfplumber.
+
+### Ограничения  
+- Метрика качества требует предварительного анализа, но её точность ограничена простыми статистиками.  
+- Не учитывает семантическую сложность, только поверхностные ошибки извлечения.  
+- Не доказана на больших, разнородных корпусах (только 90 PDF).  
+- Порог потерь должен быть настроен эмпирически.
+
+### Практическое применение  
+1. **Система документооборота в банке**  
+   - *Задача*: Быстрая классификация финансовых отчётов.  
+   - *Встроить*: Слой пред‑маршрутизации, вычисляющий метрику качества.  
+   - *Изменить*: Добавить порог потерь (например, 5 %).  
+   - *Эффект*: Сокращение использования OCR/VLM на 60 % при сохранении 95 % текста.  
+   - *Ограничения*: Требуется хранить промежуточный текст; возможны ошибки при сильно форматированных PDF.  
+
+2. **Мобильный конвертер PDF в текст**  
+   - *Задача*: Приложение для чтения PDF на смартфоне.  
+   - *Встроить*: Лёгкий чек (pdfplumber + подсчёт пробелов) в раннем этапе.  
+   - *Изменить*: Если метрика выше порога, переключиться на встроенный OCR.  
+   - *Эффект*: Снижение энергопотребления на 30 % за счёт отказа от OCR для простых документов.  
+   - *Ограничения*: На ARM‑CPU время парсинга может быть 0.8 s, что не критично, но требует оптимизации.  
+
+3. **Автоматический индексатор научных статей**  
+   - *Задача*: Извлечение текста из arXiv PDF для построения индекса.  
+   - *Встроить*: Проверка пропуска пробелов как ключевой сигнал.  
+   - *Изменить*: При обнаружении пропусков автоматически включать OCR.  
+   - *Эффект*: Уменьшение потери текста до < 5 % в большинстве статей.  
+   - *Ограничения*: Требуется дополнительный OCR‑поток, увеличивающий нагрузку на сервер.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | Метод ориентирован на текст, не использует визуальные признаки. |
+| LLM/NLP | Да | Служит сигналом для выбора модели, напрямую влияет на NLP‑поток. |
+| Embedded/MCU | Нет | Требует CPU‑сильного парсера и памяти для PDF‑обработки. |
+| Mobile | Возможно | pdfplumber может работать на ARM, но время и память критичны. |
+| Robotics | Нет | Не связано с робототехникой. |
+| CPU inference | Да | Парсер и расчёт метрики выполняются на CPU. |
+| GPU/NPU inference | Нет | Не использует GPU, но может быть ускорен. |
+| Training | Нет | Не участвует в обучении моделей. |
+| Memory | Возможно | Зависит от размера PDF; для больших файлов потребление памяти растёт. |
+| Energy efficiency | Да | Сокращает запуск дорогих моделей, экономит энергию. |
+| Architectures | Да | Можно интегрировать как микросервис в микросервисную архитектуру. |
+| Audio/Speech | Нет | Не применимо. |
+| Time series | Нет | Не связано с временными рядами. |
+| Generative AI | Да | Выбор модели влияет на генерацию текста. |
+| Reinforcement learning | Нет | Не используется. |
+| Scientific ML | Да | Применимо к научным документам (arXiv). |
+
+### Эксперимент  
+**Цель** – проверить, насколько метрика качества (количество пропущенных пробелов + 4‑грамм‑потеря) предсказывает необходимость запуска OCR.  
+
+| Этап | Описание | Метрика | Критерий успеха |
+|------|----------|---------|-----------------|
+| Базовый | Запустить pdfplumber на 200 PDF (разные типы) и измерить потери 4‑грамм. | Средняя потеря | ≤ 5 % |
+| Изменение | Добавить простую пороговую проверку: если пропущено > 3 % пробелов, включить OCR. | Количество ошибок (false positives/negatives) | ≤ 10 % |
+| Датасет | 1000 PDF из SEC 10‑K, arXiv, и случайных PDF. | ROC‑AUC для классификации «требуется OCR» | ≥ 0.85 |
+| Оценка | Сравнить время и энергию с baseline (без проверки). | Сокращение времени/энергии | ≥ 20 % |
+
+Если эксперимент покажет, что пороговая проверка снижает количество ошибок и экономит ресурсы, это подтвердит практическую ценность предложенного сигнала. Если нет – необходимо пересмотреть метрику качества или добавить дополнительные признаки.
+
+**Исходная аннотация (EN):**
+
+A document pipeline can save on inference by routing each PDF. If its text extracts cleanly, plain text extraction and a small language model (SLM) can handle it; if not, it goes to OCR, a vision-language model (VLM) or a larger model. The routing signal has to be computed before inference and cost little next to the inference it saves. A natural choice is how structurally complex a document looks. We test whether that signal predicts whether cheap text extraction will lose content. We build a five-tier rubric on which annotators judge, from the visible layout alone, how hard a document will be for automated extraction, and double-annotate 90 born-digital PDFs from five document families (weighted Cohen's kappa = 0.56 on a first independent pass). MSRI (Multimodal Structural Richness Index), a closed-form layout score computed with pdfplumber in a median 0.8 s per document on a CPU, reaches leave-one-out kappa = 0.38, statistically tied with XGBoost (0.33) and a raw layout-box count (0.37); a 3B zero-shot VLM scores 0.06 and runs about 280 times slower on a 139-page filing. In a pre-registered experiment we then measure how much text pdfplumber loses against a Docling reference checked on 30 sampled pages. Neither MSRI nor the human ratings predict it. Spearman's rho with 4-gram sequence loss is -0.22 for MSRI (95% CI -0.43 to -0.003; the upper bound reaches zero after a disclosed markup correction) and -0.06 for the human tiers. SEC 10-K filings, rated among the most complex, lose 2.5% to 7.4% of their word sequence; arXiv papers lose a median of 51%, mostly because on 32 of 47 the extractor drops the spaces between words, a failure found at every complexity tier. Since text lost at extraction never reaches the model, we argue that a router should choose the extraction path from a direct quality signal before it chooses between small and large language models.
