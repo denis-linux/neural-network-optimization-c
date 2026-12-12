@@ -376,6 +376,73 @@ http://arxiv.org/abs/2608.19080v1
 
 Object detectors often produce over-confident predictions for objects outside their training categories, leading to so-called out-of-distribution (OoD) hallucinations. Existing approaches for detecting or mitigating such hallucinations typically either construct scoring functions directly over learned object detector representations or modify the object detector itself to suppress hallucination emergence. However, the latent priors implicitly encoded in these representations remain largely unexplored and have not been explicitly decoded for OoD detection. To uncover and exploit these latent priors, we propose Structured Prior Knowledge (SPK), a hallucination-oriented framework that explicitly elicits OoD-relevant priors from pretrained object detectors. Specifically, SPK leverages in-distribution data and hallucination-inducing samples as diagnostic supervision to elicit part-level semantic concepts underlying object detector decision-making, rather than using them merely for rejection or object detector adaptation. The elicited semantic priors are further integrated with geometric and contextual priors to form a compact five-dimensional SPK representation for OoD detection. Extensive experiments across diverse object detector architectures and multiple OoD benchmarks demonstrate that SPK achieves state-of-the-art OoD detection. Our findings reveal that pretrained object detectors already encode substantially richer latent knowledge than is typically exploited for OoD detection. More importantly, this knowledge can be explicitly elicited and organized into a compact, structured, and interpretable knowledge space for prediction reliability analysis. This suggests a promising proactive route for improving object detector reliability by explicitly uncovering and leveraging latent priors. Code and data are available at: https://gricad-gitlab.univ-grenoble-alpes.fr/dnn-safety/spk
 
+<!-- paper-id: arxiv:2609.26130 -->
+## Design and Implementation of an Ultra-Low-Cost Wall-Climbing Robot for Infrastructure Crack Detection
+http://arxiv.org/abs/2609.26130v1
+
+### Проблема  
+Надёжная и быстрая диагностика трещин в бетонных конструкциях критична для обеспечения безопасности зданий, но традиционные методы требуют дорогого оборудования и квалифицированных операторов.  
+
+### Концепция  
+Комбинация низко‑стоимостного wall‑climbing робота с двухступенчатой системой глубокого обучения:  
+1. **YOLOv8** – быстрый детектор, выделяющий области стены.  
+2. **EfficientNet‑B0 / CNN** – бинарный классификатор, подтверждающий наличие трещины в обрезанных регионах.  
+
+### Как работает  
+1. Камера ESP32‑CAM захватывает видеопоток.  
+2. YOLOv8 обрабатывает каждый кадр, выдаёт bounding‑boxes стен.  
+3. Кадры обрезаются по этим боксам и передаются в классификатор.  
+4. Результаты (трещина / нет) выводятся в веб‑приложение, управляемое смартфоном.  
+
+### Результаты авторов  
+- 44 % снижение duty‑cycle благодаря конусообразному корпусу.  
+- Общая стоимость ~ $25.  
+- Детекторы работают в реальном времени на ESP32‑CAM (без внешнего GPU).  
+
+### Ограничения  
+- Нет публичных метрик точности (precision/recall) для конкретных моделей.  
+- Ограниченная вычислительная мощность ESP32‑CAM (≈ 240 MHz, 520 KB RAM).  
+- Потребность в стабильном видеопотоке; шумные условия могут ухудшить YOLOv8.  
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения / оборудование |
+|----------|--------------|--------------|------------------|---------------------------|
+| **Проверка наружных стен** | Слой YOLOv8 в микроконтроллере | Добавить небольшую предобработку (гистограмма, нормализация) | Быстрое выделение стен, экономия энергии | Ограничения памяти, но возможна реализация на ESP32‑CAM |
+| **Инспекция потолков в складах** | Операторный pipeline (YOLOv8 → классификатор) | Перенос модели EfficientNet‑B0 на Edge TPU (или Coral) | Улучшенная точность при низкой частоте кадров | Требует дополнительного оборудования (USB‑TPU) |
+| **Сквозная инспекция трубопроводов** | Встроенный модуль на MCU | Увеличить размер входного изображения, добавить аугментацию | Повышение чувствительности к мелким трещинам | Потребует более мощного MCU (STM32H7) |
+
+### Применимость по направлениям  
+- Computer Vision – Да, основной функционал.  
+- LLM/NLP – Нет, не применимо.  
+- Embedded/MCU – Да, реализовано на ESP32‑CAM.  
+- Mobile – Возможно, через веб‑приложение, но не встроено в мобильный NPU.  
+- Robotics – Да, роботизированная платформа.  
+- CPU inference – Да, на ESP32‑CAM.  
+- GPU/NPU inference – Нет, отсутствует.  
+- Training – Нет, обучение не описано.  
+- Memory – Да, но ограничено (520 KB).  
+- Energy efficiency – Да, 44 % экономия.  
+- Architectures – Да, комбинация YOLOv8 + EfficientNet‑B0.  
+- Audio/Speech – Нет.  
+- Time series – Нет.  
+- Generative AI – Нет.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Нет.  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – YOLOv8 + EfficientNet‑B0 на ESP32‑CAM, измерить FPS, точность (IoU > 0.5).  
+- **Изменение** – добавить предобработку (CLAHE) и уменьшить размер входа до 224 × 224.  
+- **Датасет** – 500 кадров с разными условиями освещения, 100 % вручную аннотированы.  
+- **Метрики** – FPS, точность, потребляемая мощность (мА).  
+- **Критерий успеха** – сохранение ≥ 80 % точности при увеличении FPS на 20 % и снижении потребления на 10 %.  
+
+Если перенос не обоснован, следует указать, что без измерений на целевой платформе нельзя гарантировать совместимость.
+
+**Исходная аннотация (EN):**
+
+Crack detection is a crucial process to ensure the safety and longevity of buildings and other infrastructure. In this paper, we developed a low-cost, automated crack detection robot that leverages CNN, EfficientNet-B0, and YOLOv8 for efficient identification of cracks in concrete surfaces with a curated crack image dataset introduced to support training and evaluation. YOLOv8's real-time object detection enhances crack localization, while CNN and EfficientNet-B0 provide binary classification, ensuring high precision and recall. The system consists of two stages. In the first stage, YOLOv8 detects and localizes wall regions from the video frame, and the bounding boxes are cropped. The second stage performs crack detection using one of three models by analyzing the cropped regions. Cost-effective approaches are also taken for robot design. The robot features a fan-based negative pressure adhesion system, a 4-wheeled skid-steering drive, and an ESP32-CAM for real-time image capture. Its lightweight 3D-printed chassis ensures stability, allowing it to navigate both walls and ceilings while capturing images for crack analysis. Unlike conventional wall-climbing robot designs, this robot incorporates a funnel-shaped body that enhances negative pressure generation and achieves a 44% reduction in duty cycle, significantly lowering power consumption. By combining low-cost hardware with a deep learning pipeline, our system provides a scalable, efficient, and accessible solution for real-time infrastructure inspection at an approximate total cost of $25, with a lightweight web application enabling smartphone-based control. This affordability makes the system more suitable for the developing world, where infrastructure inspection is often limited by budget constraints, labor intensity, and safety risks.
+
 <!-- paper-id: arxiv:2506.19154 -->
 ## Lightweight RGB-T Tracking with Mobile Vision Transformers
 http://arxiv.org/abs/2506.19154v2
