@@ -1143,6 +1143,79 @@ Separable Self‑Attention (SSA) заменяет матричное умнож�
 Mobile vision transformers (MobileViT) can achieve state-of-the-art performance across several mobile vision tasks, including classification and detection. Though these models have fewer parameters, they have high latency as compared to convolutional neural network-based models. The main efficiency bottleneck in MobileViT is the multi-headed self-attention (MHA) in transformers, which requires $O(k^2)$ time complexity with respect to the number of tokens (or patches) $k$. Moreover, MHA requires costly operations (e.g., batch-wise matrix multiplication) for computing self-attention, impacting latency on resource-constrained devices. This paper introduces a separable self-attention method with linear complexity, i.e. $O(k)$. A simple yet effective characteristic of the proposed method is that it uses element-wise operations for computing self-attention, making it a good choice for resource-constrained devices. The improved model, MobileViTv2, is state-of-the-art on several mobile vision tasks, including ImageNet object classification and MS-COCO object detection. With about three million parameters, MobileViTv2 achieves a top-1 accuracy of 75.6% on the ImageNet dataset, outperforming MobileViT by about 1% while running $3.2\times$ faster on a mobile device.
   Our source code is available at: \url{https://github.com/apple/ml-cvnets}
 
+<!-- paper-id: arxiv:2609.17556 -->
+## WARD: Runtime Workload-Adaptive Vision TRansformer Framework for Dependable Edge AI
+http://arxiv.org/abs/2609.17556v1
+
+### Проблема  
+Edge‑AI‑устройства работают в условиях меняющихся энергопотребления, требований к надёжности и распределения входных данных. Традиционные методы либо предполагают статические условия, либо игнорируют аппаратные сбои во время онлайн‑обучения. Практическая интеграция адаптивных надёжностных механизмов в программируемые ускорители остаётся нерешённой.
+
+### Концепция  
+WARD – это фреймворк, объединяющий:
+1. **Разделение сети на канальные подсети** (channel‑wise partitioning).  
+2. **Надёжностно‑осознанное непрерывное обучение** (reliability‑aware continual learning).  
+3. **Динамическое планирование режимов работы** (runtime mode scheduling) с четырьмя режимами: FP, LP, HR, Adaptive.
+
+### Как работает  
+- Две физически изолированные подсети выполняются параллельно.  
+- На каждом шаге инференса выбирается режим, который балансирует вычислительную нагрузку и надёжность в зависимости от текущего энергопотребления, уровня ошибок и требований к латентности.  
+- При обнаружении ошибок в одной подсети автоматически переключается на другую, а модель обновляется с учётом ошибок (continual learning).  
+- FPGA‑ускоритель снабжен аппаратной поддержкой быстрого переключения режимов и управления ресурсами.
+
+### Результаты авторов  
+- **Низкий уровень отказов**: 1.79 % при высоких Bit Error Rates.  
+- **Небольшая площадь**: < 5 % дополнительной площади FPGA.  
+- **Быстрое переключение**: переходы режимов занимают несколько тактов.  
+- **Надёжность**: гарантированное непрерывное выполнение в реальном времени.
+
+### Ограничения  
+- Оценка проведена только на FPGA‑платформе; перенос на ASIC/CPU/NPU не подтверждён.  
+- Не указаны точные метрики энергопотребления и латентности для каждого режима.  
+- Подсети разделены канально, но влияние на точность модели при разных режимах не детализировано.  
+
+### Практическое применение  
+| Сценарий | Задача | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------|--------------|--------------|------------------|-------------|--------------|
+| **Агентский мониторинг в промышленности** | Детекция аномалий в видеосигнале | Слой *Vision Transformer* (подсеть) | Добавить WARD‑модуль для переключения режимов в зависимости от энергопотребления | Снижение количества пропущенных аномалий при падении питания | Требуется FPGA/ARM‑CPU с поддержкой динамического переключения | FPGA + ARM CPU |
+| **Беспилотный летательный аппарат** | Сегментация объектов в реальном времени | Пайплайн инференса (оператор *WARD*) | Интегрировать режимы High‑Reliability при критических задачах | Увеличение надёжности при высоких BER, сохранение реального времени | Ограничения по памяти и энергопотреблению | Мобильный NPU с FPGA‑переходом |
+| **Сателлитный интеллект** | Обработка изображений на борту | Runtime‑scheduler в FPGA‑ускорителе | Включить Adaptive Mode для балансировки энергии и точности | Стабильный инференс при изменяющихся радиационных условиях | Не проверено на ASIC‑уровне | FPGA + радиационно‑защищённый MCU |
+
+### Применимость по направлениям  
+- Computer Vision – Да, напрямую для инференса.  
+- LLM/NLP – Нет, модель ориентирована на Vision Transformer.  
+- Embedded/MCU – Возможно, если MCU поддерживает FPGA‑переходы.  
+- Mobile – Возможно, но требуется оценка энергопотребления.  
+- Robotics – Да, для реального времени.  
+- CPU inference – Нет, требует FPGA‑поддержки.  
+- GPU/NPU inference – Возможно, если NPU умеет переключать режимы.  
+- Training – Нет, фокус на инференс.  
+- Memory – Нет, не рассматривается.  
+- Energy efficiency – Да, основной мотив.  
+- Architectures – Да, новая архитектура подсетей.  
+- Audio/Speech – Нет, не применимо.  
+- Time series – Нет, не упоминается.  
+- Generative AI – Нет, не покрывается.  
+- Reinforcement learning – Нет, не упоминается.  
+- Scientific ML – Нет, не рассматривается.  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: стандартный Vision Transformer без WARD на том же FPGA.  
+- **Изменение**: включить WARD с режимом Adaptive, переключающимся при изменении BER от 10⁻⁶ до 10⁻⁴.  
+- **Датасет**: COCO‑validation с искусственно добавленными бит‑ошибками в весах.  
+- **Метрики**:  
+  - *Показатель надёжности* – процент корректных инференсов.  
+  - *Латентность* – среднее время инференса.  
+  - *Энергопотребление* – измерено на FPGA‑платформе.  
+- **Критерий успеха**: при BER = 10⁻⁴ надёжность должна быть ≥ 95 % и латентность ≤ 10 % выше baseline.  
+
+Если перенос не обоснован, следует указать, что без измерений на целевой платформе нельзя гарантировать совместимость.
+
+**Исходная аннотация (EN):**
+
+Edge-deployed AI operate under dynamically changing power budgets, reliability requirements, and input distributions, requiring continuous adaptation. Such conditions arise in long-running edge AI applications, including autonomous systems, industrial monitoring, and satellite onboard intelligence. Existing fault-tolerant methods assume static operating conditions, whereas continual learning techniques neglect concurrent hardware faults during online adaptation. Moreover, the practical deployment of runtime-adaptive reliability frameworks on programmable AI accelerators remains largely unexplored.
+  This paper presents WARD, a runtime-adaptive Vision Transformer framework that combines channel-wise subnetwork partitioning, reliability-aware continual learning, and dynamic operating-mode scheduling to jointly optimize performance, fault tolerance, and adaptation according to runtime conditions. Two physically isolated subnetworks execute under four operating modes (i.e. Full-Precision Mode, Low-Power Mode, High-Reliability Mode, and Adaptive Mode) that dynamically adjust computational cost and reliability while ensuring uninterrupted inference for real-time requirements. To validate the practical deployability of the proposed framework, WARD is implemented on a lightweight FPGA-based accelerator extended with runtime hardware support for mode scheduling and resource management. Experimental results demonstrate that the proposed split architecture achieves a network-level failure rate of only 1.79% under high Bit Error Rates. The hardware implementation incurs less than 5% area overhead and supports runtime mode transitions within few clock cycles, demonstrating that adaptive reliability management can be integrated into programmable edge AI accelerators with negligible implementation overhead.
+
 <!-- paper-id: arxiv:2605.17707 -->
 ## Speed Kills: Exploring Confused Deputy Attacks Through Edge AI Accelerators
 http://arxiv.org/abs/2605.17707v3
