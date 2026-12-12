@@ -148,3 +148,88 @@ VITRO – это Gaussian‑ray‑tracing подход, который
 **Исходная аннотация (EN):**
 
 Museum specimens sealed in jars of preserving fluid or embedded in resin can only be photographed through their containers, where straight-ray methods bake the refraction into the object. Implicit methods trace refracted rays through a closed container but render at less than one frame per second, while fast Gaussian methods handle only one open water surface or thin glass that does not bend light. We present VITRO, a Gaussian ray tracing method that refracts each ray through a closed container and confines a medium to its interior. With the container, medium, and object kept separate, the object renders alone at 394 FPS, over 4,000x faster than implicit methods. In real captures, however, occluders and reflections leave some directions poorly observed, wrapping the extracted object in a semi-transparent haze that the medium hides until the container is removed. We suppress this haze by adapting two priors to refracted rays: a Refracted Visual Hull (RVH) that marks empty space during training, and a Referenced Iterative Dataset Update (Ref-IDU) that repairs object-only renders with a diffusion model guided by the distorted photographs. On seven objects captured in water-filled containers with pseudo ground truth, VITRO halves the Chamfer distance of the best implicit, Gaussian, or coding-agent baseline (1.96 vs. 3.86 mm). On real specimens, including three jars we imaged, adding RVH and Ref-IDU reduces haze magnitude by about two-thirds, particularly in novel views. Project page: https://sytwu.github.io/VITRO/
+
+<!-- paper-id: arxiv:2612.15170 -->
+## When Gates Block Context: Faint Visual Inputs in Multimodal Models
+https://arxiv.org/abs/2612.15170
+
+### Проблема  
+Мультимодальные модели, где визуальный вход обрабатывается через «гейт» (пропускной канал) в языковом декодере, демонстрируют крайне чувствительную зависимость градиентов от величины визуального признака. При уменьшении визуального входа до нуля градиент потерь может возрасти до 23‑х порядков, но реакция модели зависит от типа гейта и расположения в сети. Это приводит к непредсказуемому поведению при слабом визуальном сигнале и затрудняет стабильную дообучаемость.
+
+### Концепция  
+Использовать тип гейта (SiLU/linear против сигмоид) и его положение в декодере как механизм регулирования передачи контекста и усиления градиента. При слабом визуальном сигнале сигмоидный гейт остаётся полупроходящим, позволяя быстро восстанавливать контекст, тогда как SiLU/linear гейт закрывается, блокируя контекст и усиливая градиент.
+
+### Как работает  
+1. **Визуальный коннектор** вставляется в декодер на позицию, зависящую от изображения.  
+2. **Гейт** (SiLU/linear или сигмоид) умножает визуальный токен, контролируя его влияние на последующие слои.  
+3. При уменьшении визуального токена SiLU/linear гейт стремится к нулю, блокируя поток контекста и резко увеличивая градиент.  
+4. Сигмоидный гейт остаётся около 0.5, поэтому контекст быстро восстанавливается, а градиент не усиливается.  
+5. Влияние гейта распространяется как на визуальный коннектор, так и на языковой декодер, который его читает.
+
+### Результаты авторов  
+* SiLU/linear гейт приводит к усилению градиента до 23 порядков при слабом визуальном входе.  
+* Сигмоидный гейт сохраняет половину пропускной способности, что позволяет быстро восстанавливать контекст.  
+* Восстановление значения гейта в прямом направлении устраняет до 20 порядков усиления, в то время как изменение производной уменьшает лишь до 5.  
+* Эти эффекты наблюдаются на четырёх разных операторах вывода.
+
+### Ограничения  
+* Эксперименты ограничены четырьмя типами операторов вывода; неясно, как повлияет на другие архитектуры.  
+* Нет количественных данных о влиянии на точность модели при реальных задачах.  
+* Не исследовано влияние на энергоэффективность и задержку в реальном времени.
+
+### Практическое применение  
+1. **Мобильные мультимодальные ассистенты**  
+   *Задача*: Быстрая реакция на слабый визуальный ввод (например, размытое изображение).  
+   *Встроить*: Сигмоидный гейт в слое, где визуальный токен объединяется с языковым.  
+   *Изменить*: Установить фиксированную полупроходящую величину (≈0.5) вместо динамического SiLU.  
+   *Ожидаемый эффект*: Стабильная работа при низком качестве изображения без резкого падения точности.  
+   *Ограничения*: Требует дополнительной памяти для хранения гейта; возможна небольшая потеря точности при сильном визуальном сигнале.
+
+2. **Видеоконтент‑аналитика на сервере**  
+   *Задача*: Обработка потоков с переменной яркостью/контрастом.  
+   *Встроить*: SiLU/linear гейт в первом блоке декодера, чтобы усилить градиент при слабом сигнале.  
+   *Изменить*: Добавить механизм динамического масштабирования входа, чтобы контролировать степень усиления.  
+   *Ожидаемый эффект*: Улучшенная обучаемость модели на разнородных видео, где часть кадров имеет низкую визуальную информативность.  
+   *Ограничения*: Увеличение вычислительной нагрузки из‑за усиления градиента; возможные проблемы с переобучением.
+
+3. **Встраиваемые системы распознавания объектов**  
+   *Задача*: Ограниченные ресурсы (память, энергоёмкость).  
+   *Встроить*: Сигмоидный гейт в конце визуального коннектора, чтобы избежать резкого усиления градиента.  
+   *Изменить*: Уменьшить размер токена визуального признака, сохраняя только ключевые признаки.  
+   *Ожидаемый эффект*: Снижение энергопотребления и памяти без существенного ухудшения точности.  
+   *Ограничения*: Не гарантировано, что сигмоидный гейт будет оптимален для всех задач распознавания.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Возможно | Гейт влияет на визуальный токен, но эффективность зависит от конкретной задачи. |
+| LLM/NLP | Да | Гейт находится в языковом декодере, напрямую регулирует контекст. |
+| Embedded/MCU | Нет | Требует динамического управления гейтом и дополнительной памяти. |
+| Mobile | Возможно | Сигмоидный гейт может стабилизировать работу при слабом сигнале, но потребует оптимизации. |
+| Robotics | Возможно | Визуальные сигналы часто размыты; гейт может помочь, но требуется проверка. |
+| CPU inference | Да | Гейт реализуется как простое умножение, не требует GPU. |
+| GPU/NPU inference | Да | Гейт легко параллелится, но усиление градиента может вызвать проблемы с точностью. |
+| Training | Да | Гейт регулирует градиент, что важно при дообучении. |
+| Memory | Нет | Дополнительный параметр гейта увеличивает память. |
+| Energy efficiency | Нет | Усиление градиента может увеличить энергопотребление при обучении. |
+| Architectures | Да | Модель может быть адаптирована к разным архитектурам. |
+| Audio/Speech | Нет | Гейт ориентирован на визуальный токен, не применим к аудио. |
+| Time series | Нет | Нет прямой связи с временными данными. |
+| Generative AI | Возможно | Гейт может влиять на генерацию, но требуется эксперимент. |
+| Reinforcement learning | Возможно | Визуальные сигналы в RL могут быть размыты, гейт может помочь. |
+| Scientific ML | Нет | Неясно, как гейт будет работать с научными данными. |
+
+### Эксперимент  
+**Цель**: проверить, насколько сигмоидный гейт стабилизирует точность модели при разном уровне размытости изображения.  
+
+| Шаг | Описание | Метрика | Критерий успеха |
+|-----|----------|---------|-----------------|
+| 1 | Создать датасет из 10 000 изображений, дополнительно размытых с различными коэффициентами (σ = 0, 1, 2, 3). | Средняя точность (accuracy) | Сигмоидный гейт сохраняет точность ≥ 5 % выше, чем SiLU/linear при σ ≥ 2. |
+| 2 | Обучить две модели: одна с SiLU/linear гейтом, другая с сигмоидным. | Потери (loss) и скорость обучения | Сигмоидный гейт демонстрирует более стабильные градиенты (меньше колебаний) и быстрее достигает минимума. |
+| 3 | Оценить энергоёмкость на мобильном устройстве (ARM Cortex‑A55) с помощью профайлера. | Потребляемая энергия (mJ) | Сигмоидный гейт не увеличивает энергию более чем на 10 % по сравнению с базовой моделью без гейта. |
+
+Если эксперимент покажет, что сигмоидный гейт действительно улучшает устойчивость к размытости без существенного увеличения энергопотребления, можно будет рекомендовать его внедрение в мобильные и встраиваемые мультимодальные системы.
+
+**Исходная аннотация (EN):**
+
+Adding visual supervision reshapes the gradients of a gated language model, and we ask where. Shrinking one visual input toward zero raises its answer-loss gradient by up to twenty-three orders of magnitude, yet thirteen released multimodal checkpoints respond very differently. Some recover residual scale in the first block, while others stay near the normalization floor until a later context-mixing block. The value of the current-token gate organizes this split. A SiLU or linear gate closes as the input shrinks, blocks the historical context and amplifies the gradient, whereas a sigmoid gate stays half open and recovers at once, a pattern that holds across all four readout operators we test. Restoring the forward gate value removes up to twenty orders of magnitude of the amplification, against at most five for cutting its derivative. Because a visual feature enters the shared decoder at an image-dependent position, the same collapse also decides how the gradient returns to the visual connector and to the language decoder that reads it.
