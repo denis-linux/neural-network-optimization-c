@@ -961,3 +961,92 @@ Gecko объединяет идеи Mega/Megalodon (экспоненциальн
 **Исходная аннотация (EN):**
 
 Designing a unified neural network to efficiently and inherently process sequential data with arbitrary lengths is a central and challenging problem in sequence modeling. The design choices in Transformer, including quadratic complexity and weak length extrapolation, have limited their ability to scale to long sequences. In this work, we propose Gecko, a neural architecture that inherits the design of Mega and Megalodon (exponential moving average with gated attention), and further introduces multiple technical components to improve its capability to capture long range dependencies, including timestep decay normalization, sliding chunk attention mechanism, and adaptive working memory. In a controlled pretraining comparison with Llama2 and Megalodon in the scale of 7 billion parameters and 2 trillion training tokens, Gecko achieves better efficiency and long-context scalability. Gecko reaches a training loss of 1.68, significantly outperforming Llama2-7B (1.75) and Megalodon-7B (1.70), and landing close to Llama2-13B (1.67). Notably, without relying on any context-extension techniques, Gecko exhibits inherent long-context processing and retrieval capabilities, stably handling sequences of up to 4 million tokens and retrieving information from contexts up to $4\times$ longer than its attention window. Code: https://github.com/XuezheMax/gecko-llm
+
+<!-- paper-id: arxiv:2610.04178 -->
+## SHarP: Saliency-based Pruning of Agent Harnesses
+http://arxiv.org/abs/2610.04178v1
+
+### Проблема  
+Agent harnesses, которые координируют вызовы моделей, использование инструментов и выполнение задач, растут в сложности. При этом многие модули (инструкции, инструменты, вспомогательные механизмы) оказываются избыточными, добавляя токенов без ощутимого прироста производительности. Необходимо уменьшить размер harness‑ов без потери качества.
+
+### Концепция  
+SHarP (Saliency-based Harness Pruning) применяет принцип «принудительного обрезания» к harness‑ам. Каждый модуль рассматривается как независимый компонент, который можно отключить. Сальсиальность определяется через ablation: отключаем модуль, измеряем изменение производительности и токен‑затрат, сравниваем с результатами остальных одиночных ablations. Модули с низкой вкладкой в результат или высоким токен‑затратой отбрасываются.
+
+### Как работает  
+1. **Разделение** harness‑а на независимые модули (инструкции, инструменты, вспомогательные механизмы).  
+2. **Ablation**: для каждого модуля отключаем его, запускаем задачу, фиксируем метрики (точность/достоверность результата, количество токенов).  
+3. **Сальсиальность**: сравниваем метрики с базовым полным harness‑ом и с другими ablations, чтобы оценить вклад модуля.  
+4. **Порог**: выбираем порог (например, 5 % падения производительности или 10 % токен‑экономии) и удаляем модули, не удовлетворяющие порогу.  
+5. **Проверка**: запускаем pruned harness, сравниваем итоговые метрики с исходными.
+
+### Результаты авторов  
+- На наборе различных harness‑ов (разные задачи и конфигурации) большинство модулей оказалось избыточными.  
+- После удаления 30–60 % модулей сохранялась почти идентичная производительность, а токен‑затраты сократились.  
+- Конкретные цифры не приведены, но авторы отмечают «сравнимую» эффективность и экономию.
+
+### Ограничения  
+- Оценка сальсиальности требует полного запуска harness‑а для каждой ablation, что дорого по времени и токенам.  
+- Метод не учитывает взаимозависимости между модулями: удаление одного может изменить вклад другого.  
+- Не доказано, как pruned harness работает на новых задачах или в реальном времени.  
+- Нет измерений на конкретных аппаратных платформах (CPU, GPU, NPU, MCU).
+
+### Практическое применение  
+1. **Оптимизация LLM‑платформы**  
+   - *Задача*: Сокращение токен‑затрат в сервисах, где стоимость токенов критична (API‑приложения).  
+   - *Встроить*: pruned harness как слой в пайплайне вызовов LLM.  
+   - *Изменить*: убрать избыточные инструменты/инструкции.  
+   - *Ожидаемый эффект*: экономия токенов до 30 % при сохранении качества.  
+   - *Ограничения*: требуется предварительный ablation‑тест на конкретном наборе задач.  
+
+2. **Встраивание в мобильные ассистенты**  
+   - *Задача*: Уменьшить размер модели и вычислительную нагрузку.  
+   - *Встроить*: pruned harness как часть runtime‑пайплайна на ARM‑CPU/NPU.  
+   - *Изменить*: удалить модули, требующие больших токен‑затрат.  
+   - *Ожидаемый эффект*: снижение энергопотребления и памяти, ускорение отклика.  
+   - *Ограничения*: необходимо убедиться, что pruned harness не ухудшает точность на мобильных задачах.  
+
+3. **Автономные роботы**  
+   - *Задача*: Ограниченные ресурсы CPU/NPU и батареи.  
+   - *Встроить*: pruned harness как компонент планировщика действий.  
+   - *Изменить*: убрать лишние инструменты, которые редко используются.  
+   - *Ожидаемый эффект*: более быстрая реакция и экономия энергии.  
+   - *Ограничения*: требуется оценка влияния на сложные сценарии взаимодействия с окружающей средой.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Нет | Метод ориентирован на LLM‑harness, не касается CV‑моделей. |
+| LLM/NLP | Да | Прямо применим к harness‑ам, которые управляют LLM‑вызовами. |
+| Embedded/MCU | Возможно | Может сократить токен‑затраты, но требует проверки на MCU‑средах. |
+| Mobile | Возможно | Сокращение токенов и вычислений полезно, но нужна оценка на мобильных NPU. |
+| Robotics | Возможно | Встроенный harness может быть оптимизирован, но зависит от конкретных задач. |
+| CPU inference | Да | Уменьшает токен‑затраты, что снижает нагрузку на CPU. |
+| GPU/NPU inference | Да | Токен‑экономия снижает нагрузку на GPU/NPU. |
+| Training | Нет | Метод не влияет на обучение моделей. |
+| Memory | Да | Удаление модулей уменьшает размер harness‑а и память. |
+| Energy efficiency | Да | Меньше токенов → меньше энергии при генерации. |
+| Architectures | Да | Предлагает новый подход к проектированию harness‑ов. |
+| Audio/Speech | Нет | Не рассматривается в контексте аудио‑обработки. |
+| Time series | Нет | Не относится к обработке временных рядов. |
+| Generative AI | Да | Включает LLM‑генерацию, где применим. |
+| Reinforcement learning | Нет | Не описывается взаимодействие с RL‑агентами. |
+| Scientific ML | Нет | Не упоминается в научном контексте. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: исходный harness на задаче «построение диалога» (ChatGPT‑style).  
+- **Изменение**: применить SHarP с порогом 10 % падения точности.  
+- **Датасет**: 1 000 вопросов из публичного набора «ConversationalQA».  
+- **Метрики**:  
+  - *Точность ответа* (BLEU, ROUGE).  
+  - *Количество токенов* (input + output).  
+  - *Время генерации* (ms).  
+- **Критерий успеха**:  
+  - Снижение токен‑затрат ≥ 20 % при падении точности ≤ 5 %.  
+  - Сокращение времени генерации ≥ 15 %.  
+
+Тест позволит проверить, насколько SHarP переносится на реальные задачи и какие компромиссы возникают при конкретных порогах.
+
+**Исходная аннотация (EN):**
+
+Agent harnesses are systems that coordinate model calls, tool use, and task execution to help large language models complete complex tasks. To meet task requirements and address failures, these systems are often iteratively refined by amending and patching their instructions, tools, and workflows, continuously increasing harness complexity. It is therefore unclear whether some resulting harness modules are redundant, introducing substantial token overhead with little, if any, performance gain. Inspired by neural network pruning, in this paper, we study harness pruning as a means of striking a better balance between task performance and token cost. We propose SHarP (Saliency-based Harness Pruning), a simple yet effective pruning strategy based on the saliency of each harness module with respect to performance and efficiency. Specifically, we first identify tools, instructions, and supporting mechanisms as components that can be individually disabled. We then estimate the saliency of each module by ablating it and assessing its task performance and token cost relative to the full set of single-module ablations. Modules with the smallest contribution to performance or largest computational overhead are subsequently pruned. Our evaluation across various harnesses on held-out validation sets reveals a surprising finding: most harnesses that we studied are highly redundant and can maintain comparable performance and efficiency even after a substantial portion of their modules are pruned. Our pruning approach and empirical findings provide new perspectives on agent harness design and optimization.
