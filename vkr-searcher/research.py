@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import os, json, time, sqlite3, urllib.request, urllib.parse
-import subprocess, re
+import subprocess, re, fcntl
 import sys
 from urllib.error import HTTPError
 import xml.etree.ElementTree as ET
@@ -82,19 +82,24 @@ def openalex(topic):
 
 def report():
     counts=db.execute("SELECT status,count(*) FROM papers GROUP BY status").fetchall()
-    lines=["# Neural Network Research Searcher",datetime.now().isoformat(timespec="seconds"),"",
-           "Abstract-based analysis; hypotheses are unverified.",str(counts),""]
-    for title,url,score,raw,abstract in db.execute("SELECT title,url,score,analysis,abstract FROM papers WHERE status='analyzed' AND json_extract(analysis, '$.schema_version')=5 ORDER BY rowid DESC"):
-        lines.extend([f"## {title}",url,""])
-        analysis=json.loads(raw)
-        if analysis.get("schema_version") != 5:
-            continue
-        lines.extend(format_analysis(analysis))
-        lines.extend(["**Исходная аннотация (EN):**", "", abstract, ""])
-        lines.append("")
-    tmp=REPORTS/"latest.tmp"
-    tmp.write_text("\n".join(lines),encoding="utf-8")
-    tmp.replace(REPORTS/"latest.md")
+    pages={}
+    for rid,pid,title,url,raw,abstract in db.execute("SELECT rowid,id,title,url,analysis,abstract FROM papers WHERE status='analyzed' AND json_extract(analysis, '$.schema_version')=5 ORDER BY rowid"):
+        name=f"research-{(rid-1)//20+1:05d}.md"
+        lines=pages.setdefault(name,["# Research archive",""])
+        lines.extend([f"<!-- paper-id: {pid} -->",f"## {title}",url,"",json.loads(raw)["markdown"],"","**Исходная аннотация (EN):**","",abstract,""])
+    def write(name,content):
+        p=REPORTS/name
+        if p.exists() and p.read_text(encoding="utf-8")==content:
+            return
+        tmp=p.with_suffix(".tmp")
+        tmp.write_text(content,encoding="utf-8")
+        tmp.replace(p)
+    for name,lines in pages.items():
+        write(name,"\n".join(lines))
+    for p in REPORTS.glob("research-*.md"):
+        if p.name not in pages:
+            p.unlink()
+    write("latest.md","# Neural Network Research Searcher\n\n"+str(counts)+"\n\n"+"\n".join(f"- [{name}]({name})" for name in sorted(pages,reverse=True))+"\n")
 
 FIELDS = {
     "problem":"Проблема", "concept":"Концепция", "method":"Как работает",
@@ -129,7 +134,9 @@ def analyze(row):
 Главная задача — не пересказ, а инженерный перенос идеи. В разделе Практическое применение выбери 1–3 наиболее перспективных сценария. Для каждого укажи конкретную задачу, куда именно встроить метод (слой, оператор, runtime, pipeline), что изменить, какой эффект гипотетически ожидается и почему, ограничения и оборудование. Например для Vision: детекция, сегментация, видео или tracking — только если связь обоснована. Для embedded и mobile учитывай память, вычисления, задержку и энергию; различай MCU, ARM CPU и мобильный NPU. Не обещай непроверенную совместимость. Не называй перенос доказанным без измерений на целевой платформе. В разделе Эксперимент предложи собственный новый тест: baseline, изменение, датасет или вход, метрики, критерий успеха. Не пересказывай эксперимент авторов вместо предложения. Если перенос не обоснован, прямо скажи это. Не выдумывай численные улучшения.
 Отделяй гипотезы от результатов авторов. Если данных нет, честно укажи это.
 Название: """ + title + "\nАннотация:\n" + abstract
-    p=subprocess.run(["gigacode",prompt],capture_output=True,text=True,timeout=650,check=True)
+    with (ROOT/"model.lock").open("a") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        p=subprocess.run(["gigacode",prompt],capture_output=True,text=True,timeout=650,check=True)
     answer=p.stdout.strip()
     required=["Проблема","Концепция","Как работает","Результаты авторов","Ограничения","Практическое применение","Применимость по направлениям","Эксперимент"]
     sections={}
@@ -160,32 +167,14 @@ def analyze(row):
 def publish():
     if os.getenv("VKR_PUBLISH") != "1" and "--publish" not in sys.argv:
         return
-    checkout = ROOT / "publish-checkout"
-    remote = "https://github.com/denis-linux/neural-network-optimization-c.git"
-    env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1")
-    def git(*args):
-        return subprocess.run(["git","-C",str(checkout),*args],env=env,check=True,timeout=120,capture_output=True,text=True)
+    from publish_reports import publish_directory
     try:
-        if not checkout.exists():
-            subprocess.run(["git","clone","--branch","main",remote,str(checkout)],env=env,check=True,timeout=180,capture_output=True)
-        if git("remote","get-url","origin").stdout.strip()!=remote:
-            raise ValueError("Unexpected remote")
-        git("pull","--rebase","origin","main")
-        rel="vkr-results/latest.md"
-        target=checkout/rel
-        target.parent.mkdir(exist_ok=True)
-        target.write_text((REPORTS/"latest.md").read_text(encoding="utf-8"),encoding="utf-8")
-        git("add","--",rel)
-        if git("status","--porcelain","--",rel).stdout.strip():
-            git("-c","user.name=Research Lab","-c","user.email=research-lab@users.noreply.github.com","commit","-m","Update VKR literature analysis","--",rel)
-        git("push","origin","HEAD:main")
-        log("PUBLISHED "+rel)
+        publish_directory(ROOT,REPORTS,"vkr-results",("latest.md","research-*.md"))
+        log("PUBLISHED vkr-results")
+        return True
     except Exception as e:
-        detail = (getattr(e,"stderr",None) or getattr(e,"stdout",None) or str(e))
-        log("PUBLISH ERROR: "+type(e).__name__+": "+str(detail).strip()[-1500:])
-        log("Local report retained: "+str(REPORTS/"latest.md"))
+        log("PUBLISH ERROR: "+str(e)[-1000:])
         return False
-    return True
 
 def offset_hf_enabled():
     return os.getenv("RESEARCH_HF","0")=="1"
