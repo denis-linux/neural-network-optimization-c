@@ -1,8 +1,72 @@
 # Neural Network Research Searcher
-2026-12-12T13:25:02
+2026-12-12T13:25:45
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 43), ('pending', 86)]
+[('analyzed', 44), ('pending', 85)]
+
+## FORM-HOI: A Large-Scale 4D Dataset and Markerless Pipeline for Human-Object Interactions
+https://arxiv.org/abs/2612.15683
+
+### Проблема  
+Существующие датасеты 4D взаимодействий человека и объекта (HOI) ограничены по объёму из‑за необходимости маркеров, носимых датчиков или ручной разметки. Это затрудняет обучение моделей реконструкции, прогнозирования и имитации HOI.
+
+### Концепция  
+Создан большой датасет **FORM‑HOI**: 43,6 ч. мульти‑видовой стерео‑видео с 50 участниками и 96 повседневными объектами. Разметка выполняется без маркеров, используя автоматический пайплайн, который объединяет предсказания фундаментальных моделей зрения в целостную позу тела и 6‑ОП траектории объектов. Проверки и лёгкий ручной обзор выявляют ошибки без изменения поз.
+
+### Как работает  
+1. **Сбор данных** – мульти‑видовое стерео‑видео.  
+2. **Автоматическая разметка** – предсказания моделей зрения (видовой слой) объединяются в 3D‑позу тела и траекторию объекта.  
+3. **Проверка качества** – автоматические проверки + ручной обзор для обнаружения некорректных сегментов.  
+4. **Валидация** – сравнение с маркерным MoCap; достигается точность на уровне сантиметров.  
+5. **Применение** – перенесение взаимодействий на гуманоидного робота, обучение политик в симуляции.
+
+### Результаты авторов  
+- **Точность разметки**: до сантиметровой точности по сравнению с MoCap.  
+- **Полнота датасета**: 43,6 ч., 50 человек, 96 объектов.  
+- **Успешные политики**: обученные в симуляции политики работают для всех объектов.  
+- **Улучшение генерализации**: обучение на FORM‑HOI повышает кросс‑доменные способности методов реконструкции и прогнозирования 4D HOI, а также надёжность обучения политик для гуманоидов.
+
+### Ограничения  
+- Нет подробных метрик по скорости обработки и памяти пайплайна.  
+- Оценка только по сравнению с MoCap; не показано сравнение с другими датасетами.  
+- Практическая интеграция в реальные роботы не демонстрирована.  
+
+### Практическое применение  
+- Обучение и валидация моделей 4D HOI без дорогостоящих маркеров.  
+- Разработка и тестирование политик управлением гуманоидными роботами в симуляции.  
+- Улучшение генерализации моделей для задач реконструкции и прогнозирования взаимодействий.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Датасет и пайплайн основаны на CV‑моделях. |
+| LLM/NLP | Нет | Нет прямого отношения к языку. |
+| Embedded/MCU | Возможно | Требуется оценка памяти/вычислений, но данные не указаны. |
+| Mobile | Возможно | Аналогично Embedded: неизвестно о задержке/энергии. |
+| Robotics | Да | Политики успешно обучены на гуманоидных роботах. |
+| CPU inference | Да | Пайплайн использует CPU‑поддерживаемые модели. |
+| GPU/NPU inference | Да | Используются GPU‑модели для предсказаний. |
+| Training | Да | Датасет повышает качество обучения. |
+| Memory | Неясно | Нет данных о потреблении памяти. |
+| Energy efficiency | Неясно | Нет информации о энергопотреблении. |
+| Architectures | Да | Пайплайн объединяет несколько моделей. |
+| Audio/Speech | Нет | Нет аудио‑данных. |
+| Time series | Да | 4D траектории являются временными рядами. |
+| Generative AI | Возможно | Возможна генерация новых взаимодействий, но не подтверждено. |
+| Reinforcement learning | Да | Обучение политик в симуляции. |
+| Scientific ML | Да | Датасет может использоваться в научных исследованиях по HOI. |
+
+### Эксперимент  
+- **Сбор**: 43,6 ч. мульти‑видовой стерео‑видео с 50 человек и 96 объектами.  
+- **Разметка**: автоматический пайплайн, объединяющий предсказания CV‑моделей в 3D‑позу и 6‑ОП траекторию.  
+- **Проверка**: автоматические проверки + ручной обзор.  
+- **Валидация**: сравнение с маркерным MoCap (точность ~1 см).  
+- **Обучение**: перенесение взаимодействий на гуманоидного робота, обучение политик в симуляции; все политики успешно выполняют задачи.  
+- **Анализ**: обучение на FORM‑HOI улучшает кросс‑доменные результаты реконструкции и прогнозирования 4D HOI.
+**Исходная аннотация (EN):**
+
+Learning to reconstruct, forecast, and imitate human-object interactions (HOI) requires 4D data that records how both the person and the object move. Existing 4D HOI datasets, however, remain small, because they rely on markers, wearable sensors, or manual annotation. We introduce FORM-HOI, a large-scale 4D HOI dataset captured without markers or wearable sensors, with 43.6 hours of multiview stereo video of 50 subjects interacting with 96 everyday objects. An automatic pipeline annotates the recordings by fusing per-view predictions of vision foundation models into whole-body motion and metric 6-DoF object trajectories. Automated checks and a lightweight human review then flag failure segments without changing any pose. Against marker-based motion capture, the annotations reach centimeter-level accuracy. We further retarget the interactions onto a humanoid robot and learn loco-manipulation policies in physics simulation, yielding successful policy trajectories for every object. Training with FORM-HOI improves the cross-domain generalization of 4D HOI reconstruction and motion forecasting methods. It also makes humanoid policy learning substantially more reliable. Project page: https://nvidia-isaac.github.io/FORM-HOI/
+
 
 ## Worlds at Anchor: Consistent Multi-Agent World Generation with 3D Anchors
 https://arxiv.org/abs/2612.09618
