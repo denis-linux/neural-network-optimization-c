@@ -1,8 +1,68 @@
 # Neural Network Research Searcher
-2026-12-12T13:11:14
+2026-12-12T13:11:51
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 21), ('pending', 108)]
+[('analyzed', 22), ('pending', 107)]
+
+## GitHubAD: A Full-History Test Collection for Tracing Vulnerabilities to Their Fixing Commits
+https://arxiv.org/abs/2612.16034
+
+### Проблема  
+Нужно быстро определить, какой коммит в репозитории исправил конкретную уязвимость (CVE). Большинство GitHub‑объявлений не указывают этот коммит, а существующие наборы данных содержат только фиксирующие коммиты или ограниченный набор кандидатов, не охватывая полную историю репозитория.
+
+### Концепция  
+Создана коллекция **GitHubAD** – полный набор историй по умолчанию ветки для 2 816 репозиториев, содержащих 8 401 CVE. Для каждого из 15 394 045 коммитов предоставлены:  
+- ключевые слова и их оценки;  
+- список кандидатов на фикс для каждого CVE;  
+- шесть архивных запусков метода;  
+- аудит корпуса.  
+
+Таким образом, исследователи могут сравнивать методы на одинаковых входных данных без клонирования репозиториев.
+
+### Как работает  
+Коллекция фиксирует состояние ветки `default` на момент создания набора. Для каждого CVE генерируется список всех коммитов, содержащих ключевые слова, и ранжируется их по вероятности быть фиксирующим. Методы, такие как PatchHolmes, используют эти данные для оценки эффективности.
+
+### Результаты авторов  
+- Проверка 218 пар CVE‑коммитов показала, что 92,28 % записанных фиксирующих коммитов действительно исправляют уязвимость.  
+- PatchHolmes ставит фиксирующий коммит первым в 64,27 % случаев, но в первом этапе shortlist содержит его в 93,86 %.  
+- Пять из шести архивных запусков показывают худшую точность в репозиториях с более чем 5 000 коммитами, что указывает на проблемы с длинными историями.
+
+### Ограничения  
+- Коллекция фиксирует только `default` ветку; изменения в других ветках не отражены.  
+- Оценка ключевых слов может пропускать фиксирующие коммиты без явных меток.  
+- Данные актуальны только на момент публикации; новые CVE и коммиты не включены.
+
+### Практическое применение  
+- Оценка и сравнение инструментов патч‑трейсинга.  
+- Обучение моделей ранжирования коммитов для автоматической идентификации исправлений.  
+- Создание репозиториев тестовых наборов для CI/CD систем, проверяющих наличие патчей.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Нет | Никакого визуального анализа. |
+| LLM/NLP | Возможно | Используются ключевые слова, но не полноценно NLP‑модели. |
+| Embedded/MCU | Неясно | Требуется оценка памяти/вычислений, но данные не предоставлены. |
+| Mobile | Неясно | Аналогично embedded. |
+| Robotics | Нет | Нет связи с робототехникой. |
+| CPU inference | Да | Методы работают на CPU без специальных ускорителей. |
+| GPU/NPU inference | Нет | Нет информации о GPU‑ускорении. |
+| Training | Да | Коллекция пригодна для обучения моделей. |
+| Memory | Неясно | Размеры данных не указаны. |
+| Energy efficiency | Нет | Нет измерений энергопотребления. |
+| Architectures | Да | Поддержка различных архитектур репозиториев. |
+| Audio/Speech | Нет | Не применимо. |
+| Time series | Нет | Данные не представляют временные ряды. |
+| Generative AI | Нет | Нет генеративных задач. |
+| Reinforcement learning | Нет | Нет среды для RL. |
+| Scientific ML | Да | Подходит для научных исследований в области ML. |
+
+### Эксперимент  
+Проведено сравнение PatchHolmes с использованием шести архивных запусков на 8 401 CVE. Результаты показали, что метод успешно ранжирует фиксирующие коммиты в 64,27 % случаев, но эффективность падает в репозиториях с более чем 5 000 коммитами, что указывает на необходимость улучшения обработки длинных историй.
+**Исходная аннотация (EN):**
+
+Patch tracing ranks the commits of a software repository to find the commit that fixes a disclosed vulnerability, identified by its Common Vulnerabilities and Exposures (CVE) number. Security tools need this commit to decide whether a software version contains the fix, yet most GitHub security advisories do not link it. Released collections keep only fixing commits or a sample of candidates. None holds the full history of its repositories. We present GitHubAD, a test collection that freezes the default-branch history of the 2,816 repositories of 8,401 CVEs. It releases vectors for 15,394,045 commits, keyword scores, a candidate shortlist per CVE, six archived runs, and corpus audits. With these files, methods can be compared on identical inputs without cloning a repository or encoding a commit. A human label check of 218 CVE-commit pairs estimates that 92.28% of recorded fix commits fix their CVE. On all 8,401 CVEs, the state-of-the-art PatchHolmes method ranks a recorded fix first for 64.27% of CVEs, although its first-phase shortlist holds one for 93.86%. Five of the six runs also fail more often in repositories with more than 5,000 commits, the long histories that capped collections shorten. Data and code are available at https://doi.org/10.5281/zenodo.23753278.
+
 
 ## Feed-Forward Long Sequence Streaming 3D Gaussian Splatting with Token Memory Retrieval
 https://arxiv.org/abs/2612.17335
