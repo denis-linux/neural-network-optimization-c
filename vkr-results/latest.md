@@ -1,8 +1,66 @@
 # Neural Network Research Searcher
-2026-12-12T13:38:46
+2026-12-12T13:39:26
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 64), ('pending', 75)]
+[('analyzed', 65), ('pending', 74)]
+
+## Layout Complexity Does Not Predict Extraction Loss: A Pre-Registered Test of a Routing Signal for Small and Large Language Models
+http://arxiv.org/abs/2612.14284v1
+
+### Проблема  
+Определить, насколько структурная сложность PDF‑документа предсказывает потерю текста при его извлечении, чтобы выбрать экономичный путь инференса (текстовый парсер + SLM, OCR + VLM, или большой LLM).
+
+### Концепция  
+Использовать «routing signal» – метрику, вычисляемую до инференса, которая указывает, какой путь извлечения выбрать. Предполагается, что более сложный макет приводит к большим потерям текста.
+
+### Как работает  
+1. **MSRI (Multimodal Structural Richness Index)** – простая формула, основанная на макете, вычисляется через `pdfplumber` за ~0.8 с на CPU.  
+2. **Human tiers** – пятиуровневая рубрика, оценка сложности по видимому макету.  
+3. **XGBoost** – модель, обученная на признаках макета.  
+4. **3B VLM** – zero‑shot оценка сложности, но работает ~280× медленнее.
+
+### Результаты авторов  
+- MSRI: leave‑one‑out κ = 0.38 (статистически эквивалентно XGBoost = 0.33 и количеству боксов = 0.37).  
+- Human tiers: κ = 0.56 при первой независимой оценке.  
+- Spearman’s ρ между MSRI и потерей 4‑граммных последовательностей: –0.22 (95 % CI –0.43 … –0.003).  
+- Потери текста: 10‑K SEC‑файлы – 2.5 % – 7.4 %; arXiv – медиана 51 % (проблема пропуска пробелов).  
+- Ни MSRI, ни человеческие оценки не предсказывают потери.
+
+### Ограничения  
+- Оценка сложности основана только на видимом макете, игнорируя содержимое.  
+- Данные ограничены 90 PDF‑файлами из пяти семей.  
+- MSRI не учитывает семантику текста, что приводит к низкой корреляции с потерями.  
+- 3B VLM слишком медленный для практического роутинга.  
+
+### Практическое применение  
+Роутер должен выбирать путь извлечения, опираясь на прямой сигнал качества (например, метрика, измеряющая потерю текста), а не только на сложность макета, чтобы избежать ненужных затрат инференса.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Нет | Метрика не использует визуальные признаки, а только макет. |
+| LLM/NLP | Возможно | Снижение потерь текста улучшает качество входа для LLM, но сама метрика не обучена для NLP. |
+| Embedded/MCU | Нет | Требуется CPU‑поток 0.8 с, не подходит для ограниченных MCU. |
+| Mobile | Нет | Аналогично embedded, высокая задержка и потребление памяти. |
+| Robotics | Нет | Не связано с робототехникой. |
+| CPU inference | Да | MSRI быстро вычисляется на CPU. |
+| GPU/NPU inference | Нет | Не требуется GPU, но 3B VLM потребует NPU. |
+| Training | Нет | Метрика не обучается, а только оценивает. |
+| Memory | Нет | Требуется доступ к PDF‑файлу, но не существенная память. |
+| Energy efficiency | Нет | Затраты энергии не измерены, но 0.8 с на CPU не критичны. |
+| Architectures | Нет | Не описана новая архитектура. |
+| Audio/Speech | Нет | Не относится к аудио. |
+| Time series | Нет | Не связано с временными рядами. |
+| Generative AI | Возможно | Улучшение качества входа может повысить генерацию, но метрика не обучена. |
+| Reinforcement learning | Нет | Нет RL‑компонента. |
+| Scientific ML | Нет | Не применимо к научным данным. |
+
+### Эксперимент  
+Проведено предрегистровое тестирование: 30 страниц из 90 PDF‑файлов сравнивались с эталоном Docling. Измерялась потеря 4‑граммных последовательностей. Результаты показали, что ни MSRI, ни человеческие оценки не коррелируют с потерями, подтверждая гипотезу о ненадежности макетной сложности как сигнала роутинга.
+**Исходная аннотация (EN):**
+
+A document pipeline can save on inference by routing each PDF. If its text extracts cleanly, plain text extraction and a small language model (SLM) can handle it; if not, it goes to OCR, a vision-language model (VLM) or a larger model. The routing signal has to be computed before inference and cost little next to the inference it saves. A natural choice is how structurally complex a document looks. We test whether that signal predicts whether cheap text extraction will lose content. We build a five-tier rubric on which annotators judge, from the visible layout alone, how hard a document will be for automated extraction, and double-annotate 90 born-digital PDFs from five document families (weighted Cohen's kappa = 0.56 on a first independent pass). MSRI (Multimodal Structural Richness Index), a closed-form layout score computed with pdfplumber in a median 0.8 s per document on a CPU, reaches leave-one-out kappa = 0.38, statistically tied with XGBoost (0.33) and a raw layout-box count (0.37); a 3B zero-shot VLM scores 0.06 and runs about 280 times slower on a 139-page filing. In a pre-registered experiment we then measure how much text pdfplumber loses against a Docling reference checked on 30 sampled pages. Neither MSRI nor the human ratings predict it. Spearman's rho with 4-gram sequence loss is -0.22 for MSRI (95% CI -0.43 to -0.003; the upper bound reaches zero after a disclosed markup correction) and -0.06 for the human tiers. SEC 10-K filings, rated among the most complex, lose 2.5% to 7.4% of their word sequence; arXiv papers lose a median of 51%, mostly because on 32 of 47 the extractor drops the spaces between words, a failure found at every complexity tier. Since text lost at extraction never reaches the model, we argue that a router should choose the extraction path from a direct quality signal before it chooses between small and large language models.
+
 
 ## When Logits Lie: Attacking and Defending Federated LLM Distillation
 http://arxiv.org/abs/2612.15974v1
