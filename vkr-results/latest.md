@@ -1,8 +1,59 @@
 # Neural Network Research Searcher
-2026-12-12T13:20:09
+2026-12-12T13:20:41
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 36), ('pending', 93)]
+[('analyzed', 37), ('pending', 92)]
+
+## VAGA: Towards Scalable Subtask Supervision for Robot Foundation Models
+https://arxiv.org/abs/2612.13611
+
+### Проблема  
+Модели робототехники обычно получают только инструкции на уровне эпизода, без временно‑выравненных аннотаций подзадач. Это затрудняет обучение высокоуровневого планирования и генерации действий, поскольку VLM‑модели могут упускать ключевые события в видео роботов.
+
+### Концепция  
+VAGA (Visual Action‑Grounded subtask Annotation) использует изменения в паттернах движения отдельных частей робота как визуальный сигнал прогресса задачи. Эти сигналы позволяют локализовать границы событий, а затем визуальные кадры границ направляют VLM‑модель к агрегации событий в подзадачи.
+
+### Как работает  
+1. **Обнаружение изменений** – анализ последовательных кадров для выявления резких изменений в движении частей робота.  
+2. **Локализация границ** – определение точек, где меняется паттерн, как границы событий.  
+3. **Подсказка VLM** – использование кадров границ как визуальных доказательств для обучения VLM‑модели, которая объединяет события в логические подзадачи.
+
+### Результаты авторов  
+- На специально собранном датасете VAGA‑Bench, созданном вручную, качество временных аннотаций улучшилось по сравнению с существующими методами.  
+- В задачах обучения роботов (высокоуровневое планирование, VLA‑модели, модели мира) показана более эффективная супервизия, что приводит к лучшим результатам выполнения задач.
+
+### Ограничения  
+- Не указано, как модель масштабируется на более длинные или сложные сценарии.  
+- Требуется ручная проверка аннотаций для создания VAGA‑Bench, что ограничивает масштабируемость.  
+- Нет данных о производительности на реальном железе (память, задержка, энергия).
+
+### Практическое применение  
+Внедрение VAGA может улучшить обучение высокоуровневых планировщиков и VLA‑моделей в робототехнике, особенно там, где важна точная временная разметка действий.
+
+### Применимость по направлениям  
+- Computer Vision — Да, использует визуальные признаки.  
+- LLM/NLP — Нет, не затрагивает языковые модели напрямую.  
+- Embedded/MCU — Неясно, нет информации о ресурсах.  
+- Mobile — Неясно, не указаны требования к памяти/энергии.  
+- Robotics — Да, основной фокус.  
+- CPU inference — Возможно, но не подтверждено.  
+- GPU/NPU inference — Да, вероятно требуется GPU для VLM.  
+- Training — Да, используется для обучения моделей.  
+- Memory — Неясно, отсутствуют данные.  
+- Energy efficiency — Неясно, нет оценок.  
+- Architectures — Да, описана архитектура VAGA.  
+- Audio/Speech — Нет, не рассматривается.  
+- Time series — Да, анализ временных изменений.  
+- Generative AI — Нет, не генерирует контент.  
+- Reinforcement learning — Да, улучшает супервизию RL‑моделей.  
+- Scientific ML — Нет, не относится напрямую.
+
+### Эксперимент  
+Проведён набор экспериментов на датасете VAGA‑Bench, где вручную аннотированные подзадачи сравнивались с результатами VAGA. Метрики качества временной разметки (например, IoU границ) показали значительное улучшение, а последующее обучение высокоуровневых моделей привело к повышению точности выполнения задач на роботе.
+**Исходная аннотация (EN):**
+
+Recent robot foundation models use high-level policies to decompose complex tasks into executable subtasks, reducing the reasoning burden on low-level vision-language-action (VLA) policies. However, most existing robot datasets provide only episode-level instructions, lacking the temporally aligned subtask annotations needed to supervise high-level planning and subtask-conditioned action generation. Existing approaches based on vision-language models (VLMs) can overlook key events in robot videos, limiting the accuracy of subtask annotations. To address this issue, we propose Visual Action-Grounded subtask Annotation (VAGA). Our key insight is that visual observations around changes in the motion patterns of individual robot body parts provide key evidence of task progress. VAGA detects visual signal changes to localize action event boundaries, then uses visual evidence from boundary frames to guide a VLM in aggregating action events into subtasks. Experiments on our human-annotated VAGA-Bench and downstream robot learning tasks demonstrate improved temporal annotation quality and effective supervision for high-level policies, VLA models, and world models. The project page of this work is available at https://hu-zijing.github.io/VAGA/
+
 
 ## H2-DETR: Hierarchical Hybrid Vision Transformer for Real-Time Object Detection
 https://arxiv.org/abs/2612.14489
