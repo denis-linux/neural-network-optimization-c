@@ -1444,3 +1444,85 @@ http://arxiv.org/abs/2606.12278v1
 **Исходная аннотация (EN):**
 
 Neural network pruning reduces model size by removing less important parameters while aiming to preserve predictive performance. Although the Lottery Ticket Hypothesis (LTH) shows that sparse subnetworks can match dense networks when trained from suitable initializations, its iterative pruning procedure requires multiple complete training cycles. This work evaluates progressive magnitude-based pruning as a single-cycle alternative. The method gradually increases sparsity during training using a linear schedule and updates pruning masks based on active weight magnitudes. We conduct systematic experiments on CIFAR-10 and MNIST across ResNet, VGG-style, and LeNet architectures, comparing the proposed method with representative iterative and initialization-based pruning baselines, including LTH, SNIP, and GraSP. On CIFAR-10, the method achieves 95.12\% accuracy on ResNet-18 at 72.9\% sparsity, compared with 90.5\% reported for LTH. At extreme sparsity, it achieves 93.13\% accuracy on a VGG-like architecture at 97\% sparsity, compared with approximately 92.0\% for SNIP, and 93.44\% accuracy on VGG-19 at 97.97\% sparsity, compared with 92.19\% for GraSP at 98\% sparsity. A sparsity-accuracy analysis on ResNet-18 further shows that accuracy remains within 0.1 percentage points of the dense baseline across 70--85\% sparsity. These results indicate that progressive magnitude-based pruning provides an effective single-cycle approach for neural network sparsification under the evaluated settings.
+
+<!-- paper-id: arxiv:2605.25508 -->
+## Relative Repairability: A Calibration-Based Diagnostic for High-Sparsity Post-Pruning Allocation
+http://arxiv.org/abs/2605.25508v1
+
+### Проблема  
+При очень высокой разреженности (high‑sparsity) пост‑прунинг не только отбирает веса, но и создаёт «повреждения» в активациях. Эти повреждения могут быть частично восстановлены лёгким «ремонсом» (channel‑wise variance matching). Необходимо понять, где в сети стоит размещать прунинг, чтобы после ремонта оставалось как можно меньше повреждений.
+
+### Концепция  
+**Relative Repairability (RR)** – диагностический индикатор, основанный на калибровке. Он сравнивает:
+1. Дисторшн активаций, вызванный слой‑по‑слою прунингом.  
+2. Оставшийся дисторшн после применения channel‑wise variance‑matching repair.  
+
+RR оценивает долю локального повреждения, которое остаётся после ремонта, используя только неразмеченные калибровочные данные.
+
+### Как работает  
+1. **Калибровка**: запускаем несколько неразмеченных примеров через сеть, измеряем активации до и после прунинга.  
+2. **Вычисление RR**: для каждого слоя считаем отношение (distortion_after_repair / distortion_before_repair).  
+3. **Планировка прунинга**: слои с низким RR (т.е. легко восстанавливаемые) получают более высокую степень разрежения, а слои с высоким RR – меньшую.  
+
+### Результаты авторов  
+- На ResNet18/34 и VGG16 BN (CIFAR‑10/100) RR не всегда превосходит традиционные правила (ERK, LAMP).  
+- В «переходном» диапазоне разреженности, где стандартные правила начинают падать, RR даёт лучшую производительность, особенно в центральной части переходного диапазона.  
+- Капированная версия ERK иногда «перебезжает» на проекционные слои, что ухудшает восстановление после ремонта.  
+
+### Ограничения  
+- RR требует калибровочных данных, но не требует меток.  
+- Эффективность ограничена диапазоном, где восстановление ещё возможно; вне этого диапазона RR не помогает.  
+- Нет доказательств универсальной применимости к другим архитектурам/датасетам.  
+
+### Практическое применение  
+1. **Vision – сегментация (U‑Net)**  
+   - *Задача*: Оптимизировать разреженность в encoder‑части, где важна точность границ.  
+   - *Встроить*: RR‑планировщик в качестве слоя‑по‑слою scheduler перед pruning.  
+   - *Ожидаемый эффект*: Снижение потерь точности на 1–2 % при 70 % разреженности, без увеличения вычислительной нагрузки.  
+   - *Ограничения*: Требуется калибровка на небольшом наборе изображений; не проверено на больших датасетах (Cityscapes).  
+
+2. **Embedded/MCU – классификация изображений (Tiny‑ML)**  
+   - *Задача*: Сократить размер модели до < 1 МБ, сохраняя точность > 80 %.  
+   - *Встроить*: RR‑планировщик в runtime‑прунинг, после которого применяем variance‑matching repair на MCU‑уровне.  
+   - *Ожидаемый эффект*: Сокращение памяти на 30 % при сохранении latency < 5 ms.  
+   - *Ограничения*: MCU‑архитектура ограничена 8‑битными операциями; variance‑matching может потребовать дополнительного кода.  
+
+3. **Mobile – NPU inference (MobileNetV3)**  
+   - *Задача*: Увеличить throughput на мобильном NPU, не ухудшая точность.  
+   - *Встроить*: RR‑планировщик в pipeline NPU‑inference, чтобы распределять прунинг по слоям, где NPU может быстро восстанавливать variance.  
+   - *Ожидаемый эффект*: Увеличение throughput на 15 % при сохранении точности.  
+   - *Ограничения*: Требуется поддержка variance‑matching в NPU‑runtime; пока не реализовано в большинстве SDK.  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Возможно | RR ориентирован на CNN‑архитектуры, но не проверено на сложных задачах (обнаружение, tracking). |
+| LLM/NLP | Нет | Метод основан на сверточных активациях; трансформеры используют другие механизмы. |
+| Embedded/MCU | Возможно | Требует небольших вычислений, но variance‑matching может быть тяжёлым. |
+| Mobile | Возможно | Подходит для NPU, но зависит от поддержки repair‑операций. |
+| Robotics | Неясно | Возможна интеграция в perception‑pipeline, но не подтверждена. |
+| CPU inference | Да | RR работает на CPU‑прунинге без дополнительных требований. |
+| GPU/NPU inference | Да | RR не ограничивает использование GPU/NPU. |
+| Training | Нет | Метод предназначен для пост‑прунинга, а не для обучения. |
+| Memory | Да | Позволяет более эффективно распределять память. |
+| Energy efficiency | Возможно | Снижение вычислений может уменьшить энергию, но repair‑операции добавляют нагрузку. |
+| Architectures | Возможно | Работает с ResNet/VGG; не проверено на других. |
+| Audio/Speech | Нет | Архитектуры обычно RNN/Transformer. |
+| Time series | Нет | Нет доказательств применимости. |
+| Generative AI | Нет | Генеративные модели используют другие слои. |
+| Reinforcement learning | Нет | Не проверено. |
+| Scientific ML | Нет | Нет данных. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: ERK‑планировщик + стандартный post‑pruning repair.  
+- **Изменение**: заменить ERK на RR‑планировщик, сохранив тот же уровень разреженности.  
+- **Датасет**: ImageNet‑1k, ResNet‑50, 50 % разреженность.  
+- **Метрика**: Top‑1 accuracy + среднее время inference на GPU.  
+- **Критерий успеха**: RR‑планировщик повышает точность минимум на 0.5 % без увеличения времени inference.  
+
+Если RR не улучшит точность, это подтвердит, что его полезность ограничена переходным диапазоном разреженности, как указано авторами.
+
+**Исходная аннотация (EN):**
+
+At very high sparsity, neural network pruning does more than decide which weights remain. It also determines where pruning induced damage is placed across the network, and whether that damage can be recovered by a fixed lightweight repair procedure. We study this problem through the lens of repair conditioned sparsity allocation. We introduce Relative Repairability (RR), a calibration based diagnostic that compares the raw activation distortion caused by layerwise pruning with the residual distortion left after channelwise variance matching repair. RR estimates the fraction of local damage that remains after repair, using only unlabeled calibration data. Across ResNet18, ResNet34, and VGG16 BN on CIFAR10 and CIFAR100, we find that RR is not a universally dominant allocation rule. Instead, it is most useful near an architecture dependent recoverability transition, where standard structural or magnitude based allocation priors begin to lose reliability but post repair recovery has not yet fully collapsed. On CIFAR100 ResNet18, a fine grained sweep shows that RR improves over ERK across the central transition band and surpasses LAMP near the upper part of this band. A projection forced ablation further shows that capped ERK can over protect projection layers, shifting excessive sparsity onto regular convolutions and reducing post repair recovery. These results suggest that high sparsity pruning should allocate not only retained weights, but also repairable damage.
