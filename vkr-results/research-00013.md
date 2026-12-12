@@ -1407,3 +1407,71 @@ Fast Conformer (FC) вводит линейно масштабируемую с�
 **Исходная аннотация (EN):**
 
 Conformer-based models have become the dominant end-to-end architecture for speech processing tasks. With the objective of enhancing the conformer architecture for efficient training and inference, we carefully redesigned Conformer with a novel downsampling schema. The proposed model, named Fast Conformer(FC), is 2.8x faster than the original Conformer, supports scaling to Billion parameters without any changes to the core architecture and also achieves state-of-the-art accuracy on Automatic Speech Recognition benchmarks. To enable transcription of long-form speech up to 11 hours, we replaced global attention with limited context attention post-training, while also improving accuracy through fine-tuning with the addition of a global token. Fast Conformer, when combined with a Transformer decoder also outperforms the original Conformer in accuracy and in speed for Speech Translation and Spoken Language Understanding.
+
+<!-- paper-id: arxiv:2103.16827 -->
+## Integer-only Zero-shot Quantization for Efficient Speech Recognition
+http://arxiv.org/abs/2103.16827v3
+
+### Проблема  
+Модели end‑to‑end ASR, такие как QuartzNet, Jasper и Conformer, требуют больших объёмов памяти и вычислений, что делает их непрактичными на edge‑устройствах. Традиционные схемы квантизации используют плавающую точку во время инференса и требуют реальных данных для калибровки, что ограничивает их применение в условиях конфиденциальности.
+
+### Концепция  
+Предлагается **integer‑only, zero‑shot квантизация**:  
+1. Генерируется синтетический набор данных, статистика которого приближена к реальному аудио.  
+2. Синтетика используется для калибровки весов и активаций без доступа к реальным данным.  
+3. Всё инференс выполняется только с целочисленными операциями (INT8/INT16), позволяя использовать эффективные целочисленные процессоры.
+
+### Как работает  
+- **Синтетический датасет** создаётся из статистических характеристик (см. распределения амплитуд, спектральных признаков) реального аудио.  
+- **Калибровка**: на основе синтетики вычисляются диапазоны активаций и масштабные коэффициенты для каждого слоя.  
+- **Квантизация**: веса и активации преобразуются в целочисленные представления, а все матричные операции заменяются целочисленными умножениями и суммами.  
+- **Инференс**: выполняется полностью в целочисленном режиме, без переходов в плавающую точку.
+
+### Результаты авторов  
+- **Низкая потеря качества**: WER‑деградация < 1 % при INT8 квантизации по сравнению с FP32.  
+- **Скорость**: до 2.35× ускорения на GPU T4.  
+- **Сжатие**: до 4× уменьшения объёма модели.  
+- **Zero‑shot**: калибровка без реальных данных.
+
+### Ограничения  
+- Эффективность калибровки зависит от качества синтетической статистики; в крайних случаях может потребоваться ручная корректировка.  
+- Предполагается наличие целочисленного ускорителя (CPU с AVX512/NEON, NPU, FPGA); без него преимущества минимальны.  
+- Не исследовано влияние на более сложные модели (например, Transformer‑based с большим числом слоёв).
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------|--------------|--------------|------------------|-------------|--------------|
+| **Встроенные микрофонные устройства** | Распознавание команд | Слой последнего линейного преобразования | Заменить FP32 на INT8 | Уменьшение памяти на 4×, снижение энергопотребления | Требуется поддержка INT8 в MCU | ARM Cortex‑M, TinyML NPU |
+| **Мобильные приложения** | Печать речи в реальном времени | Весь ASR‑поток | Переключить все операции на INT8 | Сокращение задержки до < 50 мс, экономия батареи | Ограничения по памяти (≤ 100 МБ) | Snapdragon NPU, Apple Neural Engine |
+| **Голосовые ассистенты на IoT‑хабах** | Постоянный распознавание | Пайплайн калибровки + инференс | Добавить синтетический калибровочный модуль | Быстрый старт без загрузки датасета | Необходима поддержка INT8 в CPU/NPU | Edge TPU, NVIDIA Jetson |
+
+### Применимость по направлениям  
+- Computer Vision – Нет (только для аудио).  
+- LLM/NLP – Нет.  
+- Embedded/MCU – Да (при наличии INT8).  
+- Mobile – Да (при поддержке INT8).  
+- Robotics – Возможно (если робот использует ASR).  
+- CPU inference – Да (INT8).  
+- GPU/NPU inference – Да (INT8).  
+- Training – Нет (только инференс).  
+- Memory – Да (сжатие).  
+- Energy efficiency – Да (меньше операций).  
+- Architectures – Да (целочисленные).  
+- Audio/Speech – Да (основная область).  
+- Time series – Нет.  
+- Generative AI – Нет.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Нет.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: FP32 QuartzNet на наборе LibriSpeech dev-clean.  
+- **Изменение**: применить предложенную integer‑only квантизацию без реальных данных.  
+- **Датасет**: синтетический набор, созданный из статистики LibriSpeech, но без реальных аудио.  
+- **Метрики**: WER, latency (мс), энергопотребление (мВт·ч) на ARM Cortex‑A53.  
+- **Критерий успеха**: WER‑деградация ≤ 1 %, latency‑снижение ≥ 30 %, энергопотребление ≤ 50 % от FP32.  
+- **Проверка**: сравнить с традиционной калибровкой на реальных данных, чтобы оценить разницу в качестве и ресурсах.
+
+**Исходная аннотация (EN):**
+
+End-to-end neural network models achieve improved performance on various automatic speech recognition (ASR) tasks. However, these models perform poorly on edge hardware due to large memory and computation requirements. While quantizing model weights and/or activations to low-precision can be a promising solution, previous research on quantizing ASR models is limited. In particular, the previous approaches use floating-point arithmetic during inference and thus they cannot fully exploit efficient integer processing units. Moreover, they require training and/or validation data during quantization, which may not be available due to security or privacy concerns. To address these limitations, we propose an integer-only, zero-shot quantization scheme for ASR models. In particular, we generate synthetic data whose runtime statistics resemble the real data, and we use it to calibrate models during quantization. We apply our method to quantize QuartzNet, Jasper, and Conformer and show negligible WER degradation as compared to the full-precision baseline models, even without using any data. Moreover, we achieve up to 2.35x speedup on a T4 GPU and 4x compression rate, with a modest WER degradation of <1% with INT8 quantization.
