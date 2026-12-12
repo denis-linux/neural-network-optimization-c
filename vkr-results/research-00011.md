@@ -992,6 +992,83 @@ ProVCA – «прогрессивный агент конденсации вид
 
 Understanding long videos requires extracting query-relevant information from long sequences under tight compute budgets. Existing text-then-LLM pipelines lose fine-grained visual cues, while video-based multimodal large language models (MLLMs) can keep visual details but are too frame-hungry and computationally expensive. In this work, we aim to harness MLLMs for efficient video understanding. We propose ProVCA, a progressive video condensation agent that iteratively locates key video frames at multiple granularities. ProVCA first adopts a segment localization module to identify the video segment relevant to the query, then a snippet selection module to select important snippets based on similarity, and finally a keyframe refinement module to pinpoint specific keyframes in those snippets. By progressively narrowing the scope from coarse segments to fine frames, ProVCA identifies a small set of keyframes for MLLM-based reasoning. ProVCA achieves state-of-the-art zero-shot accuracies of 69.3\% on EgoSchema, 80.5\% on NExT-QA, and 77.7\% on IntentQA, while using fewer frames than previous training-free methods.
 
+<!-- paper-id: arxiv:2610.38329 -->
+## A Case Study of a Multi-Agent Kernel-Optimization Loop That Learns a New AI Accelerator
+http://arxiv.org/abs/2610.38329v1
+
+### Проблема  
+Модели LLM способны генерировать корректные CUDA‑ядра для большинства задач, но их точность падает, когда речь идёт о малоизвестных ускорителях с нестандартными архитектурами и языками программирования. Необходимо быстро и надёжно адаптировать ядра под такие устройства, не имея большого объёма документации и ограниченных ресурсов выполнения.
+
+### Концепция  
+Создана многопользовательская (multi‑agent) петля оптимизации, где LLM‑агенты взаимодействуют с целевым ускорителем, собирают собственные знания о DSL, измеряют производительность, проверяют правила компилятора и постепенно улучшают ядра через поиск по дереву дизайна. Периодически выполняются «экономичные» проверки, чтобы отсеять плохие варианты до дорогостоящих запусков на устройстве.
+
+### Как работает  
+1. **Сбор знаний** – агент генерирует и проверяет резюме DSL, измеряет микробенчмарки, фиксирует правила компилятора.  
+2. **Поиск по Design Tree** – целевая функция ищет целостные варианты ядер, применяя небольшие изменения.  
+3. **Экономичные проверки** – быстрые статические и динамические тесты отсекают невыгодные варианты.  
+4. **Проверка на устройстве** – только после нескольких сравнений с лучшим ядром на реальном ускорителе принимается окончательное решение.  
+5. **Обновление знаний** – при изменении toolchain агент пересматривает правила и измерения.
+
+### Результаты авторов  
+- Оптимизированы три ядра Gemma‑4‑12B decode за 12 дней на ограниченном устройстве FuriosaAI RNGD NPU.  
+- Достигнут геометрический средний прирост 9.293× по сравнению с официальным базисом.  
+- Каждый ядро находится в пределах 1.25× от минимально возможного количества циклов, необходимого только для перемещения весов.
+
+### Ограничения  
+- Требует доступа к реальному ускорителю для финальных проверок; без него не гарантируется корректность.  
+- Периодические измерения чувствительны к шуму, что может замедлить поиск.  
+- Зависит от качества LLM‑генерации и наличия достаточного объёма документации для обучения.
+
+### Практическое применение  
+1. **Оптимизация декодеров в LLM**  
+   - *Слой*: пользовательский оператор декодирования.  
+   - *Что изменить*: заменить стандартный CUDA‑ядро на сгенерированное LLM‑циклом.  
+   - *Ожидаемый эффект*: ~9× ускорение, снижение задержки инференса.  
+   - *Ограничения*: требуется тестирование на целевом NPU; возможны проблемы совместимости с существующей компиляцией.  
+
+2. **Построение кастомных операторов для специализированных NPU**  
+   - *Пайплайн*: генерация ядра → экономичная проверка → финальная проверка.  
+   - *Эффект*: быстрое внедрение новых операторов без ручного написания кода.  
+   - *Ограничения*: зависимость от доступности микробенчмарков и стабильности toolchain.  
+
+3. **Автоматическое обновление ядра при изменении компилятора**  
+   - *Runtime*: периодический запуск агента при обновлении SDK.  
+   - *Эффект*: поддержание оптимальной производительности без ручного вмешательства.  
+   - *Ограничения*: требует регулярного доступа к устройству и времени выполнения.
+
+### Применимость по направлениям  
+- Computer Vision – Нет (необоснованно).  
+- LLM/NLP – Да (декодеры).  
+- Embedded/MCU – Нет (требует NPU).  
+- Mobile – Возможно (если есть NPU, но ограничено памятью).  
+- Robotics – Нет.  
+- CPU inference – Нет.  
+- GPU/NPU inference – Да (NPU).  
+- Training – Нет (только инференс).  
+- Memory – Нет.  
+- Energy efficiency – Возможно (ускорение снижает энергопотребление).  
+- Architectures – Да (проектирование ядра).  
+- Audio/Speech – Нет.  
+- Time series – Нет.  
+- Generative AI – Да (LLM декодеры).  
+- Reinforcement learning – Нет.  
+- Scientific ML – Нет.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – оригинальный декодер Gemma‑4‑12B на RNGD NPU.  
+- **Изменение** – ядро, сгенерированное LLM‑циклом.  
+- **Датасет** – набор тестовых запросов из 10 000 токенов, покрывающих различные длины и контексты.  
+- **Метрика** – среднее время инференса на запрос, пропускная способность (tokens/с).  
+- **Критерий успеха** – ≥ 8× ускорение по времени инференса и ≥ 90 % точность (BLEU/ROUGE) по сравнению с baseline.  
+- **Проверка** – провести 5 независимых запусков, усреднить результаты, убедиться в стабильности.  
+
+Если результаты не достигают критериев, следует пересмотреть экономичные проверки и правила компилятора.
+
+**Исходная аннотация (EN):**
+
+Frontier large language models write correct CUDA kernels for most single-operator benchmark tasks, yet their accuracy collapses on accelerators whose architecture and programming language they have rarely seen. We present a case study of an LLM agent loop built for such accelerators. Our example is the FuriosaAI RNGD NPU, programmed in a recent, sparsely documented Rust DSL, where the loop optimized three Gemma-4-12B decode kernels over 12 days on a shared, scarce device. The loop builds its own target knowledge: it writes and checks a summary of the DSL documentation, measures the chip with microbenchmarks, records compiler-derived legality rules, and revisits this knowledge when the toolchain changes, rechecking rules and measurements where it can. A role-based search over per-kernel Design Trees explores whole-kernel designs and accumulates small accepted changes in the best version of each kernel. Because device time is scarce and readings are noisy, cheap checks screen new designs before any device run, and late in the run a change was accepted only after repeated comparisons with the best kernel on the device. The final kernels reach a 9.293x geomean speedup over the official baseline, each within 1.25x of the cycles needed just to move its weights. Our prompts, profiler and acceptance test are available at https://github.com/bgchun-fs/multi-agent-kernel-gen-loop.
+
 <!-- paper-id: arxiv:2612.07540 -->
 ## Cryptanalytic Extraction of Deeper Quantized Neural Networks Beyond float64
 http://arxiv.org/abs/2612.07540v1
