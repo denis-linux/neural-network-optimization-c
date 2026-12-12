@@ -1,8 +1,69 @@
 # Neural Network Research Searcher
-2026-12-12T13:14:48
+2026-12-12T13:15:21
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 27), ('pending', 102)]
+[('analyzed', 28), ('pending', 101)]
+
+## Can Coding Agents Build Search Engines?
+https://arxiv.org/abs/2612.16984
+
+### Проблема  
+Нужно понять, способны ли автономные «кодинг‑агенты» самостоятельно разрабатывать и оптимизировать поисковые движки, учитывая требования к качеству поиска, задержке и ресурсам.
+
+### Концепция  
+Создано **Search‑Engine Bench** – первый набор задач (47) для оценки возможностей кодинг‑агентов в построении и улучшении поисковых систем. Задачи охватывают весь стек: от сборки пайплайнов до обучения моделей и разработки систем RAG.
+
+### Как работает  
+- Задачи разделены на **интерактивную разработку** (на публичных валидных данных) и **изолированную оценку** (на приватных скрытых запросах).  
+- Оцениваются как проприетарные, так и открытые LLM‑модели, работающие через общие harness‑ы для кодинга.  
+- Результаты фиксируются по выполнению кода, качеству поиска, задержке и использованию ресурсов.
+
+### Результаты авторов  
+- Агент может генерировать исполняемый код в большинстве запусков.  
+- Существуют ограничения:  
+  - трудности адаптации к специфическим требованиям задачи;  
+  - балансировка качества поиска и латентности/ресурсов;  
+  - эффективное использование обратной связи от валидаторов;  
+  - обобщение на незнакомые запросы.  
+- Benchmark и инструментарий опубликованы для дальнейших исследований.
+
+### Ограничения  
+- Нет данных о точных метриках качества поиска (MAP, NDCG) и ресурсных затратах.  
+- Оценка ограничена выбранными LLM‑моделями и harness‑ами; результаты могут отличаться для других комбинаций.  
+- Не проверено, как агенты справляются с масштабом реальных поисковых систем.
+
+### Практическое применение  
+Benchmark может использоваться исследователями и инженерами для:  
+- тестирования новых кодинг‑агентов;  
+- разработки улучшенных harness‑ов;  
+- оценки готовности к автономной разработке поисковых решений.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Нет | Задачи ориентированы на текстовый поиск. |
+| LLM/NLP | Да | Основная технология – LLM‑модели. |
+| Embedded/MCU | Нет | Требуются ресурсы и сложные модели. |
+| Mobile | Нет | Не учитываются ограничения памяти/энергии. |
+| Robotics | Нет | Не связано с робототехникой. |
+| CPU inference | Возможно | Возможна, но не доказана. |
+| GPU/NPU inference | Возможно | Часто требуется графический ускоритель. |
+| Training | Да | Включены задачи обучения моделей. |
+| Memory | Нет | Не рассматривается управление памятью. |
+| Energy efficiency | Нет | Нет данных о потреблении энергии. |
+| Architectures | Да | Оцениваются различные архитектурные решения. |
+| Audio/Speech | Нет | Не затрагивается аудио. |
+| Time series | Нет | Не рассматриваются временные ряды. |
+| Generative AI | Да | Используются генеративные модели LLM. |
+| Reinforcement learning | Нет | Не упоминается RL. |
+| Scientific ML | Нет | Не связано с научными задачами. |
+
+### Эксперимент  
+Проведено сравнение нескольких LLM‑моделей (проприетарных и открытых) в сочетании с популярными harness‑ами для кодинга. Для каждой из 47 задач агент генерировал код, который затем исполнялся и оценивался по метрикам качества поиска и ресурсных ограничений. Результаты собраны в открытом репозитории, где доступны данные, скрипты и результаты.
+**Исходная аннотация (EN):**
+
+Can coding agents autonomously build effective and efficient search engines in real-world scenarios? To systematically investigate this question, we introduce Search-Engine Bench, the first benchmark for evaluating coding agents' capabilities in search engine development and optimization. Search-Engine Bench comprises 47 realistic tasks spanning the modern search stack, including building and optimizing search pipelines, training backbone models, and developing retrieval-augmented generation systems. Each task separates interactive development on public validation data from isolated evaluation on private held-out queries. We further evaluate representative proprietary and open-weight LLMs paired with widely used coding-agent harnesses. Our experimental results show that, although coding agents can produce executable solutions on most runs, substantial limitations remain in adapting to task-specific requirements, balancing search quality against latency and resource constraints, effectively leveraging validation feedback, and generalizing to unseen queries. These findings highlight key directions for advancing coding agents in autonomous search engine development. We publicly release the complete benchmark data and evaluation toolkit to facilitate future research, and welcome community contributions to continuously expand the benchmark.
+
 
 ## CAFE: Cost-efficient Agentic Explanation of SAE Features via Stagnation-aware Early Stopping
 https://arxiv.org/abs/2612.17119
