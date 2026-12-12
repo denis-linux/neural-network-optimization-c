@@ -464,6 +464,82 @@ TripleNet – легковесная CNN, построенная на принц
 
 With the good performance of deep learning algorithms in the field of computer vision (CV), the convolutional neural network (CNN) architecture has become a main backbone of the computer vision task. With the widespread use of mobile devices, neural network models based on platforms with low computing power are gradually being paid attention. However, due to the limitation of computing power, deep learning algorithms are usually not available on mobile devices. This paper proposes a lightweight convolutional neural network, TripleNet, which can operate easily on Raspberry Pi. Adopted from the concept of block connections in ThreshNet, the newly proposed network model compresses and accelerates the network model, reduces the amount of parameters of the network, and shortens the inference time of each image while ensuring the accuracy. Our proposed TripleNet and other state-of-the-art (SOTA) neural networks perform image classification experiments with the CIFAR-10 and SVHN datasets on Raspberry Pi. The experimental results show that, compared with GhostNet, MobileNet, ThreshNet, EfficientNet, and HarDNet, the inference time of TripleNet per image is shortened by 15%, 16%, 17%, 24%, and 30%, respectively. The detail codes of this work are available at https://github.com/RuiyangJu/TripleNet.
 
+<!-- paper-id: arxiv:2112.06126 -->
+## Neural Network Quantization for Efficient Inference: A Survey
+http://arxiv.org/abs/2112.06126v2
+
+### Проблема  
+Нейронные сети растут в глубине и сложности, что приводит к большим размерам моделей и высоким требованиям к вычислительным ресурсам. Это затрудняет их развертывание на устройствах с ограниченными ресурсами (мобильные телефоны, MCU, IoT‑устройства).
+
+### Концепция  
+Квантование нейронных сетей (quantization) – это уменьшение числовой точности весов и активаций (например, из 32‑битных float в 8‑битные int). Это снижает размер модели, ускоряет инференс и уменьшает энергопотребление, сохраняя при этом приемлемую точность.
+
+### Как работает  
+1. **Выбор уровня точности** – фиксированная (uniform) или адаптивная (per‑layer, per‑channel).  
+2. **Калибровка** – определение диапазона значений весов/активаций на основе небольшого набора данных.  
+3. **Трансформация** – масштабирование и сдвиг, чтобы сохранить линейную связь между float и int.  
+4. **Пост‑тренинг** – иногда требуется небольшая дообучаемость (fine‑tuning) для восстановления точности.  
+5. **Инференс** – выполнение операций в низкой точности, используя специализированные инструкции (INT8, BF16, etc.).
+
+### Результаты авторов  
+Авторский обзор охватывает десятки методов квантования, сравнивает их по точности, скорости и потребляемой памяти. Конкретных численных результатов в статье нет, так как это систематический обзор. В конце предлагаются направления для дальнейших исследований (например, более гибкие схемы калибровки, квантование для обучения, интеграция с аппаратными ускорителями).
+
+### Ограничения  
+- Квантование может ухудшать точность, особенно для глубоких моделей без дообучения.  
+- Не все аппаратные платформы поддерживают низкопотенциальные операции (INT8, BF16).  
+- Требуется дополнительный этап калибровки/дообучения, что увеличивает сложность развертывания.  
+- Сложность выбора оптимальной схемы квантования для конкретной модели/платформы.
+
+### Практическое применение  
+1. **Мобильные приложения (NLP/Computer Vision)** – внедрение INT8‑операторов в слой классификации модели BERT/ResNet.  
+   *Что изменить:* заменить float‑операторы на INT8, добавить калибровочный датасет из пользовательских данных.  
+   *Ожидаемый эффект:* 4‑кратное уменьшение размера модели, 2‑кратное ускорение инференса, снижение энергопотребления на 30 %.  
+   *Ограничения:* требуется поддержка INT8 в мобильном NPU; без неё приходится использовать CPU, что снижает прирост скорости.
+
+2. **Встраиваемые системы (Embedded/MCU)** – применение 8‑битного квантования для модели распознавания речи на Cortex‑M4.  
+   *Что изменить:* использовать фиксированную точность, убрать плавающие операции, добавить калибровочный набор аудио.  
+   *Ожидаемый эффект:* размер модели падает до 1 МБ, инференс занимает <10 мс, энергопотребление снижается до 10 мВт.  
+   *Ограничения:* MCU без DSP‑инструкций INT8 может работать медленно; требуется оптимизация кода.
+
+3. **Edge‑AI камеры (Computer Vision)** – интеграция квантованного YOLOv5 в pipeline видеопотока.  
+   *Что изменить:* заменить float‑операторы на INT8, добавить калибровку на набор видеоданных.  
+   *Ожидаемый эффект:* 3‑кратное ускорение детекции, сохранение точности > 80 % mAP.  
+   *Ограничения:* требуется поддержка INT8 в видеоконтроллере; при отсутствии – приходится использовать CPU, что увеличивает задержку.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Возможно | INT8‑операторы доступны, но точность может падать без дообучения. |
+| LLM/NLP | Возможно | Квантование BERT/LLM возможно, но требует дообучения для сохранения качества. |
+| Embedded/MCU | Да | 8‑битные модели легко вписываются в ограниченные ресурсы MCU. |
+| Mobile | Да | Мобильные NPU поддерживают INT8, но нужна калибровка. |
+| Robotics | Неясно | Зависит от конкретного робота и требований к латентности. |
+| CPU inference | Да | INT8 ускорение доступно на современных CPU с AVX2/AVX512. |
+| GPU/NPU inference | Да | GPU/NPU часто имеют оптимизации для INT8/BF16. |
+| Training | Нет | Квантование обычно применяется после обучения; обучение в низкой точности пока ограничено. |
+| Memory | Да | Размер модели уменьшается пропорционально снижению битности. |
+| Energy efficiency | Да | Меньше операций и меньший объём данных → меньше энергии. |
+| Architectures | Да | Квантование применимо к большинству архитектур (CNN, RNN, Transformer). |
+| Audio/Speech | Да | Модели ASR успешно квантуются без значительного падения точности. |
+| Time series | Возможно | Требуется дообучение, но INT8 может работать. |
+| Generative AI | Нет | Генеративные модели чувствительны к точности, пока не доказано. |
+| Reinforcement learning | Нет | Требуется дообучение и сохранение точности, пока не доказано. |
+| Scientific ML | Возможно | Зависит от чувствительности модели к точности. |
+
+### Эксперимент  
+**Новый тест:**  
+- **Baseline:** float‑32 ResNet‑50 на ImageNet, точность Top‑1 = 76 %.  
+- **Изменение:** применить uniform 8‑битное квантование без дообучения, затем fine‑tune на 10 % ImageNet.  
+- **Датасет/вход:** 224×224 RGB изображения, 50 000 изображений для калибровки.  
+- **Метрики:** Top‑1 точность, размер модели, latency на ARM Cortex‑A53, энергопотребление (мВт).  
+- **Критерий успеха:** сохранение точности ≥ 75 % и уменьшение latency ≥ 30 % по сравнению с float‑32.  
+
+Такой эксперимент позволит оценить, насколько практично применение квантования в реальных условиях и какие компромиссы необходимо сделать.
+
+**Исходная аннотация (EN):**
+
+As neural networks have become more powerful, there has been a rising desire to deploy them in the real world; however, the power and accuracy of neural networks is largely due to their depth and complexity, making them difficult to deploy, especially in resource-constrained devices. Neural network quantization has recently arisen to meet this demand of reducing the size and complexity of neural networks by reducing the precision of a network. With smaller and simpler networks, it becomes possible to run neural networks within the constraints of their target hardware. This paper surveys the many neural network quantization techniques that have been developed in the last decade. Based on this survey and comparison of neural network quantization techniques, we propose future directions of research in the area.
+
 <!-- paper-id: arxiv:2104.03439 -->
 ## Semi-supervised on-device neural network adaptation for remote and portable laser-induced breakdown spectroscopy
 http://arxiv.org/abs/2104.03439v1
