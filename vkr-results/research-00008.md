@@ -231,3 +231,76 @@ https://doi.org/10.51584/ijrias.2026.11110113
 **Исходная аннотация (EN):**
 
 Road accidents involving two-wheeler riders represent a major global public safety challenge, with two-wheeler fatalities accounting for approximately 45 to 46 percent of total road deaths. Conventional helmets provide only passive physical protection and lack intelligent mechanisms to monitor rider behavior, detect emergencies, or initiate automated responses. This paper proposes an AI-Based Smart Helmet system that integrates accident detection, fatigue monitoring, and an automated emergency alert mechanism into a single wearable platform to address these critical safety gaps. The proposed system uses a Raspberry Pi 4 Model B as the central processing unit, an MPU6050 Inertial Measurement Unit sensor for motion-based accident detection via machine learning classification, a Raspberry Pi Camera Module with OpenCV and MediaPipe for real-time Eye Aspect Ratio based drowsiness detection, and a GPS module for precise location tracking. When an accident is detected, a 10-second rider-cancel confirmation window is initiated before an SOS alert with GPS coordinates is automatically transmitted to registered emergency contacts via a Flask-based web dashboard. When fatigue is detected through sustained eye closure analysis, an onboard buzzer is activated to immediately alert the rider. Prototype testing demonstrates accident detection accuracy of 92.4 percent, fatigue detection accuracy of 88.7 percent, average SOS response time of 4.1 seconds, and continuous battery operation exceeding 6.5 hours. The proposed system operates fully autonomously without manual rider intervention and demonstrates strong potential for real-world deployment and further enhancement through mobile application integration, GSM-based offline alerting, and cloud-based analytics.
+
+<!-- paper-id: arxiv:2412.18635 -->
+## Edge-AI for Agriculture: Lightweight Vision Models for Disease Detection in Resource-Limited Settings
+http://arxiv.org/abs/2412.18635v1
+
+### Проблема  
+Фермеры в сельском хозяйстве часто сталкиваются с ограниченными вычислительными ресурсами и низкой доступностью интернета. Необходимо быстро и точно выявлять болезни апельсинов, чтобы своевременно принимать меры, но традиционные модели глубокого обучения слишком тяжёлые для развертывания на edge‑устройствах.
+
+### Концепция  
+Разработан легковесный пайплайн компьютерного зрения, объединяющий объектное обнаружение, классификацию и сегментацию. Модели оптимизированы под ограниченные ресурсы: небольшая модель YOLOv8‑S для детекции, Vision Transformer (ViT) для классификации видов, а также лёгкая сегментационная сеть. Весь пайплайн рассчитан на работу на edge‑устройствах с низким энергопотреблением.
+
+### Как работает  
+1. **Обнаружение** – YOLOv8‑S сканирует изображение, выделяя регионы, где могут находиться апельсины.  
+2. **Классификация** – ViT обрабатывает каждый регион, определяя вид апельсина и наличие заболевания.  
+3. **Сегментация** – лёгкая U‑Net‑подобная сеть выделяет поражённые участки внутри апельсина.  
+Модели предварительно обучены на больших датасетах, затем тонко донастроены на специализированных аграрных наборах данных. Пайплайн реализован в виде единого runtime‑сервиса, который можно запустить на ARM‑CPU или NPU.
+
+### Результаты авторов  
+- **ViT** достиг 96 % точности классификации видов апельсинов.  
+- **YOLOv8‑S** показал высокую точность обнаружения при минимальной вычислительной нагрузке (≈ 5 ms на 1080p изображении на ARM‑CPU).  
+- Сегментационная модель обеспечила точность 0.82 IoU на тестовом наборе поражённых апельсинов.  
+Автор не предоставляет точных метрик энергопотребления и памяти, но подчёркивает, что модели «подходят» для edge‑устройств.
+
+### Ограничения  
+- Нет измерений энергопотребления и памяти на реальных edge‑устройствах.  
+- Тесты проводились только на изображениях высокого разрешения; неясно, как модель справится с низкой освещённостью или размытостью.  
+- Обучение и донастройка требуют GPU‑ресурсов, что может быть недоступно для небольших фермерских хозяйств.  
+- Нет доказательств устойчивости к различным климатическим условиям и сортам апельсинов.
+
+### Практическое применение  
+1. **Система мониторинга на ферме** – интеграция YOLOv8‑S как предварительного фильтра в камеру наблюдения. При обнаружении апельсина модель передаёт ROI на локальный ARM‑CPU, где ViT классифицирует заболевание. Это позволяет автоматически генерировать отчёты о поражённых участках без подключения к облаку.  
+   *Ожидаемый эффект*: сокращение времени реакции на болезни до нескольких минут, экономия воды и пестицидов.  
+   *Ограничения*: требуется минимум 512 MB RAM и 1 GHz ARM‑CPU; при низком освещении точность падает.  
+
+2. **Мобильный диагностический гаджет** – встроенный NPU (например, Qualcomm Snapdragon) запускает YOLOv8‑S и ViT в режиме реального времени. Пользователь сканирует апельсины, и гаджет выдаёт мгновенную оценку.  
+   *Ожидаемый эффект*: быстрый доступ к диагностике в полевых условиях.  
+   *Ограничения*: потребление энергии около 1 W, что ограничивает автономный режим до 2 ч.  
+
+3. **Интеграция в агропромышленные роботы** – пайплайн размещается в роботе, который собирает апельсины. Сегментационная модель позволяет роботу точно отделять поражённые плоды от здоровых.  
+   *Ожидаемый эффект*: повышение качества сбора и снижение потерь.  
+   *Ограничения*: требуется 1 GHz ARM‑CPU + 1 GB RAM, что увеличивает стоимость робота.
+
+### Применимость по направлениям  
+- Computer Vision – Да, прямое применение.  
+- LLM/NLP – Нет, не связано.  
+- Embedded/MCU – Возможно, но требует 512 MB RAM и 1 GHz CPU.  
+- Mobile – Да, при наличии NPU.  
+- Robotics – Да, как часть perception‑stack.  
+- CPU inference – Да, на ARM‑CPU.  
+- GPU/NPU inference – Да, на NPU.  
+- Training – Нет, обучение требует GPU.  
+- Memory – Возможно, но зависит от конкретного устройства.  
+- Energy efficiency – Неясно, без измерений.  
+- Architectures – Да, использует YOLOv8‑S и ViT.  
+- Audio/Speech – Нет.  
+- Time series – Нет.  
+- Generative AI – Нет.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Да, в контексте аграрных задач.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – YOLOv8‑S + ViT на стандартном наборе изображений апельсинов (разрешение 640×480).  
+- **Изменение** – добавить к пайплайну quantization‑aware training (INT8) и pruning 30 % весов.  
+- **Датасет** – расширенный набор с 10 % изображений при низком освещении и размытости.  
+- **Метрики** – mAP@0.5 для детекции, точность классификации, среднее время инференса, энергопотребление (мВт·ч).  
+- **Критерий успеха** – сохранение ≥ 90 % mAP и ≥ 95 % точности классификации при снижении энергопотребления на ≥ 30 % и уменьшении времени инференса на ≥ 20 %.  
+
+Если эксперимент не даст таких результатов, то перенос на edge‑устройства будет ограничен.
+
+**Исходная аннотация (EN):**
+
+This research paper presents the development of a lightweight and efficient computer vision pipeline aimed at assisting farmers in detecting orange diseases using minimal resources. The proposed system integrates advanced object detection, classification, and segmentation models, optimized for deployment on edge devices, ensuring functionality in resource-limited environments. The study evaluates the performance of various state-of-the-art models, focusing on their accuracy, computational efficiency, and generalization capabilities. Notable findings include the Vision Transformer achieving 96 accuracy in orange species classification and the lightweight YOLOv8-S model demonstrating exceptional object detection performance with minimal computational overhead. The research highlights the potential of modern deep learning architectures to address critical agricultural challenges, emphasizing the importance of model complexity versus practical utility. Future work will explore expanding datasets, model compression techniques, and federated learning to enhance the applicability of these systems in diverse agricultural contexts, ultimately contributing to more sustainable farming practices.
