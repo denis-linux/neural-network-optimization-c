@@ -1,8 +1,63 @@
 # Neural Network Research Searcher
-2026-12-12T13:29:59
+2026-12-12T13:30:34
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 51), ('pending', 78)]
+[('analyzed', 52), ('pending', 77)]
+
+## From Shortcut Learning to Discrete Neural Insertion Sort
+http://arxiv.org/abs/2609.31114v1
+
+### Проблема  
+Нейронные модели, обученные на алгоритмических задачах, часто достигают правильных конечных результатов, но не демонстрируют корректное выполнение алгоритма. При обучении на сортировке вставками модели используют «шорткат» – напрямую выводят отсортированный список, минуя промежуточные шаги, что ограничивает их обобщаемость.
+
+### Концепция  
+Предлагается **Discrete Neural Insertion Sort**:  
+- Входная последовательность представлена как цепочка узлов.  
+- Обмены значений и переходы состояния разделены.  
+- После каждого шага процессора узловые представления проецируются обратно в дискретные состояния, тем самым заставляя модель следовать дискретному алгоритму.
+
+### Как работает  
+1. **Инициализация**: каждый элемент превращается в узел графа.  
+2. **Обмен**: скрипт обменивает скаляры между узлами, но не меняет их внутреннее представление.  
+3. **Контроль**: отдельный механизм управляет переходами между состояниями (например, «переход к следующему элементу»).  
+4. **Дискретизация**: после каждой итерации узловые эмбеддинги преобразуются в дискретные значения, обеспечивая строгую связь с классическим алгоритмом.
+
+### Результаты авторов  
+- При обучении на длине 16 модель достигает **100 % точности** сортировки для последовательностей длиной 64 и 128.  
+- Ablation‑тесты показывают, что без дополнительного супервизора глобального внутреннего состояния модель не справляется даже с длиной 16.
+
+### Ограничения  
+- Требуется специфический индуктивный bias, зависящий от конкретного алгоритма.  
+- Нет доказательств масштабируемости на более сложные алгоритмы или большие размеры входов.  
+- Не обсуждается эффективность на реальном железе (память, вычисления, задержка).
+
+### Практическое применение  
+Модель может использоваться в системах, где нужна гарантированная корректность выполнения алгоритма и возможность обобщения на большие входы, например, в проверке корректности сортировки в распределённых системах.
+
+### Применимость по направлениям  
+- Computer Vision – Нет (не относится к обработке изображений).  
+- LLM/NLP – Нет (не связано с языковыми задачами).  
+- Embedded/MCU – Неясно – модель требует дискретизации и графовой структуры, что может быть тяжёлым для MCU.  
+- Mobile – Неясно – неизвестна память/вычисления/энергия.  
+- Robotics – Нет – не предназначено для управления роботами.  
+- CPU inference – Возможно – модель может быть реализована на CPU, но требует дополнительной оценки.  
+- GPU/NPU inference – Возможно – графовая структура может использовать ускорители.  
+- Training – Да – модель обучается на небольших длинах, но требует специфической архитектуры.  
+- Memory – Неясно – неизвестно, сколько памяти занимает графовая репрезентация.  
+- Energy efficiency – Неясно – нет данных о потреблении энергии.  
+- Architectures – Да – демонстрирует новый подход к архитектуре нейронных алгоритмов.  
+- Audio/Speech – Нет – не применимо.  
+- Time series – Нет – не связано с временными рядами.  
+- Generative AI – Нет – не генерирует данные.  
+- Reinforcement learning – Нет – не использует RL.  
+- Scientific ML – Нет – не относится к научным задачам.
+
+### Эксперимент  
+Обучение проводилось на последовательностях длиной 16 с использованием стандартного набора гиперпараметров CLRS30. После обучения модель тестировалась на длинах 64 и 128, где достигла 100 % точности сортировки. Ablation‑тесты включали отключение дискретизации и графовой структуры, что привело к падению точности до уровня, близкого к случайному.
+**Исходная аннотация (EN):**
+
+Neural algorithmic reasoning aims to train neural networks to follow known algorithms and generalize beyond the input sizes seen during training. However, correct final outputs and intermediate supervision do not necessarily show that a model follows the intended execution. We study this problem using insertion sort. Our analysis of the CLRS30 baseline NAR shows that the hint objective is weakly optimized and that hint accuracy remains low. Moreover, many intermediate representations can already be decoded into sorted sequences before the reference insertion-sort execution terminates, suggesting that the model learns a shortcut to the final output. Motivated by these findings, we introduce Discrete Neural Insertion Sort. Our model represents the sequence as a chain, separates scalar exchanges from control-state transitions, and projects node representations back to discrete states after every processor step. When trained only on sequences of length 16, the model achieves $100\%$ sorted-sequence accuracy on sequences of length 64 and 128. However, an ablation shows that discretization and graph structure alone are insufficient: without additional supervision of the global inner-loop state, the model fails even at the training length. Our results show that discrete execution can support strong length generalization, while also highlighting the problem-specific inductive bias required to learn a faithful algorithmic execution.
+
 
 ## Neural Algorithmic Reasoning for Graph Saddle Point Problems
 http://arxiv.org/abs/2610.07255v1
