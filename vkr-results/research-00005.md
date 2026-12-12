@@ -699,3 +699,69 @@ http://arxiv.org/abs/2612.17020v1
 **Исходная аннотация (EN):**
 
 Distributed Data Parallel (DDP) communicates at every optimization step, which can make communication the main training cost when workers are placed at geographically separated sites. Periodic synchronization reduces the number of collectives, but it can also change when the model reaches a target accuracy. We compare DDP, LocalSGD, and Controlled Periodic Data Parallelism (CPDP) through 87 training runs on four NVIDIA A100 GPUs. Each configuration is repeated with three seeds and trained for 100 epochs. The evaluation covers an intra-site baseline, the physical Nancy-Lille path, and three shaped-link conditions that separate rate and delay changes. We report time to target, 100-epoch training time, and peak test accuracy. Here, K denotes the synchronization period. LocalSGD at K = 32 reaches 70% test accuracy 2.35 times faster than DDP intra-site and 3.87 times faster on Nancy-Lille. Under shaping, its speedup reaches 5.47 to 6.69 times, while its intra-site peak accuracy remains only 0.07 percentage points below DDP. CPDP improves peak accuracy by 0.23 to 0.48 percentage points over the corresponding LocalSGD configuration, but takes 13 to 29% longer to reach the target. At 8 ms egress delay, reducing the configured rate from 2 Gb/s to 500 Mb/s increases time to target by 234 to 295%, whereas increasing egress delay from 8 to 16 ms at 500 Mb/s adds only 2.1 to 8.8%. Finally, the physical and shaped experiments show that ping RTT and single-flow throughput do not predict the training time obtained by the multi-process NCCL workload.
+
+<!-- paper-id: arxiv:2612.16931 -->
+## Training Mask Design Influences Generalization More Than Training Accuracy in Neuron Segmentation
+http://arxiv.org/abs/2612.16931v1
+
+### Проблема  
+Модели сегментации нейронов часто обучаются на вручную разметленных данных, которые считаются «идеальной» правдой. Однако влияние геометрии разметки на переносимость модели в новых доменах (другие культуры, временные серии, синтетические изображения) малоизучено.
+
+### Концепция  
+Автоматически генерируемые маски, созданные алгоритмами (например, морфологическими операциями, генеративными моделями), могут предложить более сбалансированную геометрию: достаточную регулярность, но с естественной вариативностью. Это повышает общую устойчивость модели, даже если точность на обучающем наборе ниже.
+
+### Как работает  
+1. **Генерация масок** – применение алгоритмических процедур к исходным изображениям, создавая «чистые» контуры с контролируемой гладкостью и шумом.  
+2. **Обучение** – стандартные YOLOv11‑based instance‑segmentation модели обучаются на этих масках.  
+3. **Аblation** – сравнение моделей, обученных на разных типах разметки (ручная, полностью регулярная, полностью шумная).  
+4. **Тестирование** – кросс‑доменные проверки: разные культуры, временные серии, синтетические данные.
+
+### Результаты авторов  
+- Модели, обученные на алгоритмических масках, демонстрируют **лучший кросс‑доменный** результат, несмотря на **меньшую точность** внутри обучающего распределения.  
+- При увеличении объёма обучающих данных, модели с автоматической разметкой показывают **постоянное улучшение** общей генерализации.  
+- Аблационные исследования показывают, что **сбалансированная геометрия** (не слишком гладкая, не слишком шумная) критична для устойчивости.
+
+### Ограничения  
+- Нет количественных метрик (точности, F1) в разных доменах.  
+- Эксперименты ограничены только YOLOv11‑based моделями; не проверено на других архитектурах.  
+- Автоматическая генерация масок может требовать ручной настройки гиперпараметров (шум, сглаживание).  
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Автоматизация разметки для обучения** | Слой pre‑processing в пайплайне обучения | Заменить ручную разметку на генерацию масок | Сокращение времени и стоимости разметки, повышение кросс‑доменной устойчивости | Требует предварительной настройки генератора, может не работать на сильно искажённых данных | Любой GPU/CPU, где запускается обучение |
+| **Улучшение сегментации в мобильных приложениях** | Runtime‑layer в мобильном inference | Встроить небольшую генерацию масок (например, морфология) перед сегментацией | Повышение точности на новых культурах без дополнительного обучения | Ограничения памяти и вычислений; генерация может добавить задержку | ARM CPU + NPU (модели с небольшим размером) |
+| **Синтетический датасет для обучения** | Pipeline data‑augmentation | Генерировать синтетические нейронные маски и изображения | Увеличение объёма данных, улучшение генерализации | Синтетика может не полностью отражать биологическую вариативность | GPU/CPU, где генерируются данные |
+
+### Применимость по направлениям  
+- Computer Vision – Да, напрямую связано с сегментацией.  
+- LLM/NLP – Нет, не применимо.  
+- Embedded/MCU – Возможно, но требует легковесной генерации.  
+- Mobile – Возможно, при оптимизации генерации.  
+- Robotics – Нет, не очевидная связь.  
+- CPU inference – Да, можно использовать на CPU.  
+- GPU/NPU inference – Да, ускоряет обучение.  
+- Training – Да, основной фокус.  
+- Memory – Нет, не рассматривается.  
+- Energy efficiency – Нет, не упоминается.  
+- Architectures – Да, применимо к YOLOv11 и аналогичным.  
+- Audio/Speech – Нет.  
+- Time series – Да, применимо к временным сериям микроскопии.  
+- Generative AI – Да, генерация масок.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Да, биологические данные.  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – YOLOv11 обученная на ручных масках (Ground Truth).  
+- **Изменение** – Переключить генерацию масок на алгоритмический метод (например, морфологическое сглаживание + случайный шум).  
+- **Датасет** – Тестовый набор из 3 разных культур нейронов, включая синтетические изображения.  
+- **Метрики** – mAP@0.5, F1, и коэффициент переноса (accuracy на тестовом наборе / accuracy на обучающем).  
+- **Критерий успеха** – Увеличение коэффициента переноса более чем на 10 % при сохранении mAP@0.5 в пределах 5 % от baseline.  
+
+Если такой эксперимент не реализуем, следует указать, что перенос не доказан.
+
+**Исходная аннотация (EN):**
+
+Expert annotations are commonly treated as the optimal ground truth for training deep learning (DL) models. How they influence model robustness and cross-domain generalization is not well understood. In this work, we investigate how the geometric characteristics of segmentation labels affect the ability of DL models to generalize. Several YOLOv11-based instance segmentation models were trained and evaluated under progressively more challenging conditions, including cross-validation on differently annotated datasets, time-lapse microscopy images, and synthetic neuron-like images.
+  Results show that models trained on algorithmically-generated labels achieve superior cross-domain robustness across all evaluation conditions, including validation across different neuronal cultures, time-lapse microscopy, and synthetic neuron-like images, despite lower in-distribution performance. Automatic label generation further provides a scalable alternative to manual annotation, with data-augmented models showing consistent generalization improvements as training set size increases. A controlled ablation of annotation geometry reveals that neither perfectly regular nor excessively noisy contours are sufficient for robust generalization, suggesting that the advantage of algorithmically-generated labels arises from a balance between geometric consistency and natural morphological variability.
