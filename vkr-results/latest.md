@@ -1,8 +1,68 @@
 # Neural Network Research Searcher
-2026-12-12T13:20:41
+2026-12-12T13:21:21
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 37), ('pending', 92)]
+[('analyzed', 38), ('pending', 91)]
+
+## Object Anchor:Scaling Instance-Centric Generative Video Rendering
+https://arxiv.org/abs/2612.14777
+
+### Проблема  
+Генеративные модели видео способны преобразовывать грубые 3‑D‑рендеры в фотореалистичные клипы, но геометрическое условие лишь указывает, где объекты находятся, не обеспечивая явной связи между наблюдениями в разных ракурсах и временных точках. Это приводит к непоследовательному внешнему виду объектов при движении и при повторном появлении сцены.
+
+### Концепция  
+Предлагается **Object Anchor** – фреймворк, в котором каждому объекту назначается постоянный «якорь» в мировых координатах. Это позволяет модели оперировать объект‑центрированными координатами, сохраняя согласованность внешнего вида и поведения объектов во времени.
+
+### Как работает  
+1. **InstRoPE** расширяет стандартные rotary position embeddings, добавляя идентификатор объекта и 6‑DoF преобразование камеры к якорю.  
+2. При расчёте внимания модель использует координаты, привязанные к якорю, тем самым учитывая относительное положение камеры и объекта.  
+3. Обучение и оценка проводятся на специально собранном датасете **HyperScene**, содержащем реальные сцены с полными мешами объектов и анимациями.
+
+### Результаты авторов  
+- На моделях MiniMax‑H3 и Wan2.1‑I2V‑14B достигнуты лучшие показатели по **object consistency** и **camera following** в сравнении с открытыми базовыми моделями на PROWBench.  
+- Конкретные метрики (точность, FID и т.д.) в аннотации не указаны.
+
+### Ограничения  
+- Нет информации о требованиях к вычислительным ресурсам, памяти и времени инференса.  
+- Не раскрыто, как модель справляется с экстремальными движениями или сложными сценами с большим числом объектов.  
+- Возможны проблемы масштабируемости при очень больших сценах.
+
+### Практическое применение  
+Может использоваться в системах, где требуется стабильная генерация видео с точным контролем объектов:  
+- Виртуальная и дополненная реальность.  
+- Генерация обучающих симуляторов.  
+- Создание контента для игр и фильмов.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Обеспечивает согласованность объектов, полезно для задач отслеживания и синтеза. |
+| LLM/NLP | Нет | Технология ориентирована на визуальные данные, не связана с языком. |
+| Embedded/MCU | Неясно | Требуются детали о памяти и вычислениях; без них нельзя оценить совместимость. |
+| Mobile | Неясно | Не указаны требования к ресурсам; возможны ограничения по энергоэффективности. |
+| Robotics | Возможно | Стабильное представление объектов полезно для планирования и навигации. |
+| CPU inference | Да | Модель может работать на CPU, но без конкретных данных о нагрузке. |
+| GPU/NPU inference | Да | Генеративные модели обычно требуют GPU; вероятно совместимы. |
+| Training | Да | Обучение возможно на стандартных GPU‑кластерах. |
+| Memory | Неясно | Нет информации о размере модели и потреблении памяти. |
+| Energy efficiency | Неясно | Без метрик энергопотребления нельзя судить. |
+| Architectures | Да | Использует InstRoPE, совместим с существующими трансформер‑архитектурами. |
+| Audio/Speech | Нет | Технология не связана с аудио. |
+| Time series | Возможно | Объект‑центрированное внимание может применяться к временным данным. |
+| Generative AI | Да | Явно направлена на генерацию видео. |
+| Reinforcement learning | Нет | Нет упоминаний о RL‑компонентах. |
+| Scientific ML | Возможно | Стабильное моделирование объектов может пригодиться в симуляциях. |
+
+### Эксперимент  
+Создан датасет **HyperScene**:  
+- Реальные сцены с моделями в стиле художника, полные меши и аннотации.  
+- Видеоклипы длиной 5–15 с (короткие) и 1–2 мин (длинные) с статичными и динамичными объектами, а также физически смоделированными движениями.  
+- Использованы модели MiniMax‑H3 и Wan2.1‑I2V‑14B для оценки.  
+- Оценка проводилась на PROWBench, где Object Anchor показал лучшие показатели по согласованности объектов и следованию за камерой.
+**Исходная аннотация (EN):**
+
+Generative rendering transforms coarse 3D renderings into photorealistic videos, combining the precise spatial and motion control of 3D graphics with the realism of video generation model. However, geometric conditioning controls where objects appear but does not explicitly establish correspondence across views and time, leading to inconsistent object appearances under motion and scene revisits. We argue that each object should have a persistent spatial anchor, providing a shared reference for relating its observations. Based on this insight, we introduce Object Anchor, an instance-centric framework for generative rendering. At its core, InstRoPE extends conventional rotary position embeddings with instance identity and the 6-DoF camera-to-anchor transform. By defining a fixed anchor for each object in world coordinates, InstRoPE enables attention to reason about observations in consistent object-centric reference coordinates. To support training and evaluation for generative rendering, we construct HyperScene, a dataset of real artist-modeled indoor scenes with complete instance-level meshes and annotations. It includes short (5--15 s) and long (1--2 min) rendered videos featuring static and dynamic objects, with physically simulated object motion. We verify our design on MiniMax-H3 and Wan2.1-I2V-14B. Object Anchor achieves state-of-the-art object consistency and camera following among open-source models on PROWBench. Project page: https://genuxtech.com/research/object-anchor/
+
 
 ## VAGA: Towards Scalable Subtask Supervision for Robot Foundation Models
 https://arxiv.org/abs/2612.13611
