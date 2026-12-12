@@ -1,8 +1,65 @@
 # Neural Network Research Searcher
-2026-12-12T13:33:03
+2026-12-12T13:33:36
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 56), ('pending', 73)]
+[('analyzed', 57), ('pending', 72)]
+
+## Statistical Guarantees for Reasoning Probes on Looped Boolean Circuits
+http://arxiv.org/abs/2602.03970v3
+
+### Проблема  
+Определить, насколько эффективно «пробирки» (пробующие модели) могут выводить скрытые операции в итеративных булевых схемах, где выходы циклически подаются обратно в входы. Ограниченность наблюдения приводит к задаче трансдуктивной генерализации на структурированной графовой модели.
+
+### Концепция  
+Пробирка – графовая сверточная нейросеть, которая наблюдает случайный набор внутренних узлов и пытается оценить распределение допустимых булевых вентилей для каждого узла. Анализируется статистическое поведение такой модели в идеализированной структуре – полном ν‑арном дереве, где ν ≥ 2.
+
+### Как работает  
+1. **Модель**: цикл‑булевый граф – дерево, выходы возвращаются как входы в следующую итерацию.  
+2. **Пробирка**: GCN, обучающаяся на N наблюдаемых узлах.  
+3. **Аналитика**: используется одно‑мерное «снежное» вложение метрики графа и методы оптимального транспорта для оценки расстояния между распределениями.  
+4. **Оценка**: worst‑case ошибка обобщения оценивается как  
+   \[
+   \mathcal{O}\!\left(\frac{\sqrt{\log(2/\delta)}}{\sqrt{N}}\right)
+   \]
+   с вероятностью ≥ 1 – δ.
+
+### Результаты авторов  
+- Доказана оптимальная скорость падения ошибки обобщения, независимая от размера графа.  
+- Предложено низко‑дисторционное 1‑D вложение, позволяющее применить техники метрического эмбеддинга к структурированному графу.  
+- Подтверждена связь геометрии графа с статистической эффективностью пробирок.
+
+### Ограничения  
+- Теоретический анализ ограничен идеализированным деревом; реальных схем могут иметь более сложную топологию.  
+- Не рассматривается влияние шумов в наблюдениях или ошибок в обучении GCN.  
+- Практическая оценка (производительность, память) не предоставлена.
+
+### Практическое применение  
+Метод может использоваться для диагностики и интерпретации итеративных нейросетевых моделей (например, нейро‑алгоритмических сетей), где важно понять, какие логические операции выполняются в скрытых слоях.
+
+### Применимость по направлениям  
+- Computer Vision – Нет (требует графов, а не изображений).  
+- LLM/NLP – Нет (не ориентирован на последовательности текста).  
+- Embedded/MCU – Неясно – требуется оценка памяти/вычислений GCN.  
+- Mobile – Неясно – зависит от размера модели и задержки.  
+- Robotics – Нет – не рассматривается динамика роботов.  
+- CPU inference – Да – GCN можно запускать на CPU.  
+- GPU/NPU inference – Да – GCN эффективно параллелится.  
+- Training – Нет – анализ только обобщения, не обучения.  
+- Memory – Возможно – требуется память для весов GCN и хранения графа.  
+- Energy efficiency – Неясно – зависит от реализации.  
+- Architectures – Да – подход применим к любой графовой архитектуре.  
+- Audio/Speech – Нет – не связано с аудио‑данными.  
+- Time series – Нет – не рассматривается временная динамика.  
+- Generative AI – Нет – не генерирует данные.  
+- Reinforcement learning – Нет – не связано с RL‑средой.  
+- Scientific ML – Возможно – может применяться к моделям, где важна интерпретация логических операций.
+
+### Эксперимент  
+В статье отсутствуют эмпирические эксперименты; все выводы основаны на теоретическом анализе.
+**Исходная аннотация (EN):**
+
+We study the statistical behavior of reasoning probes in a stylized model of iterative computation inspired by neural algorithmic reasoning. The underlying computation is given by a looped Boolean circuit whose graph is a perfect $ν$-ary tree ($ν\ge 2$), with outputs recursively fed back as inputs across computation rounds. A probe observes a sampled subset of internal nodes and seeks to infer the latent operation at each node, represented as a probability distribution over a finite set of admissible Boolean gates. This partial observability induces a transductive generalization problem on a structured computation graph. We show that when the probe is parameterized by a graph convolutional network and queries $N$ nodes, the worst-case generalization error decays at the optimal rate $\mathcal{O}(\sqrt{\log(2/δ)}/\sqrt{N})$ with probability at least $1-δ$. Our analysis combines metric embedding techniques with tools from optimal transport. A key insight is that this rate is achievable independently of the size of the computation graph, enabled by a low-distortion one-dimensional snowflake embedding of the induced graph metric. These results highlight a geometric mechanism underlying statistical efficiency in probing structured, iterative computations.
+
 
 ## Which Algorithms Can Graph Neural Networks Learn?
 http://arxiv.org/abs/2602.13106v2
