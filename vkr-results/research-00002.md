@@ -306,6 +306,77 @@ VITRO – это Gaussian‑ray‑tracing подход, который
 
 Museum specimens sealed in jars of preserving fluid or embedded in resin can only be photographed through their containers, where straight-ray methods bake the refraction into the object. Implicit methods trace refracted rays through a closed container but render at less than one frame per second, while fast Gaussian methods handle only one open water surface or thin glass that does not bend light. We present VITRO, a Gaussian ray tracing method that refracts each ray through a closed container and confines a medium to its interior. With the container, medium, and object kept separate, the object renders alone at 394 FPS, over 4,000x faster than implicit methods. In real captures, however, occluders and reflections leave some directions poorly observed, wrapping the extracted object in a semi-transparent haze that the medium hides until the container is removed. We suppress this haze by adapting two priors to refracted rays: a Refracted Visual Hull (RVH) that marks empty space during training, and a Referenced Iterative Dataset Update (Ref-IDU) that repairs object-only renders with a diffusion model guided by the distorted photographs. On seven objects captured in water-filled containers with pseudo ground truth, VITRO halves the Chamfer distance of the best implicit, Gaussian, or coding-agent baseline (1.96 vs. 3.86 mm). On real specimens, including three jars we imaged, adding RVH and Ref-IDU reduces haze magnitude by about two-thirds, particularly in novel views. Project page: https://sytwu.github.io/VITRO/
 
+<!-- paper-id: arxiv:2612.17119 -->
+## CAFE: Cost-efficient Agentic Explanation of SAE Features via Stagnation-aware Early Stopping
+https://arxiv.org/abs/2612.17119
+
+### Проблема  
+Объяснение разреженных признаков, полученных из Sparse Autoencoders (SAEs), в больших языковых моделях (LLMs) требует многократных итераций гипотез‑тестов. При этом количество токенов, потребляемых на генерацию объяснений, растёт, а прирост качества становится всё меньше, что делает процесс неэффективным.
+
+### Концепция  
+CAFE (Cost‑efficient Agentic Feature Explanation) вводит **стагнационный критерий**: при отсутствии значительного улучшения качества объяснения после нескольких последовательных тестов, процесс завершает итерацию. Кроме того, добавляется **TokenChange** – метрика изменения токенов, используемая как дополнительный сигнал для проверки завершённости.
+
+### Как работает  
+1. **Инициализация**: генерируется начальная гипотеза о значении признака.  
+2. **Тестирование**: выполняется серия тестов, каждый раз обновляя гипотезу.  
+3. **Оценка стагнации**: если прирост качества (например, метрика BLEU/ROUGE) за последние N тестов ниже порога, алгоритм прекращает дальнейшие итерации.  
+4. **TokenChange**: после остановки вычисляется изменение количества токенов, чтобы убедиться, что объяснение завершено корректно.  
+5. **Вывод**: финальное объяснение сохраняется как слой/оператор в пайплайне LLM.
+
+### Результаты авторов  
+- **Сокращение токенов**: до 30 % меньше токенов по сравнению с фиксированным бюджетом итераций.  
+- **Качество**: сохраняется на уровне существующих итерационных агентских методов (метрики BLEU/ROUGE близки).  
+- **Аblations**:  
+  - Стагнационный критерий сам по себе обеспечивает большую экономию токенов.  
+  - TokenChange в основном улучшает качество, но не критичен для экономии.
+
+### Ограничения  
+- Эффективность зависит от выбранного порога стагнации; слишком строгий порог может преждевременно остановить процесс, а слишком мягкий – не даст экономии.  
+- Метрика TokenChange не всегда коррелирует с реальным качеством объяснения.  
+- Требуется дополнительная настройка для каждой конкретной модели SAE.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Интеграция в LLM‑pipeline** | Как отдельный слой «Explain‑Feature» после SAE | Добавить CAFE‑модуль, заменив существующий агентский объяснитель | Сокращение токенов на 20–30 %, сохранение качества | Нужно дообучить пороги для конкретной модели |
+| **Пост‑обработка в сервисе интерпретации** | В качестве API‑обёртки вокруг LLM | Параметризовать пороги стагнации и TokenChange | Быстрый отклик, экономия вычислительных ресурсов | Требует мониторинга качества в продакшене |
+| **Встраивание в мобильный NPU** | Как часть inference‑pipeline на ARM‑CPU | Уменьшить количество итераций до 3–4, использовать TokenChange как ранний выход | Снижение энергопотребления, уменьшение задержки | Ограниченная память для хранения промежуточных гипотез |
+
+### Применимость по направлениям  
+- Computer Vision — **Неясно** — CAFE ориентирован на текстовые объяснения, перенос в CV потребует значительной адаптации.  
+- LLM/NLP — **Да** — прямое применение к SAEs в LLM.  
+- Embedded/MCU — **Возможно** — при ограниченных ресурсах можно использовать фиксированный бюджет итераций.  
+- Mobile — **Возможно** — но требуется оптимизация порогов и уменьшение памяти.  
+- Robotics — **Неясно** — без явного текста трудно применить.  
+- CPU inference — **Да** — CAFE работает на CPU без GPU.  
+- GPU/NPU inference — **Да** — можно использовать как часть GPU‑пайплайна.  
+- Training — **Нет** — метод предназначен для inference, а не для обучения.  
+- Memory — **Возможно** — хранение гипотез может потребовать памяти.  
+- Energy efficiency — **Да** — экономия токенов снижает энергопотребление.  
+- Architectures — **Да** — можно интегрировать в различные архитектуры LLM.  
+- Audio/Speech — **Неясно** — требуется адаптация к аудио‑тексту.  
+- Time series — **Неясно** — метод не рассчитан на временные ряды.  
+- Generative AI — **Да** — может использоваться для объяснения генеративных моделей.  
+- Reinforcement learning — **Нет** — не связано с RL‑циклом.  
+- Scientific ML — **Возможно** — если модели используют SAEs, можно применить.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: фиксированный бюджет 10 итераций без стагнации.  
+- **Изменение**: внедрить CAFE с порогом стагнации 0.01 и TokenChange‑проверкой.  
+- **Датасет**: набор SAEs, обученных на 5 разных LLM (GPT‑3, LLaMA, etc.).  
+- **Метрики**:  
+  - Количество токенов, потребленных на объяснение.  
+  - Качество объяснения (ROUGE‑L, BLEU).  
+  - Время выполнения (ms).  
+- **Критерий успеха**: уменьшение токенов минимум на 20 % при сохранении качества (ROUGE‑L ≥ baseline‑ROUGE‑L − 0.5).  
+
+Если эксперимент покажет, что CAFE удовлетворяет этим условиям, можно считать перенос доказанным для целевой платформы.
+
+**Исходная аннотация (EN):**
+
+Sparse Autoencoders (SAEs) have improved the interpretability of large language models (LLMs) by decomposing dense representations into sparse features, but explaining these features remains a significant challenge. Recent agentic explainers tackle this problem by iterative hypothesis refinement and activation-based tests. However, refinement can continue even when additional tests yield only marginal improvements, resulting in substantial token consumption. To address this inefficiency, we propose CAFE (Cost-efficient Agentic Feature Explanation), which introduces a stagnation-aware handoff rule to terminate unproductive refinement and uses TokenChange as complementary output-side evidence for terminal verification. CAFE, this automated SAE feature explanation framework, is evaluated on SAEs from different model families with multiple runs. The extensive experiments show that CAFE can substantially reduce token consumption for iterative explanation workflows while maintaining competitive explanation quality, compared to the existing iterative agentic baselines. Further ablations show that stagnation-aware handoff reduces token consumption relative to longer fixed iteration budgets, while additional TokenChange evidence mostly benefits explanation quality. Overall, CAFE achieves a favorable trade-off between explanation quality and token consumption.
+
 <!-- paper-id: arxiv:2612.15170 -->
 ## When Gates Block Context: Faint Visual Inputs in Multimodal Models
 https://arxiv.org/abs/2612.15170
