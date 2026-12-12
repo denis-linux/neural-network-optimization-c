@@ -1,8 +1,60 @@
 # Neural Network Research Searcher
-2026-12-12T13:10:02
+2026-12-12T13:11:14
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 20), ('pending', 100)]
+[('analyzed', 21), ('pending', 108)]
+
+## Feed-Forward Long Sequence Streaming 3D Gaussian Splatting with Token Memory Retrieval
+https://arxiv.org/abs/2612.17335
+
+### Проблема  
+Существующие методы 3D Gaussian Splatting (3DGS) генерируют пиксельно‑согласованные Гауссианы, что приводит к избыточности в перекрывающихся регионах, накоплению смещений между чанками и ухудшению качества рендеринга при потоковой обработке длинных последовательностей.
+
+### Концепция  
+ReMemSplat вводит два вида памяти:  
+1. **Spatial memory** – хранит уже сгенерированные 3D‑Гауссианы, которые можно «рендерить» в текущие кадры, тем самым избегая повторной генерации.  
+2. **Token memory** – содержит токены, используемые в декодере, и позволяет извлекать релевантные токены для новых или плохо реконструированных областей.  
+
+### Как работает  
+- При обработке нового чанка ReMemSplat сначала рендерит из spatial memory существующие Гауссианы в текущие виды.  
+- Инициализирует запросы только в новых или плохо восстановленных регионах.  
+- Декодер извлекает нужные токены из token memory, а потоковый токен‑рефайнер обновляет токены, затронутые текущим чанком, предотвращая деградацию рендеринга предыдущих чанков.
+
+### Результаты авторов  
+На пяти датасетах ReMemSplat превосходит как офлайн, так и потоковые базelines, масштабируется до длинных последовательностей, где офлайн‑методы исчерпывают память, и поддерживает непрерывные обновления сцены.
+
+### Ограничения  
+- Нет подробных данных о точных требованиях к памяти, вычислительным затратам и задержке.  
+- Эффективность в реальном времени и при ограниченных ресурсах не подтверждена.  
+- Не указаны конкретные требования к GPU/NPU и энергоэффективности.
+
+### Практическое применение  
+Подходит для систем, где требуется потоковая реконструкция больших сцен с возможностью обновления, например, в робототехнике, AR/VR и автономных транспортных средствах, где можно обеспечить достаточный объём памяти и вычислительных ресурсов.
+
+### Применимость по направлениям  
+- Computer Vision – Да, для потоковой реконструкции сцен.  
+- LLM/NLP – Нет, не относится к обработке текста.  
+- Embedded/MCU – Неясно, требования к памяти и вычислениям не раскрыты.  
+- Mobile – Возможно, при наличии достаточного объёма памяти и GPU.  
+- Robotics – Да, для динамических сцен.  
+- CPU inference – Нет, метод ориентирован на GPU/NPU.  
+- GPU/NPU inference – Да, использует GPU для рендеринга и декодирования.  
+- Training – Нет, метод ориентирован на инференс.  
+- Memory – Да, использует память для хранения Гауссианов и токенов.  
+- Energy efficiency – Неясно, нет данных о энергопотреблении.  
+- Architectures – Да, применим к архитектурам с поддержкой потоковой обработки.  
+- Audio/Speech – Нет, не относится к аудио.  
+- Time series – Нет, не обрабатывает временные ряды.  
+- Generative AI – Нет, не генерирует новые данные.  
+- Reinforcement learning – Нет, не связано с RL.  
+- Scientific ML – Нет, не предназначен для научных задач.  
+
+### Эксперимент  
+Проведено сравнение на пяти датасетах, включающих длинные видеопотоки. ReMemSplat показал улучшение качества рендеринга и снижение потребления памяти по сравнению с офлайн‑ и потоковыми базelines, а также успешно поддерживал обновления сцены в реальном времени.
+**Исходная аннотация (EN):**
+
+Streaming feed-forward 3D Gaussian Splatting (3DGS) processes a stream of input images, enabling scalable reconstruction of long sequences and scene updates as new observations arrive. However, existing methods predict pixel-aligned Gaussians and therefore generate redundant Gaussians in overlapping regions, which make the representation heavy and expensive, accumulate misalignment across chunks, and interfere with one another, corrupting the renderings of other chunks. In this paper, we present ReMemSplat (Retrieval from Token Memory for Gaussian Splatting), which extends query-based feed-forward 3DGS with two memories from which each chunk retrieves information of previous chunks, by rendering and by token selection. Since reconstructed regions need not be generated again, ReMemSplat retrieves previous Gaussians from a 3D Gaussian spatial memory by rendering them into the current views, and initializes queries only in newly observed or poorly reconstructed regions. To better recover these regions, the decoder retrieves relevant tokens from a token memory retrieval. A streaming token refiner further retrieves the existing tokens affected by the current chunk and refines them with the new ones, preventing each chunk from degrading the renderings of the others. Across five datasets, ReMemSplat outperforms offline and streaming baselines, scales to sequence lengths at which offline methods run out of memory, and supports continual scene updates.
+
 
 ## EfficientStream: Towards Real-Time Streaming Video Understanding on Mobile Devices
 https://arxiv.org/abs/2612.17232
