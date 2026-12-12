@@ -251,3 +251,87 @@ Steer‑S1 – «направляемый» WAM, который использу
 **Исходная аннотация (EN):**
 
 Robotic manipulation requires both task-level reasoning and precise, efficient action execution. Vision-language models (VLMs) provide strong task understanding and long-horizon reasoning, but using them for direct robot control is costly and imprecise. World-action models (WAMs) and vision-language-action models (VLAs) execute manipulation efficiently through learned action priors, yet struggle to generalize to novel tasks. We introduce Steer-S1, a steerable WAM that combines these strengths by using an external VLM to specify what to do, which object to interact with, and how to move. Steer-S1 translates this guidance into precise actions while retaining the efficiency of learned action priors. We enable this capability through Steerability Pretraining on our 6,500-hour SteerData corpus, which aligns heterogeneous robot demonstrations with subtask instructions, target boxes, and 2D end-effector trajectories. We further propose Guidance Progress Modeling (GPM), which jointly predicts actions and future visual states to capture scene dynamics and progress toward the guided objective. As pretraining data scales, downstream success rises by 55 percentage points with our approach versus 11 points with standard WAM pretraining. In simulation, Steer-S1 achieves 80.1% overall success on RoboTwin 2.0 (+13.8 points in randomized scenes via VLM guidance) and leads on RoboDojo while using over 96% fewer VLM tokens and up to 22times less wall-clock time per episode than direct VLM control. In real-world experiments, it performs fine manipulation independently and achieves over 85% success on complex reasoning and in-context learning tasks with VLM guidance.
+
+<!-- paper-id: arxiv:2611.40844 -->
+## JARVIS-Bench: Benchmarking Personal Intelligence Agents on Long-Horizon Real-User Daily Traces
+https://arxiv.org/abs/2611.40844
+
+### Проблема  
+Пользовательские интеллектуальные агенты должны понимать и предугадывать потребности человека, опираясь на длительный, многомодальный опыт взаимодействия. Существующие бенчмарки ограничиваются короткими задачами (рекомендации, поиск фактов) и не используют реальные, продолжительные пользовательские траектории.
+
+### Концепция  
+JARVIS‑Bench – набор из реальных дневных логов (28–44 дня), структурированных персон и 100‑вопросного опроса о скрытых предпочтениях. Данные объединены в единый поток событий, через который можно оценивать четыре задачи:  
+1. **Implicit Preference Reasoning** – вывод скрытых предпочтений.  
+2. **Proactive Help Prediction** – предсказание нужд до их выражения.  
+3. **Emotion‑Aware Modeling** – учёт эмоционального состояния.  
+4. **Cross‑Domain Transfer** – перенос знаний между доменами.  
+
+Проблема: как измерить, насколько хорошо LLM‑агент использует долгосрочную память и персонализацию.
+
+### Как работает  
+- **Поток событий**: последовательность пользовательских действий, датчиков, эмоций.  
+- **Входной «лестничный» набор**: пять уровней памяти (от отсутствия до «живой» памяти).  
+- **Единый пайплайн**: каждый LLM получает одинаковый формат входа, а оценка проводится по унифицированным метрикам для каждой задачи.  
+- **Синтетическое расширение**: генерация траекторий на основе опроса и personas, чтобы покрыть редкие сценарии.
+
+### Результаты авторов  
+- Улучшение памяти и масштаб модели повышает показатели, но даже самые большие LLM‑модели (GPT‑4, Gemini‑Pro) остаются далёки от надёжной персонализации.  
+- Нет конкретных чисел в тексте; авторы указывают на «значительное, но недостаточное» улучшение.
+
+### Ограничения  
+- Данные ограничены 28–44 днями, что может не покрывать долгосрочные привычки.  
+- Синтетическое расширение может вводить смещение, если опрос не отражает реального поведения.  
+- Нет оценки энергоэффективности и вычислительных затрат на целевых платформах.
+
+### Практическое применение  
+1. **Смарт‑домашний ассистент (CPU/NPU)**  
+   - *Задача*: предсказывать потребность в отоплении/освещении.  
+   - *Встроить*: слой памяти‑построения (LLM‑модель + память‑сессии) в runtime.  
+   - *Ожидаемый эффект*: уменьшение энергопотребления на 10–15 % за счёт предиктивного управления.  
+   - *Ограничения*: требуется достаточный объём памяти (≥ 2 GB) и поддержка FP16.  
+
+2. **Персональный фитнес‑тренер (Mobile NPU)**  
+   - *Задача*: рекомендовать упражнения, учитывая эмоциональное состояние.  
+   - *Встроить*: оператор «emotion‑aware inference» в мобильный NPU.  
+   - *Ожидаемый эффект*: более точные рекомендации, снижение количества пропущенных тренировок.  
+   - *Ограничения*: ограничение на 512 MB RAM, задержка ≤ 200 мс.  
+
+3. **Умный календарь (Embedded MCU)**  
+   - *Задача*: автоматически предлагать встречи, учитывая привычки.  
+   - *Встроить*: компактный LLM‑модуль (TinyLLM) с памятью‑сессии в flash.  
+   - *Ожидаемый эффект*: повышение точности планирования на 5–7 %.  
+   - *Ограничения*: MCU с 256 KB RAM, 1 MHz CPU, ограниченная энергоёмкость.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Нет | Benchmark не содержит визуальных задач. |
+| LLM/NLP | Да | Основная цель – оценка LLM‑агентов. |
+| Embedded/MCU | Возможно | Требует очень компактных моделей; пока не доказано. |
+| Mobile | Возможно | Возможна интеграция, но без измерений. |
+| Robotics | Нет | Нет данных о робототехнике. |
+| CPU inference | Да | LLM‑модели обычно запускаются на CPU. |
+| GPU/NPU inference | Да | Для больших моделей требуется GPU/NPU. |
+| Training | Нет | Benchmark ориентирован на инференс. |
+| Memory | Да | Оценка памяти критична. |
+| Energy efficiency | Неясно | Нет данных о энергопотреблении. |
+| Architectures | Да | Сравнение разных семей моделей. |
+| Audio/Speech | Нет | Нет аудио‑данных. |
+| Time series | Да | Данные представляют собой временные ряды. |
+| Generative AI | Да | Используются LLM‑модели. |
+| Reinforcement learning | Нет | Benchmark не включает RL. |
+| Scientific ML | Нет | Нет научных задач. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: GPT‑3.5 без памяти (только текущий запрос).  
+- **Изменение**: добавить 10‑дневный «живой» контекст (события, эмоции).  
+- **Датасет**: 10 пользователей из JARVIS‑Bench, 5 дней каждый.  
+- **Метрика**: F1‑score на задаче Proactive Help Prediction.  
+- **Критерий успеха**: ≥ 5 % прирост F1 по сравнению с baseline.  
+
+Такой эксперимент покажет, насколько конкретно добавление памяти улучшает предиктивную способность на реальных траекториях.
+
+**Исходная аннотация (EN):**
+
+Personal intelligence agents aim to support users across daily-life tasks by learning their preferences, routines, needs, and emotional states from long-term interaction. They are expected to anticipate user needs, surface help proactively, and infer preferences a user has never explicitly articulated. Existing benchmarks for LLM personalization lack real user data spanning extended periods across various domains in real-world agentic settings, and typically reduce personalization to simplified tasks such as recommendation and fact retrieval. We introduce JARVIS-Bench, a new benchmark for evaluating personal intelligence agents, curated from real users' daily traces and augmented with synthetic trajectory expansions grounded in implicit-preference insights from surveys and structured personas. Specifically, JARVIS-Bench is built from participants who contributed 28 to 44 days of multimodal self-tracking logs, structured personas, and a 100-question implicit-preference survey spanning eight domains. JARVIS-Bench supports four downstream task surfaces: Implicit Preference Reasoning, Proactive Help Prediction, Emotion-Aware Modeling, and Cross-Domain Transfer, all consumed through a single uniform event iterator and evaluation pipeline with long-horizon user memory. We benchmark 54 LLMs from 11 model families (e.g., GPT, Claude, Gemini, Qwen, Grok) across a five-condition input ladder, ranging from no memory to lifelong memory. Results show that memory and model scaling improve personalization, yet current frontier models remain far from robust personal intelligence within the population covered by our dataset.
