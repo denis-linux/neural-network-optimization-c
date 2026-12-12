@@ -1,8 +1,65 @@
 # Neural Network Research Searcher
-2026-12-12T13:42:44
+2026-12-12T13:43:17
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 70), ('pending', 69)]
+[('analyzed', 71), ('pending', 68)]
+
+## The Development of ABRAVE Model and Measure of Leadership
+https://doi.org/10.60867/00000195
+
+### Проблема  
+Существующие инструменты оценки лидерства не учитывают поведенческие проявления рационального и конструктивного мышления, которые, по модели CELM, являются ключевыми для эффективного руководства.
+
+### Концепция  
+Разработан модель ABRAVE, объединяющая принципы CELM и Full Range Leadership Theory. Модель включает шесть качеств: Authentic, Balanced, Rational, Action‑Oriented, Visionary, Empathetic.
+
+### Как работает  
+Создан 360‑градусный опросник, отражающий шесть факторов ABRAVE. Пошагово проводилась валидация:  
+1. Сбор и экспертный обзор предметного пула вопросов.  
+2. Эксплоративный факторный анализ (N = 1124) выявил семифакторную структуру, связанную с трансформационным лидерством и стилями мышления.  
+3. Подтверждающий факторный анализ (N = 328) подтвердил шесть факторов, 18 вопросов (3 на каждый субшкалу).
+
+### Результаты авторов  
+- ABRAVE‑18 показал хорошее соответствие модели, адекватную внутреннюю согласованность и валидность как для лидеров, так и для последователей.  
+- Корреляции с существующими измерениями трансформационного лидерства подтверждают конструктивную валидность.
+
+### Ограничения  
+- Исследование основано на самоотчётах и 360‑градусных оценках; возможна социальная желательность.  
+- Нет данных о применимости в разных культурных и организационных контекстах.  
+- Ограниченный размер подтверждающей выборки (N = 328).
+
+### Практическое применение  
+Инструмент может использоваться в программах развития лидеров, отборе персонала и оценке эффективности руководителей в организациях.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Нет | Опросник не связан с визуальными данными. |
+| LLM/NLP | Возможно | Текстовый анализ вопросов возможен, но не требуется. |
+| Embedded/MCU | Нет | Требует памяти и вычислений, нецелесообразно для микроконтроллеров. |
+| Mobile | Возможно | Опросник можно реализовать в мобильном приложении, но требует достаточной памяти. |
+| Robotics | Нет | Не применимо к управлению роботами. |
+| CPU inference | Нет | Не является моделью машинного обучения. |
+| GPU/NPU inference | Нет | Не требуется графический процессор. |
+| Training | Нет | Не обучаемая модель. |
+| Memory | Нет | Не требует больших данных. |
+| Energy efficiency | Нет | Не связано с энергопотреблением. |
+| Architectures | Нет | Не архитектурный инструмент. |
+| Audio/Speech | Нет | Не обрабатывает аудио. |
+| Time series | Нет | Не анализирует временные ряды. |
+| Generative AI | Нет | Не генерирует контент. |
+| Reinforcement learning | Нет | Не обучается через RL. |
+| Scientific ML | Нет | Не относится к научному машинному обучению. |
+
+### Эксперимент  
+Три последовательных исследования:  
+1. Экспертный обзор и редактирование вопросов.  
+2. Эксплоративный факторный анализ на N = 1124, выявление семифакторной структуры.  
+3. Подтверждающий факторный анализ на N = 328, подтверждение шести факторов и 18‑пунктовой шкалы.
+**Исходная аннотация (EN):**
+
+Contemporary research on leadership has highlighted the integral role of cognition, suggesting that good leaders display a capacity for thinking rationally and constructively. Existing measures of leadership have not adequately captured behaviours that are associated with rational and constructive thinking, which may represent active ingredients of effective leadership as outlined by the Cognitive Experiential Leadership Model (CELM; Cerni et al., 2014). The current dissertation aimed to develop a new model of leadership integrating tenets of the CELM with existing research on transformational leadership encompassed by the Full Range Leadership Theory (Avolio & Bass, 1991). The newly conceptualised ABRAVE model proposes that effective leaders are Authentic, Balanced, Rational, Action-Oriented, Visionary, and Empathetic. In operationalising this theory, the present research developed a 360-degree assessment measure reflecting the six factors of the ABRAVE model. Following a review of existing leadership literature and associated psychometric measures, a preliminary item pool for the ABRAVE measure was developed. Study 1 outlines the initial stage of scale refinement, with subject matter expert review undertaken to inform a refined item pool of the measure. Study 2 subsequently presented the refined item pool to a developmental sample (N = 1124), alongside existing measures of transformational leadership and thinking styles. Exploratory factor analyses and correlational analyses revealed a seven-factor structure that was significantly associated with the established measures of leadership and thinking styles. Study 3 involved testing the item pool derived from the preceding study with a new developmental sample (N = 328), to confirm the ABRAVE subscales independently and determine whether they were reliable and valid. The findings derived from confirmatory factor analyses and correlational analyses revealed six factors of effective leadership comprising 18 total items (3 for each subscale), consistent with the ABRAVE model. The ABRAVE-18 measure demonstrated good model fit, acceptable levels of internal consistency and sound validity for both leader and follower forms. The results of the present research represent a promising contribution to transformational leadership literature and may be used to guide leadership identification and development moving forward.
+
 
 ## The Role of Nuclear Energy in Sustainable Development and Energy Security: A Review
 https://doi.org/10.51244/ijrsi.2026.1311000203
