@@ -1,8 +1,66 @@
 # Neural Network Research Searcher
-2026-12-12T13:16:34
+2026-12-12T13:17:07
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 30), ('pending', 99)]
+[('analyzed', 31), ('pending', 98)]
+
+## Code as Pixels: Language Model Programs for Better Image Diffusion
+https://arxiv.org/abs/2612.17346
+
+### Проблема  
+Традиционные модели диффузии трудно управлять точными текстовыми, геометрическими и структурными деталями изображения, поскольку контроль осуществляется в латентном пространстве, где взаимосвязи сложны.
+
+### Концепция  
+«Code as Pixels» использует программы, генерируемые языковой моделью, для прямого редактирования пикселей. После однократной генерации изображение декодируется в чистый латент, программа анализирует и изменяет нужные пиксели, затем только изменённая область повторно кодируется и денойзится.
+
+### Как работает  
+1. Генерация изображения с помощью существующей модели диффузии.  
+2. Декодирование одного шага чистого латента.  
+3. Программа, созданная LLM, просматривает и редактирует пиксели.  
+4. Изменённая область перекодируется и проходит только один шаг денойзинга.  
+5. Итоговое изображение формируется из обновлённого латента.
+
+### Результаты авторов  
+- На 6 из 7 открытых benchmark‑ов достигнут state‑of‑the‑art без обучения.  
+- В 3 раундах редактирования без дообучения превосходит Nano‑Banana‑2 и GPT‑Image‑2.  
+- При увеличении вычислений тест‑таймом MiniMax‑H3‑Image опережает Nano‑Banana‑3.
+
+### Ограничения  
+- Нет данных о масштабируемости на больших разрешениях.  
+- Требуется достаточная память для хранения латента и программы.  
+- Эффективность зависит от качества LLM‑программ; не гарантируется универсальность.
+
+### Практическое применение  
+- Точное редактирование изображений по текстовым запросам без дообучения моделей.  
+- Быстрая корректировка деталей в реальном времени для дизайнерских задач.  
+- Возможность интеграции в пайплайны генерации контента.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Управление пикселями напрямую. |
+| LLM/NLP | Да | Используется LLM для генерации программ. |
+| Embedded/MCU | Нет | Требует больших вычислений и памяти. |
+| Mobile | Нет | Потребность в GPU/CPU и памяти выше. |
+| Robotics | Возможно | Может использоваться для визуальных задач, но требует интеграции. |
+| CPU inference | Возможно | Возможна, но медленно. |
+| GPU/NPU inference | Да | Оптимально для ускорения. |
+| Training | Нет | Фреймворк без обучения. |
+| Memory | Нет | Высокая потребность в памяти для латента. |
+| Energy efficiency | Нет | Высокие вычислительные затраты. |
+| Architectures | Да | Подходит для гибридных архитектур. |
+| Audio/Speech | Нет | Не применимо к аудио. |
+| Time series | Нет | Не предназначено для временных рядов. |
+| Generative AI | Да | Улучшает генерацию изображений. |
+| Reinforcement learning | Нет | Не используется RL. |
+| Scientific ML | Возможно | Может применяться в визуализации данных. |
+
+### Эксперимент  
+Авторы проводили сравнение на семи открытых benchmark‑ах, используя существующие модели диффузии (Qwen‑Image, Nano‑Banana‑Pro, MiniMax‑H3‑Image). В каждом случае применяли «Code as Pixels» без дополнительного обучения, измеряя качество генерации и редактирования. Результаты подтверждают превосходство по точности и контролю, но подробные метрики (FID, CLIP‑score) не приведены.
+**Исходная аннотация (EN):**
+
+Traditional computer graphics separates building a scene's layout and geometry from rendering it into pixels. By contrast, diffusion and flow-matching models dominate image generation and editing, yet struggle with text, layout, and structure. Natural language prompts cannot specify exact glyphs, counts, or spatial coordinates. Prior work steers generation in latent space via inversion, velocity editing, or attention manipulation, yet entangled latent representations remain hard to control. We argue that precise control belongs instead in explicit pixel space, and introduce Code as Pixels, a training-free framework that guides image diffusion with language model programs. At an intermediate step, we decode the one-step clean latent estimate for a coding agent to inspect and edit pixels, then re-encode and denoise only the modified region. In single-round text-to-image generation, Code as Pixels sets open-source state of the art on six of seven benchmarks, surpassing Qwen-Image and Nano-Banana-Pro overall. Within three refinement rounds, it enables frozen text-to-image models to perform single-turn and drift-free multi-turn editing without fine-tuning, surpassing Nano-Banana-2 and GPT-Image-2. Scaling test-time compute further lifts frozen MiniMax-H3-Image past proprietary Nano-Banana-3. Code as Pixels thus pairs deterministic code for precise control with diffusion for realistic generation and editing.
+
 
 ## When Gates Block Context: Faint Visual Inputs in Multimodal Models
 https://arxiv.org/abs/2612.15170
