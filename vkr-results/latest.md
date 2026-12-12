@@ -1,8 +1,62 @@
 # Neural Network Research Searcher
-2026-12-12T13:00:57
+2026-12-12T13:01:32
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 6), ('pending', 114)]
+[('analyzed', 7), ('pending', 113)]
+
+## Real-Time VLAs with World Model Foresight
+https://arxiv.org/abs/2612.17132
+
+### Проблема  
+Высокая задержка инференса в политиках vision‑language‑action (VLA) мешает реальному времени управления роботами. Асинхронное разбивание действий (action chunking) позволяет перекрывать инференс и выполнение, но каждый новый блок планируется на основе устаревшего визуального наблюдения, что приводит к смещению наблюдения и выполнения.
+
+### Концепция  
+WM4VLA использует «мировую модель» (world model), которая предсказывает наблюдение в момент выполнения следующего блока действий. Планирование VLA затем основывается на этом предсказанном наблюдении, а не на реальном, что устраняет смещение.
+
+### Как работает  
+1. **Планирование по расписанию** – во время выполнения текущих действий модель прогнозирует наблюдение на момент следующего блока.  
+2. **Горизонт‑условная модель** – обучается на динамике, зависящей от действий, и напрямую предсказывает наблюдение на заданном горизонте без генерации промежуточных кадров.  
+3. **Ускорение инференса** – оптимизации, позволяющие сократить задержку с 4.18 с до 31.3 мс на RTX 4090.
+
+### Результаты авторов  
+- Сокращение инференса до 31.3 мс.  
+- Улучшение производительности по сравнению с асинхронными VLA‑базисами как без, так и с переобучением политики.  
+- Демонстрация на симуляторах Kinetix, Meta‑World и реальном конвейерном сборе.
+
+### Ограничения  
+- Оценка ограничена только симуляторами и одной реальной задачей.  
+- Требуется мощный GPU (RTX 4090); не указана совместимость с более экономичными устройствами.  
+- Нет данных о точности предсказания на длительных горизонтах.
+
+### Практическое применение  
+Реальное‑временное управление роботами, где критична точность синхронизации наблюдения и выполнения, например, сборка, манипуляция в динамических средах.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Использует визуальные наблюдения. |
+| LLM/NLP | Нет | Не задействованы языковые модели. |
+| Embedded/MCU | Нет | Требует GPU RTX 4090, высокая память и энергия. |
+| Mobile | Нет | Не совместимо с ограниченными ресурсами. |
+| Robotics | Да | Прямое применение в управлении роботами. |
+| CPU inference | Возможно | Без GPU возможна, но с большой задержкой. |
+| GPU/NPU inference | Да | Оптимизировано под GPU. |
+| Training | Да | Требуется обучение модели. |
+| Memory | Нет | Требует больших моделей и данных. |
+| Energy efficiency | Нет | Высокая потребляемая мощность GPU. |
+| Architectures | Да | Предлагает новую архитектуру инференса. |
+| Audio/Speech | Нет | Не применимо. |
+| Time series | Да | Модель прогнозирует временные наблюдения. |
+| Generative AI | Нет | Не генерирует изображения. |
+| Reinforcement learning | Да | Политика VLA может быть обучена RL. |
+| Scientific ML | Нет | Не относится к научным задачам. |
+
+### Эксперимент  
+Проведены симуляционные испытания на Kinetix и Meta‑World, а также реальное испытание на динамическом конвейерном сборе. Сравнение с асинхронными VLA‑базисами показало значительное улучшение в точности планирования и снижение задержки инференса.
+**Исходная аннотация (EN):**
+
+The high inference latency of vision-language-action (VLA) policies remains a major obstacle to real-time robot control. Asynchronous action chunking overlaps VLA inference with robot execution, but each new chunk is still planned from a stale visual observation, causing observation-execution misalignment. We propose WM4VLA, a real-time VLA inference framework that mitigates this misalignment by forecasting the execution-time observation. WM4VLA follows an execution-aligned schedule that coordinates ongoing robot execution with sequential world-model forecasting and VLA inference. As the robot executes committed actions, the world model first forecasts the execution-time observation, and the VLA then plans the next chunk from that forecast. Because forecasting precedes VLA inference, every millisecond of world-model latency extends the required forecast horizon, tightly coupling forecasting accuracy and speed. WM4VLA addresses this coupling through two key designs, namely a horizon-conditioned world model that learns action-conditioned dynamics and directly forecasts the observation at the scheduled horizon without generating intermediate frames, and an end-to-end acceleration scheme that reduces latency from 4.18 s to 31.3 ms on a single consumer-grade NVIDIA RTX 4090 GPU. To evaluate WM4VLA, we conduct challenging experiments in simulation on Kinetix and Meta-World, and on a real-world dynamic conveyor-picking task. Our method outperforms real-time asynchronous VLA baselines both without and with policy retraining, demonstrating the feasibility of world-model foresight for high-fidelity real-time control.
+
 
 ## Machine-Checked Computational Group Theory in Lean 4: Operational Schreier-Sims Stabilizer Chains, BSGS Sifting, and Backtrack Ordered Partitions
 https://arxiv.org/abs/2609.38492
