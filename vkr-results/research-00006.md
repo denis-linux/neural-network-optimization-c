@@ -256,6 +256,72 @@ MI‑MMSearch – это benchmark, состоящий из 339 вопросов
 
 Multimodal large language models (MLLMs) are now capable of leveraging external search tools for visual question answering. However, existing multimodal deep research systems still exhibit shallow multimodal reasoning. Current benchmarks typically rely on a single image, after which retrieval and reasoning proceed largely in the textual domain. Likewise, most data generation pipelines remain text-centric, using images primarily as retrieval cues rather than integral components of reasoning. This setup fails to capture challenges such as cross-image evidence aggregation, visual disambiguation, and reasoning over distributed visual context. To quantify these limitations, we introduce MI-MMSearch, a benchmark of 339 questions spanning 1-image, 2-image, and 3-image settings. Our tasks require joint reasoning over interconnected visual and textual evidence distributed across multiple images and external knowledge sources, preventing reliance on single-image or text-only shortcuts. The evaluations of state-of-the-art multimodal search agents on our benchmark reveals significant performance degradation as image cardinality increases, exposing failures in cross-image grounding, planning, and multimodal tool use. These findings highlight the need for deeper integration of visual evidence in future MLLM-based research agents.
 
+<!-- paper-id: arxiv:2612.17344 -->
+## SoPhy: Physically Plausible Video Generation via Self-Distillation
+http://arxiv.org/abs/2612.17344v1
+
+### Проблема  
+Видео‑диффузионные модели создают визуально правдоподобные кадры, но часто нарушают физические законы: объекты «падают» в воздух, коллизии не соблюдаются, движения выглядят нелепыми. Это ограничивает применение таких моделей в задачах, где требуется реалистичное моделирование динамики (например, симуляции, анимация, виртуальная реальность).
+
+### Концепция  
+SoPhy использует **само‑дистилляцию**: обученный диффузионный генератор сначала дообучается на задаче интерполяции ключевых кадров, что повышает физическую правдоподобность. Полученный «учитель» затем передаёт знания студенту, который генерирует видео без явного указания ключевых кадров. Ключевой момент – выравнивание **паравых отношений** промежуточных признаков между учителем и студентом.
+
+### Как работает  
+1. **Подготовка учителя** – дообучаем предобученную модель на задаче интерполяции ключевых кадров.  
+2. **Дистилляция** – для каждой пары кадров выравниваем отношения между признаками (например, расстояния в пространстве признаков) между учителем и студентом.  
+3. **Обновление учителя** – учитель обновляется экспоненциальным скользящим средним (EMA) от студента, чтобы учитель постепенно улучшался.  
+4. **Генерация** – студент генерирует видео без ключевых кадров, но уже с физически корректной динамикой.
+
+### Результаты авторов  
+Авторы показывают, что SoPhy превосходит базовые методы выравнивания признаков в терминах физической правдоподобности, используя крупные предобученные модели. Конкретные метрики (например, точность коллизий) не приведены в аннотации, но авторы утверждают, что наблюдается заметное улучшение.
+
+### Ограничения  
+- Требуется дообучение на задаче интерполяции ключевых кадров, что добавляет вычислительную нагрузку.  
+- Эффективность зависит от качества исходной предобученной модели.  
+- Нет публичных измерений на мобильных/embedded платформах, поэтому перенос на низкоэнергетические устройства не подтверждён.  
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Анимация персонажей** | Слой генерации кадров в pipeline анимации | Заменить стандартный диффузионный генератор на SoPhy‑студент | Более реалистичная динамика, меньше «падений» | Требует GPU/CPU с достаточной памятью; обучение на GPU |
+| **Виртуальная реальность** | Runtime генерации сцен в реальном времени | Интегрировать SoPhy‑студент в движок (например, Unity) | Улучшенная физика объектов, уменьшение «мёртвых» движений | Задержка генерации может быть критична; возможно потребуется упрощённая модель |
+| **Симуляция взаимодействия объектов** | Пайплайн предсказания траекторий в робототехнике | Использовать SoPhy как генератор видео для обучения RL‑агентов | Более правдоподобные сценарии обучения, улучшение обобщения | Не доказана совместимость с реальными датчиками; требуется GPU |
+
+### Применимость по направлениям  
+- Computer Vision – Да, улучшает визуальную реалистичность видео.  
+- LLM/NLP – Нет, метод ориентирован на видео.  
+- Embedded/MCU – Неясно, требуется исследование на маломощных устройствах.  
+- Mobile – Возможно, но без доказательств эффективности на мобильных NPU.  
+- Robotics – Возможно, если интегрировать в симуляцию.  
+- CPU inference – Да, но с высокой нагрузкой.  
+- GPU/NPU inference – Да, основной целевой аппарат.  
+- Training – Да, требуется дообучение.  
+- Memory – Да, потребуются большие модели.  
+- Energy efficiency – Нет, не доказано.  
+- Architectures – Да, можно применить к существующим диффузионным архитектурам.  
+- Audio/Speech – Нет.  
+- Time series – Нет.  
+- Generative AI – Да, расширяет возможности генерации видео.  
+- Reinforcement learning – Возможно, как источник данных.  
+- Scientific ML – Нет, не ориентирован на научные задачи.  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – стандартный видео‑диффузионный генератор без SoPhy.  
+- **Изменение** – заменить генератор на SoPhy‑студент.  
+- **Датасет** – набор реальных видеосцен с известными физическими свойствами (например, KITTI‑video, Human3.6M).  
+- **Метрики** –  
+  1. **Коллизия‑проверка**: процент кадров, где объекты пересекаются без физического контакта.  
+  2. **Скорость движения**: средняя скорость объектов, сравниваемая с реальными данными.  
+  3. **Пользовательское оценивание**: анкетирование экспертов по физической правдоподобности.  
+- **Критерий успеха** – снижение коллизий на ≥10 % и повышение оценки экспертов на ≥0.5 балла по шкале 1–5.  
+
+Если эксперимент покажет улучшения, это подтвердит переносимость метода на новые задачи и платформы. Если нет, то возможно, что SoPhy требует специфических условий обучения, недоступных в целевых сценариях.
+
+**Исходная аннотация (EN):**
+
+Video diffusion models can synthesize visually realistic scenes but often struggle to generate physically plausible motion and interactions. Recent approaches address this limitation by transferring knowledge from separately pretrained video understanding models. We investigate whether useful physical guidance can instead be obtained from the generative model itself. Our approach builds on a simple observation: conditioning a video model on sparse keyframes improves the physical plausibility of the videos generated through interpolation. Motivated by this property, we introduce SoPhy, a method for improving physical plausibility with self-distillation. We first adapt a pretrained video diffusion model to keyframe interpolation and use it as a teacher for a student without the additional keyframe information. By aligning pairwise relations between their intermediate features, we transfer the physical plausibility benefits of interpolation to video generation. We update the teacher through an exponential moving average of the student to benefit from improved physical plausibility. Our experiments demonstrate improved physical plausibility over representation alignment baselines using large pretrained models.
+
 <!-- paper-id: arxiv:2612.17323 -->
 ## Thinking with Spatial Evidence: 3D-Grounded Evidence Learning for Video Spatial Understanding
 http://arxiv.org/abs/2612.17323v1
