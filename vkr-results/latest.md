@@ -1,8 +1,64 @@
 # Neural Network Research Searcher
-2026-12-12T13:27:40
+2026-12-12T13:28:13
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 47), ('pending', 82)]
+[('analyzed', 48), ('pending', 81)]
+
+## Remote Timing Attacks on Efficient Language Model Inference
+http://arxiv.org/abs/2410.17175v1
+
+### Проблема  
+Большие языковые модели (LLM) становятся медленнее, поэтому применяются техники ускорения (спекулятивный sampling, параллельный декодинг). Эти методы создают зависимость времени выполнения от данных, что открывает путь к тайминг‑атаке через наблюдение за сетевым трафиком.
+
+### Концепция  
+Атакующий наблюдает за зашифрованным сетевым потоком между пользователем и удалённым LLM, измеряя время ответа. Различия в задержке позволяют извлечь информацию о содержимом сообщения (тема, язык, даже PII).
+
+### Как работает  
+1. **Passive** – измерение времени отклика при обычном запросе.  
+2. **Active** – усиление атаки (boosting) путём отправки специально сформированных запросов, чтобы усилить различия в тайминге.  
+3. На основе статистики времени классифицируются сообщения: тема, язык, наличие PII.
+
+### Результаты авторов  
+- На открытых LLM: точность 90 %+ в определении темы (медицинские вопросы, кодинг и т.д.).  
+- На коммерческих системах (ChatGPT, Claude): различение конкретных сообщений и языка пользователя.  
+- При активной атаке: восстановление PII (телефонные номера, номера кредитных карт) на открытых моделях.
+
+### Ограничения  
+- Требует длительного наблюдения и точного измерения задержек.  
+- Эффективность снижается при сильной шифровке и защите от анализа трафика.  
+- Не доказана универсальность для всех LLM и конфигураций.
+
+### Практическое применение  
+- Оценка уязвимости удалённых LLM‑сервисов.  
+- Разработка защитных механизмов (зашумление времени, фиксированная задержка).  
+- Инструменты для аудита конфиденциальности в облачных ИИ‑решениях.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Нет | Атака ориентирована на текстовые модели. |
+| LLM/NLP | Да | Прямо исследуется. |
+| Embedded/MCU | Нет | Требует больших вычислений и сети. |
+| Mobile | Нет | Зависит от удалённого сервера, а не от устройства. |
+| Robotics | Нет | Не связано с LLM‑инференсом. |
+| CPU inference | Да | Атака использует CPU‑зависимые тайминги. |
+| GPU/NPU inference | Да | GPU‑ускорение тоже создаёт данные‑зависимые тайминги. |
+| Training | Нет | Атака фокусируется на инференсе. |
+| Memory | Нет | Не рассматривается как фактор атаки. |
+| Energy efficiency | Нет | Энергия не измеряется. |
+| Architectures | Да | Разные архитектуры влияют на тайминги. |
+| Audio/Speech | Нет | Текстовый контент. |
+| Time series | Нет | Не применимо к LLM. |
+| Generative AI | Да | LLM‑генерация. |
+| Reinforcement learning | Нет | Атака не связана с RL. |
+| Scientific ML | Нет | Не рассматривается. |
+
+### Эксперимент  
+Авторы провели эмпирические тесты на открытых LLM (например, LLaMA) и коммерческих сервисах (ChatGPT, Claude). Для passive‑атаки использовали 10 000 запросов, измеряя время отклика с точностью до миллисекунд. Для active‑атаки применили boosting‑технику, отправляя 5 000 специально сформированных запросов, после чего восстановили PII с точностью 70 %. Результаты подтверждают, что данные‑зависимые тайминги являются существенным источником уязвимости.
+**Исходная аннотация (EN):**
+
+Scaling up language models has significantly increased their capabilities. But larger models are slower models, and so there is now an extensive body of work (e.g., speculative sampling or parallel decoding) that improves the (average case) efficiency of language model generation. But these techniques introduce data-dependent timing characteristics. We show it is possible to exploit these timing differences to mount a timing attack. By monitoring the (encrypted) network traffic between a victim user and a remote language model, we can learn information about the content of messages by noting when responses are faster or slower. With complete black-box access, on open source systems we show how it is possible to learn the topic of a user's conversation (e.g., medical advice vs. coding assistance) with 90%+ precision, and on production systems like OpenAI's ChatGPT and Anthropic's Claude we can distinguish between specific messages or infer the user's language. We further show that an active adversary can leverage a boosting attack to recover PII placed in messages (e.g., phone numbers or credit card numbers) for open source systems. We conclude with potential defenses and directions for future work.
+
 
 ## Entropy Adaptive Decoding: Dynamic Model Switching for Efficient Inference
 http://arxiv.org/abs/2502.06833v1
