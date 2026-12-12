@@ -1,5 +1,72 @@
 # Research archive
 
+<!-- paper-id: arxiv:2409.14432 -->
+## EM-DARTS: Hierarchical Differentiable Architecture Search for Eye Movement Recognition
+http://arxiv.org/abs/2409.14432v2
+
+### Проблема  
+Биометрия глаз требует точных и надёжных моделей распознавания движений. Традиционные глубокие сети строятся вручную, что ограничивает разнообразие архитектур и приводит к несоответствию глубины сети, используемой при поиске, и той, что применяется в финальной модели.
+
+### Концепция  
+EM‑DARTS – иерархический дифференцируемый поиск архитектур, который одновременно оптимизирует глобальную структуру сети и локальные клетки. Для снижения избыточности используется энтропия переноса, оценивающая информативность каждого слоя.
+
+### Как работает  
+1. **Supernet** – обобщённая сеть, содержащая все возможные операции.  
+2. **Локальный поиск** – дифференцируемый DARTS, находящий оптимальный набор операций внутри каждой клетки.  
+3. **Глобальный поиск** – дифференцируемый DARTS, выбирающий порядок и количество клеток в целой сети.  
+4. **Transfer entropy** – вычисляет вклад каждого слоя, позволяя отбрасывать нерелевантные операции и ускорять поиск.  
+
+### Результаты авторов  
+На трёх публичных датасетах EM‑DARTS достигла лучших показателей EER:  
+- GazeBase – 0.0453  
+- JuDo1000 – 0.0377  
+- EMglasses – 0.1385  
+
+### Ограничения  
+- Не приведены измерения вычислительных затрат (память, FLOPs).  
+- Эффективность на мобильных/embedded платформах не проверена.  
+- Метод требует предварительного обучения supernet, что может быть ресурсоёмким.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Биометрический вход в мобильный гаджет** | Слой предварительной обработки (feature extractor) | Заменить ручную CNN на сеть, найденную EM‑DARTS | Улучшенная точность распознавания, возможное снижение EER | Требуется оценка FLOPs и памяти для ARM‑CPU/NPU |
+| **Системы контроля доступа в офисах** | Пайплайн распознавания (feature extraction → классификатор) | Встроить EM‑DARTS‑сеть как feature extractor | Повышение надёжности, снижение ложных отклонений | Необходимо убедиться, что модель укладывается в 100 MB |
+| **Видеонаблюдение с распознаванием глаз** | Периодический анализ кадров (инференс) | Использовать EM‑DARTS‑сеть в режиме inference | Быстрее и точнее обнаружение глазных движений | Задержка inference должна быть < 50 мс для реального времени |
+
+### Применимость по направлениям  
+- Computer Vision – Да – модель ориентирована на визуальные признаки глаз.  
+- LLM/NLP – Нет – задача не связана с языком.  
+- Embedded/MCU – Возможно – требуется оценка памяти и вычислений.  
+- Mobile – Возможно – зависит от оптимизации модели под ARM/NPU.  
+- Robotics – Да – может использоваться для интерактивных систем.  
+- CPU inference – Да – модель может работать на CPU, но потребует профилирования.  
+- GPU/NPU inference – Да – ускорение доступно на GPU/NPU.  
+- Training – Да – поиск архитектуры требует обучения supernet.  
+- Memory – Неясно – нет данных о размере модели.  
+- Energy efficiency – Неясно – нет метрик энергопотребления.  
+- Architectures – Да – метод сам генерирует архитектуру.  
+- Audio/Speech – Нет – не применимо.  
+- Time series – Да – движения глаз можно трактовать как временной ряд.  
+- Generative AI – Нет – задача классификации.  
+- Reinforcement learning – Нет – не используется.  
+- Scientific ML – Да – биометрия глаз – научная область.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – ручная CNN (ResNet‑18) на GazeBase.  
+- **Изменение** – заменить feature extractor на сеть, найденную EM‑DARTS.  
+- **Датасет** – GazeBase (train/val/test split 70/15/15).  
+- **Метрики** – EER, F1‑score, FLOPs, память (MB).  
+- **Критерий успеха** – снижение EER минимум на 10 % при сохранении FLOPs ≤ 50 % от baseline.  
+- **Проверка** – провести inference на ARM‑CPU (Cortex‑A55) и NPU (Qualcomm Hexagon) для оценки задержки и энергопотребления.  
+
+Если результаты не удовлетворяют критериям, метод не считается пригодным для выбранного сценария.
+
+**Исходная аннотация (EN):**
+
+Eye movement biometrics has received increasing attention thanks to its highly secure identification. Although deep learning (DL) models have shown success in eye movement recognition, their architectures largely rely on human prior knowledge. Differentiable Neural Architecture Search (DARTS) automates the manual process of architecture design with high search efficiency. However, DARTS typically stacks multiple cells to form a convolutional network, which limits the diversity of architecture. Furthermore, DARTS generally searches for architectures using shallower networks than those used in the evaluation, creating a significant disparity in architecture depth between the search and evaluation phases. To address this issue, we propose EM-DARTS, a hierarchical differentiable architecture search algorithm to automatically design the DL architecture for eye movement recognition. First, we define a supernet and propose a global and local alternate Neural Architecture Search method to search the optimal architecture alternately with a differentiable neural architecture search. The local search strategy aims to find an optimal architecture for different cells while the global search strategy is responsible for optimizing the architecture of the target network. To minimize redundancy, transfer entropy is proposed to compute the information amount of each layer, thereby further simplifying the network search process. Experimental results on three public datasets demonstrate that the proposed EM-DARTS is capable of producing an optimal architecture that leads to state-of-the-art recognition performance, {Specifically, the recognition models developed using EM-DARTS achieved the lowest EERs of 0.0453 on the GazeBase dataset, 0.0377 on the JuDo1000 dataset, and 0.1385 on the EMglasses dataset.
+
 <!-- paper-id: arxiv:2408.05743 -->
 ## Neural Architecture Search based Global-local Vision Mamba for Palm-Vein Recognition
 http://arxiv.org/abs/2408.05743v4
