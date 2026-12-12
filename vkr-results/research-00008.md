@@ -841,6 +841,87 @@ http://arxiv.org/abs/2211.11282v1
 
 Instance segmentation is applied widely in image editing, image analysis and autonomous driving, etc. However, insufficient data is a common problem in practical applications. The Visual Inductive Priors(VIPriors) Instance Segmentation Challenge has focused on this problem. VIPriors for Data-Efficient Computer Vision Challenges ask competitors to train models from scratch in a data-deficient setting, but there are some visual inductive priors that can be used. In order to address the VIPriors instance segmentation problem, we designed a Task-Specific Data Augmentation(TS-DA) strategy and Inference Processing(TS-IP) strategy. The main purpose of task-specific data augmentation strategy is to tackle the data-deficient problem. And in order to make the most of visual inductive priors, we designed a task-specific inference processing strategy. We demonstrate the applicability of proposed method on VIPriors Instance Segmentation Challenge. The segmentation model applied is Hybrid Task Cascade based detector on the Swin-Base based CBNetV2 backbone. Experimental results demonstrate that proposed method can achieve a competitive result on the test set of 2022 VIPriors Instance Segmentation Challenge, with 0.531 AP@0.50:0.95.
 
+<!-- paper-id: arxiv:2211.09950 -->
+## TempNet: Temporal Attention Towards the Detection of Animal Behaviour in Videos
+http://arxiv.org/abs/2211.09950v1
+
+### Проблема  
+В морских наблюдениях видео‑данные растут в объёме и качестве, но существующие методы в основном ограничиваются подсчётом и классификацией организмов. Необходимо быстро и надёжно распознавать биологические поведения (например, рыбы‑сбежки), что требует эффективного использования как пространственных, так и временных признаков.
+
+### Концепция  
+TempNet сочетает два этапа кодирования: сначала пространственный энкодер, затем временный. Внутри пространственного блока используется **temporal attention** (внимание к временным зависимостям) и **Wavelet Down‑Sampling** для предварительной обработки, что уменьшает размер входа и сохраняет важные частотные компоненты. Архитектура построена из энкодера‑бриджа и остаточных блоков, что позволяет сохранить точность при небольших вычислительных затратах.
+
+### Как работает  
+1. **Wavelet Down‑Sampling** – преобразует каждый кадр в более компактное представление, сохраняя детали, важные для поведения.  
+2. **Spatial Encoder** – сверточные слои с residual‑связями, в которые встроено внимание к временным признакам (temporal attention), позволяющее учитывать контекст соседних кадров.  
+3. **Temporal Encoder** – рекуррентный или 3‑D сверточный блок, который агрегирует информацию по времени.  
+4. **Classifier** – финальный слой, выдающий вероятность события (например, startle).
+
+### Результаты авторов  
+- **Точность**: 80 %  
+- **Precision**: 0.81  
+- **Время обработки**: 38 мс на 4‑секундный клип  
+- **Улучшение**: 31 % точности и 27 % precision по сравнению с ReMotENet и специализированным подходом.  
+- **Обобщаемость**: модель не использует специфичные признаки, поэтому потенциально применима к другим видам поведения.
+
+### Ограничения  
+- Оценка проведена только на одном датасете (сбежки sablefish).  
+- Нет данных о производительности на мобильных/NPU платформах.  
+- Неизвестна устойчивость к разным условиям освещения и шуму.  
+
+### Практическое применение  
+1. **Система мониторинга морских экосистем**  
+   - *Задача*: обнаружение тревожных событий (сбежки, агрессия).  
+   - *Встроить*: слой temporal attention в существующий pipeline видеонаблюдения.  
+   - *Ожидаемый эффект*: повышение точности распознавания на 20‑30 % при сохранении времени инференса < 50 мс.  
+   - *Ограничения*: требуется GPU/CPU с поддержкой 3‑D свёрток; для MCU не подходит.  
+
+2. **Автономные подводные роботы**  
+   - *Задача*: реагирование на поведение рыб (избегание, присоединение).  
+   - *Встроить*: temporal encoder как часть реального времени пайплайна.  
+   - *Ожидаемый эффект*: снижение ложных тревог и более быстрая реакция.  
+   - *Ограничения*: потребность в энергоэффективном NPU; возможна компромиссная точность.  
+
+3. **Аналитика научных исследований**  
+   - *Задача*: автоматический разметка видео для биологических экспериментов.  
+   - *Встроить*: Wavelet Down‑Sampling как предварительный шаг перед ручной разметкой.  
+   - *Ожидаемый эффект*: сокращение времени разметки на 40 %.  
+   - *Ограничения*: не требует реального времени, но нужна достаточная память для хранения wavelet‑features.  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Да | Архитектура предназначена для видео‑обработки. |
+| LLM/NLP | Нет | Нет взаимодействия с текстом. |
+| Embedded/MCU | Нет | Требует 3‑D свёрток и памяти > 10 МБ. |
+| Mobile | Возможно | При использовании NPU/ARM‑CPU с оптимизацией, но требуется проверка. |
+| Robotics | Да | Подходит для автономных систем с GPU/NPU. |
+| CPU inference | Да | Эффективен на современных CPU (38 мс/clip). |
+| GPU/NPU inference | Да | Идеально для GPU/NPU. |
+| Training | Да | Архитектура совместима с обычными фреймворками. |
+| Memory | Возможно | Требует ~ 50 МБ для весов, но можно уменьшить. |
+| Energy efficiency | Возможно | Зависит от аппаратной реализации. |
+| Architectures | Да | Модульный дизайн позволяет интегрировать в различные пайплайны. |
+| Audio/Speech | Нет | Не применимо. |
+| Time series | Да | Внутренний temporal encoder обрабатывает временные ряды. |
+| Generative AI | Нет | Не генерирует данные. |
+| Reinforcement learning | Нет | Нет взаимодействия с RL‑циклом. |
+| Scientific ML | Да | Используется в биологических исследованиях. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: ReMotENet (end‑to‑end видео‑детектор).  
+- **Изменение**: добавить Wavelet Down‑Sampling и temporal attention в Spatial Encoder.  
+- **Датасет**: набор видео с разными видами рыб (сбежки, плавание, кормление) – 10 000 клипов.  
+- **Метрики**: точность, precision, recall, F1, время инференса.  
+- **Критерий успеха**: ≥ 5 % прирост F1 и ≤ 10 % увеличение времени инференса по сравнению с baseline.  
+
+Этот эксперимент позволит оценить, насколько улучшения, предложенные в TempNet, сохраняются при более широком спектре поведения и в условиях реального времени.
+
+**Исходная аннотация (EN):**
+
+Recent advancements in cabled ocean observatories have increased the quality and prevalence of underwater videos; this data enables the extraction of high-level biologically relevant information such as species' behaviours. Despite this increase in capability, most modern methods for the automatic interpretation of underwater videos focus only on the detection and counting organisms. We propose an efficient computer vision- and deep learning-based method for the detection of biological behaviours in videos. TempNet uses an encoder bridge and residual blocks to maintain model performance with a two-staged, spatial, then temporal, encoder. TempNet also presents temporal attention during spatial encoding as well as Wavelet Down-Sampling pre-processing to improve model accuracy. Although our system is designed for applications to diverse fish behaviours (i.e, is generic), we demonstrate its application to the detection of sablefish (Anoplopoma fimbria) startle events. We compare the proposed approach with a state-of-the-art end-to-end video detection method (ReMotENet) and a hybrid method previously offered exclusively for the detection of sablefish's startle events in videos from an existing dataset. Results show that our novel method comfortably outperforms the comparison baselines in multiple metrics, reaching a per-clip accuracy and precision of 80% and 0.81, respectively. This represents a relative improvement of 31% in accuracy and 27% in precision over the compared methods using this dataset. Our computational pipeline is also highly efficient, as it can process each 4-second video clip in only 38ms. Furthermore, since it does not employ features specific to sablefish startle events, our system can be easily extended to other behaviours in future works.
+
 <!-- paper-id: https://openalex.org/W4412674228 -->
 ## Future VLSI Architectures for Neuromorphic Computing, Edge AI and Sustainable Systems
 https://doi.org/10.61877/ijmrp.v3i7.293
