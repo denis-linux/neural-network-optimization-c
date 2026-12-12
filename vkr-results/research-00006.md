@@ -523,6 +523,93 @@ http://arxiv.org/abs/2612.17326v1
 
 Humans are fragile species, we evolved to survive in societies, working together, relying closely on how we model other humans' performance and behaviors, ultimately making information our survival currency. Cognitively, there is a tax on all information we input, output, process, keep, remember, and even when we forget. We built tools to help ourselves with all types of cognitive tasks, from students who are learning to older adults living with neurodegenerative diseases such as Alzheimer's or other forms of dementia. The distribution of our cognitive efforts around how we process information splintered starting with the first songs, cave paintings and all the way to the written books, calculators, websites, mobile phones, Large Language Models (LLMs), Brain-Computer Interfaces (BCIs). This work addresses the spectrum of cognitive abilities impacted by use of multitude of our current and future technologies, providing the summary for future cognitive anthropologists to dig deeper. We offer a multidimensional framework to map the impact on human cognition in temporal, attentional, augmentation, diminishment, and other dimensions. Our framework builds upon analysis of over 160 papers and provides an overview of each tool in the proposed framework and its cognitive impact on each age group. Finally, we introduce KChart interactive tool to be able to track the impact on the human cognition and differentiate between multiple tools.
 
+<!-- paper-id: arxiv:2612.17275 -->
+## Characterising localised discreteness of disease progression in multiple sclerosis through guided perturbation
+http://arxiv.org/abs/2612.17275v1
+
+### Проблема  
+Мультисистемные хронические заболевания, как рассеянный склероз (MS), описываются как последовательность фаз, но реальная динамика может быть непрерывной. Необходимо определить, какие фазы действительно дискретны, а какие – лишь иллюзия, чтобы корректно строить модели прогрессии и принимать клинические решения.
+
+### Концепция  
+dPRO (Discreteness Profiling by Guided Perturbation) – метод, который оценивает «дискретность» фаз, повторно обучая модели состояния на случайных и «направленных» подмножествах данных. Если состояние устойчиво в обоих случаях, оно считается дискретным; если только в направленных подмножествах, то скорее всего оно часть непрерывного процесса.
+
+### Как работает  
+1. **Построение базовой модели** состояния (например, скрытая марковская модель) на полном наборе наблюдений.  
+2. **Генерация подмножеств**:  
+   - *Случайные* – случайные выборки пациентов/временных точек.  
+   - *Направленные* – выборки, усиленные по критерию уверенности модели или по оценке LLM (например, «похоже на фазу»).  
+3. **Перестройка модели** на каждом подмножестве.  
+4. **Сравнение**: измеряется, насколько часто конкретное состояние появляется в обеих перестройках.  
+5. **Калибровка**: сравнение с симулированными дискретными и непрерывными сценариями для оценки чувствительности.
+
+### Результаты авторов  
+- В 2 310 пациентах MS фазу «рецидив» (relapse) удалось классифицировать как дискретную, подтверждая контрольный пример.  
+- Остальные фазы располагались между дискретным и непрерывным пределами, что согласуется с гипотезой о прерывистом влиянии рецидивов на непрерывный прогресс.  
+- Нет количественных метрик улучшения по сравнению с традиционными моделями; выводы основаны на сравнении с симуляциями.
+
+### Ограничения  
+- Метод требует предварительной модели состояния и критериев выбора направленных подмножеств, которые могут быть субъективными.  
+- Нет доказательств эффективности на других заболеваниях или в реальном клиническом применении.  
+- Потребность в больших наборах данных для стабильной перестройки.  
+- Нет оценки вычислительных затрат и памяти.
+
+### Практическое применение  
+1. **Клиническая оценка прогрессии**  
+   - *Задача*: определить, когда пациент переходит из «стабильной» в «рецидивную» фазу.  
+   - *Встроить*: слой оценки дискретности в существующий EHR‑поток (постобработка).  
+   - *Изменить*: добавить к модели состояния критерий dPRO, чтобы повысить надёжность распознавания рецидивов.  
+   - *Ожидаемый эффект*: более точное раннее выявление рецидивов, снижение ложных тревог.  
+   - *Ограничения*: требуется хранить историю наблюдений, дополнительная нагрузка на серверы EHR.  
+
+2. **Персонализированное планирование терапии**  
+   - *Задача*: адаптировать схему лечения в зависимости от дискретности фаз.  
+   - *Встроить*: оператор dPRO в pipeline прогнозирования ответа на терапию.  
+   - *Изменить*: использовать выход дискретности как дополнительный вход для модели выбора препарата.  
+   - *Ожидаемый эффект*: уменьшение количества неэффективных смен препаратов.  
+   - *Ограничения*: необходимость интеграции с клиническими протоколами, ограниченная доступность данных.  
+
+3. **Системы мониторинга в реальном времени**  
+   - *Задача*: автоматически сигнализировать о переходе в фазу рецидива.  
+   - *Встроить*: runtime‑компонент dPRO в мобильное приложение пациента.  
+   - *Изменить*: добавить к модели локального обучения (on‑device) механизм выбора направленных подмножеств.  
+   - *Ожидаемый эффект*: своевременное уведомление врача и пациента.  
+   - *Ограничения*: ограниченные вычислительные ресурсы мобильного устройства, необходимость постоянного подключения к облаку для обновления модели.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Нет | Метод ориентирован на временные ряды, не использует изображения. |
+| LLM/NLP | Возможно | LLM может использоваться для генерации направленных подмножеств, но требует интеграции. |
+| Embedded/MCU | Нет | Требует хранения больших историй и сложных вычислений. |
+| Mobile | Возможно | Можно реализовать как облачный сервис, но локальная часть ограничена. |
+| Robotics | Нет | Нет прямой связи с робототехникой. |
+| CPU inference | Да | Метод можно запускать на обычном CPU без специализированного ускорителя. |
+| GPU/NPU inference | Да | Для ускорения перестройки модели можно использовать GPU/NPU. |
+| Training | Да | Перестройка модели – часть обучения. |
+| Memory | Нет | Требует хранения больших наборов данных. |
+| Energy efficiency | Нет | Высокая потребность в вычислениях. |
+| Architectures | Да | Может применяться в любой архитектуре, где есть модели состояния. |
+| Audio/Speech | Нет | Не применимо. |
+| Time series | Да | Основное направление. |
+| Generative AI | Нет | Не генерирует данные. |
+| Reinforcement learning | Нет | Не связано с RL. |
+| Scientific ML | Да | Научный подход к оценке дискретности. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: стандартная скрытая марковская модель (HMM) без dPRO.  
+- **Изменение**: добавить слой dPRO, который оценивает дискретность каждой фазы.  
+- **Датасет**: 500 пациентов с MS, дополнительно собранных с частыми измерениями (каждые 3 месяца).  
+- **Метрика**: F1‑score по классификации фазы рецидива, а также коэффициент согласия (Cohen’s κ) между моделью и экспертной оценкой.  
+- **Критерий успеха**: улучшение F1‑score на ≥ 5 % и κ ≥ 0.7, что свидетельствует о более надёжном распознавании дискретных фаз.  
+- **Проверка**: провести кросс‑валидацию 5‑fold, убедиться, что результаты устойчивы к разным подмножествам данных.  
+
+Если эксперимент покажет статистически значимое улучшение, это будет доказательством практической ценности dPRO в реальном клиническом сценарии.
+
+**Исходная аннотация (EN):**
+
+Chronic diseases such as multiple sclerosis (MS) unfold over years but are often described as a succession of distinct phases. State models formalise such descriptions but cannot show which states the data support and which partition a continuum. To locate discrete structure in disease trajectories, we introduce Discreteness Profiling by Guided Perturbation (dPRO). dPRO refits a state model to random subsets and guided subsets enriched for state-like trajectories. Discrete states should recur in both, while states cut from a continuum should be easier to recover in the guided ones. Model certainty or a large language model guides selection, and recovery is calibrated against simulated discrete and continuous courses. In 2,310 patients with MS, the relapse phase, a positive control derived from a binary indicator, behaved most like a discrete state. Other phases lay between the benchmarks, consistent with simulated relapse episodes interrupting continuous progression or with patient heterogeneity. Thus, dPRO shows where, rather than whether, disease courses support discrete representations.
+
 <!-- paper-id: arxiv:2612.17231 -->
 ## Typed Plans, Lightweight Judges: Rethinking Representation and Verification in Tool-Calling Agents
 http://arxiv.org/abs/2612.17231v1
