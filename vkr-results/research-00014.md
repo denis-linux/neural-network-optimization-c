@@ -357,3 +357,86 @@ PM гарантирует, что после каждой проекции ре�
 **Исходная аннотация (EN):**
 
 Recently the field of inverse problems has seen a growing usage of mathematically only partially understood learned and non-learned priors. Based on first principles, we develop a projectional approach to inverse problems that addresses the incorporation of these priors, while still guaranteeing data consistency. We implement this projectional method (PM) on the one hand via very general Plug-and-Play priors and on the other hand, via an end-to-end training approach. To this end, we introduce a novel alternating neural architecture, allowing for the incorporation of highly customized priors from data in a principled manner. We also show how the recent success of Regularization by Denoising (RED) can, at least to some extent, be explained as an approximation of the PM. Furthermore, we demonstrate how the idea can be applied to stop the degradation of Deep Image Prior (DIP) reconstructions over time.
+
+<!-- paper-id: arxiv:1905.02590 -->
+## Efficient Neural Architecture Search on Low-Dimensional Data for OCT Image Segmentation
+http://arxiv.org/abs/1905.02590v1
+
+### Проблема  
+Нейросетевые архитектуры для медицинской сегментации обычно проектируются вручную, что затрудняет их адаптацию к разным задачам и модальностям. Neural Architecture Search (NAS) автоматизирует этот процесс, но при работе с высокоразмерными изображениями он становится чрезвычайно дорогим по времени и ресурсам.
+
+### Концепция  
+Проблему решают, обучая NAS на упрощённой, низкоразмерной версии данных (1‑D), а затем перенаправляя найденную архитектуру на оригинальные 2‑D изображения. Это позволяет существенно сократить время поиска, сохраняя при этом качество модели на полном объёме данных.
+
+### Как работает  
+1. **Преобразование данных** – 2‑D OCT‑изображения сворачиваются в 1‑D вектор (например, по одной оси или через агрегацию).  
+2. **NAS на 1‑D** – классический поиск (например, с использованием RL, Evolutionary или Differentiable NAS) проводится на упрощённом датасете.  
+3. **Перенос архитектуры** – полученная конфигурация (слои, фильтры, соединения) воспроизводится в 2‑D пространстве, заменяя 1‑D операции на их 2‑D аналоги.  
+4. **Тонкая настройка** – финальная модель обучается на полном 2‑D датасете, используя найденную структуру.
+
+### Результаты авторов  
+- Сокращение времени поиска на 87.5 % (с 2‑D до 1‑D).  
+- Финальные 2‑D модели достигают схожей точности сегментации OCT‑слоёв, как при прямом поиске на 2‑D.  
+- Нет указанных метрик по памяти, энергоёмкости или скорости инференса.
+
+### Ограничения  
+- Не доказана переносимость на другие медицинские задачи или модальности.  
+- Переход от 1‑D к 2‑D может требовать ручной адаптации слоёв (размеры фильтров, padding).  
+- Нет оценки влияния на вычислительные ресурсы и энергоэффективность.  
+- Подход не учитывает специфические свойства 3‑D или видео‑данных.
+
+### Практическое применение  
+1. **Встраивание в pipeline OCT‑сегментации**  
+   - **Задача**: сегментация слоёв в OCT‑изображениях.  
+   - **Место внедрения**: слой‑обёртка, заменяющая ручной выбор архитектуры.  
+   - **Ожидаемый эффект**: уменьшение времени разработки модели на 80 % без потери точности.  
+   - **Ограничения**: требуется ручная конвертация 1‑D архитектуры в 2‑D, возможны проблемы с совместимостью с существующими фреймворками.  
+
+2. **Разработка быстрых моделей для мобильных устройств**  
+   - **Задача**: инференс OCT‑сегментации на мобильном устройстве.  
+   - **Место внедрения**: runtime, где 1‑D NAS позволяет подобрать компактную архитектуру, затем её расширить до 2‑D.  
+   - **Ожидаемый эффект**: снижение объёма модели и ускорение инференса благодаря более лёгкой структуре.  
+   - **Ограничения**: необходимо проверить, что расширенная 2‑D модель всё ещё укладывается в лимиты памяти и вычислений мобильного NPU.  
+
+3. **Автоматизация под новых модальностей (например, 3‑D CT)**  
+   - **Задача**: поиск архитектуры для 3‑D сегментации.  
+   - **Место внедрения**: этап предварительного поиска на 1‑D, затем трансформация в 3‑D.  
+   - **Ожидаемый эффект**: ускорение NAS, но эффективность пока не доказана.  
+   - **Ограничения**: неизвестно, как 1‑D поиск отражает сложность 3‑D пространственных взаимосвязей.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Да | Прямое применение к сегментации изображений. |
+| LLM/NLP | Нет | Метод ориентирован на визуальные данные, не переносится на текст. |
+| Embedded/MCU | Возможно | Модель может быть компактной, но требуется проверка на MCU. |
+| Mobile | Возможно | Возможна интеграция в мобильный NPU, но нужна оценка памяти. |
+| Robotics | Нет | Не рассматривается динамическая среда. |
+| CPU inference | Да | Архитектура может быть оптимизирована под CPU. |
+| GPU/NPU inference | Да | Подходит для ускорения инференса на GPU/NPU. |
+| Training | Да | NAS‑процесс ускоряется, но обучение модели остаётся тяжёлым. |
+| Memory | Возможно | Уменьшение размера модели возможно, но не подтверждено. |
+| Energy efficiency | Неясно | Нет данных о энергопотреблении. |
+| Architectures | Да | Предлагается новый подход к поиску архитектур. |
+| Audio/Speech | Нет | Не применимо к аудио данным. |
+| Time series | Возможно | 1‑D поиск может быть применён к временным рядам, но не доказано. |
+| Generative AI | Нет | Метод не связан с генерацией. |
+| Reinforcement learning | Нет | Не рассматривается RL. |
+| Scientific ML | Да | Подходит для медицинских задач, где важна точность. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: традиционный NAS на 2‑D OCT‑изображениях (например, DARTS).  
+- **Изменение**: NAS на 1‑D, затем перенос в 2‑D.  
+- **Датасет**: OCT‑изображения с аннотациями слоёв (например, OCT‑Seg).  
+- **Метрики**: Dice коэффициент, время поиска, размер модели (мегабайты), FLOPs.  
+- **Критерий успеха**:  
+  1. Сокращение времени поиска минимум на 50 %.  
+  2. Dice коэффициент модели, полученной через 1‑D NAS, не хуже, чем у baseline, на уровне ≥ 0.90.  
+  3. Размер модели ≤ baseline.  
+
+Такой эксперимент позволит объективно оценить эффективность переноса NAS с низкоразмерных данных на высокоразмерные, а также проверить, сохраняется ли качество и экономия ресурсов.
+
+**Исходная аннотация (EN):**
+
+Typically, deep learning architectures are handcrafted for their respective learning problem. As an alternative, neural architecture search (NAS) has been proposed where the architecture's structure is learned in an additional optimization step. For the medical imaging domain, this approach is very promising as there are diverse problems and imaging modalities that require architecture design. However, NAS is very time-consuming and medical learning problems often involve high-dimensional data with high computational requirements. We propose an efficient approach for NAS in the context of medical, image-based deep learning problems by searching for architectures on low-dimensional data which are subsequently transferred to high-dimensional data. For OCT-based layer segmentation, we demonstrate that a search on 1D data reduces search time by 87.5% compared to a search on 2D data while the final 2D models achieve similar performance.
