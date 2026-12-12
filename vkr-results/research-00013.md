@@ -1330,3 +1330,80 @@ HyperConformer заменяет механизм внимания в Conformer �
 **Исходная аннотация (EN):**
 
 State-of-the-art ASR systems have achieved promising results by modeling local and global interactions separately. While the former can be computed efficiently, global interactions are usually modeled via attention mechanisms, which are expensive for long input sequences. Here, we address this by extending HyperMixer, an efficient alternative to attention exhibiting linear complexity, to the Conformer architecture for speech recognition, leading to HyperConformer. In particular, multi-head HyperConformer achieves comparable or higher recognition performance while being more efficient than Conformer in terms of inference speed, memory, parameter count, and available training data. HyperConformer achieves a word error rate of 2.9% on Librispeech test-clean with less than 8M neural parameters and a peak memory during training of 5.7GB, hence trainable with accessible hardware. Encoder speed is between 38% on mid-length speech and 56% on long speech faster than an equivalent Conformer. (The HyperConformer recipe is publicly available in: https://github.com/speechbrain/speechbrain/tree/develop/recipes/LibriSpeech/ASR/transformer/)
+
+<!-- paper-id: arxiv:2305.05084 -->
+## Fast Conformer with Linearly Scalable Attention for Efficient Speech Recognition
+http://arxiv.org/abs/2305.05084v6
+
+### Проблема  
+Conformer‑модели дают высокую точность в ASR, но их вычислительная сложность и память растут квадратично из‑за глобального внимания, что затрудняет обучение и инференс на больших датасетах и в реальном времени.
+
+### Концепция  
+Fast Conformer (FC) вводит линейно масштабируемую схему downsampling и ограниченное контекстное внимание. Снижается размер последовательности без потери информации, а глобальное внимание заменяется на локальное после обучения, с добавлением глобального токена при fine‑tuning.
+
+### Как работает  
+1. **Downsampling** – каждая блок‑конформер применяет сверточный слой с шагом >1, уменьшая длину входа.  
+2. **Локальное внимание** – вместо полного матричного внимания используется окно фиксированной ширины, что делает сложность O(L·w).  
+3. **Глобальный токен** – при финальной настройке добавляется один токен, агрегирующий глобальную информацию, компенсируя потерю глобального внимания.  
+4. **Комбинация с Transformer‑decoder** – для задач перевода и понимания речи используется стандартный decoder, но с уменьшенной длиной входа из FC.
+
+### Результаты авторов  
+- Скорость инференса 2.8× выше оригинального Conformer.  
+- Стабильная масштабируемость до миллиардов параметров без изменения ядра.  
+- Лучшие метрики на ASR‑бенчмарках (WER) и на задачах Speech Translation и SLU.  
+- Возможность транскрипции 11‑часовых файлов без разрыва.
+
+### Ограничения  
+- Не указаны точные требования к памяти и энергопотреблению.  
+- Эффективность локального внимания зависит от выбранного окна; слишком малое окно может ухудшить качество.  
+- Не доказана совместимость с низкоуровневыми аппаратными ускорителями (NPU/MCU).  
+
+### Практическое применение  
+1. **Реальное‑временная ASR на мобильных устройствах**  
+   - Встроить FC как слой предварительной обработки перед LSTM‑decoder.  
+   - Ожидаемый эффект: уменьшение задержки до <100 мс при сохранении WER.  
+   - Ограничения: требуется оптимизация сверточного downsampling под ARM‑CPU, возможна потеря точности при слишком сильном downsampling.  
+
+2. **Быстрый перевод речи (Speech Translation) на edge‑устройства**  
+   - Использовать FC + Transformer‑decoder в pipeline.  
+   - Эффект: ускорение инференса на 2–3×, экономия энергии за счёт меньшего числа операций внимания.  
+   - Ограничения: требуется поддержка NPU для ускорения сверточных слоёв.  
+
+3. **Обработка длинных аудио‑записей в облаке**  
+   - Применить FC с ограниченным вниманием и глобальным токеном для сегментации 11‑часовых файлов.  
+   - Эффект: снижение объёма памяти и ускорение обучения без разрыва контекста.  
+   - Ограничения: сложность настройки окна внимания для разных языков.  
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Нет | Модель ориентирована на последовательности аудио, без прямой связи с изображениями. |
+| LLM/NLP | Возможно | Концепция линейного внимания может применяться в NLP, но требуется адаптация. |
+| Embedded/MCU | Нет | Требует сверточных и attention‑операций, неподходящих для MCU без DSP. |
+| Mobile | Да | Снижение сложности позволяет запускать на ARM‑CPU/NPU. |
+| Robotics | Возможно | Для голосового управления, но требуется интеграция с сенсорами. |
+| CPU inference | Да | Локальное внимание снижает нагрузку на CPU. |
+| GPU/NPU inference | Да | Сверточные слои и ограниченное внимание хорошо параллелятся. |
+| Training | Да | Масштабируемость до миллиардов параметров упрощает обучение. |
+| Memory | Да | Downsampling уменьшает размер последовательности, экономя память. |
+| Energy efficiency | Да | Меньше операций внимания → меньше энергопотребления. |
+| Architectures | Да | Предлагает новый модуль, который можно интегрировать в существующие пайплайны. |
+| Audio/Speech | Да | Нативно для ASR, ST, SLU. |
+| Time series | Возможно | Модуль может применяться к другим временным данным, но требует тестов. |
+| Generative AI | Нет | Не предназначен для генерации текста/изображений. |
+| Reinforcement learning | Нет | Нет прямой связи с RL‑задачами. |
+| Scientific ML | Возможно | Локальное внимание может ускорить модели, работающие с последовательностями. |
+
+### Эксперимент  
+**Новый тест**: сравнить FC и оригинальный Conformer на задаче ASR с ограниченным вниманием в режиме реального времени.  
+- **Baseline**: оригинальный Conformer (global attention).  
+- **Изменение**: заменить глобальное внимание на локальное окно 256 и добавить глобальный токен.  
+- **Датасет**: LibriSpeech 100 h (train-clean-100).  
+- **Метрики**: WER, latency (мс), FLOPs, энергопотребление (мВт·ч).  
+- **Критерий успеха**: WER ≤ baseline + 0.5 %, latency ≤ 50 % от baseline, энергопотребление ≤ 70 % от baseline.  
+
+Такой эксперимент позволит оценить компромисс между скоростью и точностью на целевых платформах.
+
+**Исходная аннотация (EN):**
+
+Conformer-based models have become the dominant end-to-end architecture for speech processing tasks. With the objective of enhancing the conformer architecture for efficient training and inference, we carefully redesigned Conformer with a novel downsampling schema. The proposed model, named Fast Conformer(FC), is 2.8x faster than the original Conformer, supports scaling to Billion parameters without any changes to the core architecture and also achieves state-of-the-art accuracy on Automatic Speech Recognition benchmarks. To enable transcription of long-form speech up to 11 hours, we replaced global attention with limited context attention post-training, while also improving accuracy through fine-tuning with the addition of a global token. Fast Conformer, when combined with a Transformer decoder also outperforms the original Conformer in accuracy and in speed for Speech Translation and Spoken Language Understanding.
