@@ -1,8 +1,65 @@
 # Neural Network Research Searcher
-2026-12-12T13:25:45
+2026-12-12T13:26:26
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 44), ('pending', 85)]
+[('analyzed', 45), ('pending', 84)]
+
+## Beyond Autoregression: Diffusion Language Model is All Analog In-Memory Computing Need
+http://arxiv.org/abs/2611.32223v1
+
+### Проблема  
+Аналоговые in‑memory вычисления (AIMC) предлагают энергоэффективную инференцию языковых моделей, но аппаратные нелинейности и шумы искажают матрично‑векторные умножения. В автогрессивных (AR) моделях ошибка одного токена сразу фиксируется в контексте и может «провалиться» в последующие шаги, что приводит к сильному падению качества генерации.
+
+### Концепция  
+Вместо AR‑парадигмы авторы рассматривают диффузионные языковые модели (DLM), которые последовательно уточняют маскированную последовательность. Такой подход позволяет «отложить» принятие токенов и постепенно повышать контекст, что, как предполагается, делает модель более устойчивой к шуму.
+
+### Как работает  
+1. **Инициализация**: создаётся маскированная последовательность.  
+2. **Итеративное уточнение**: на каждом шаге модель предсказывает токен, но не фиксирует его сразу; вместо этого токен остаётся в маске.  
+3. **Постепенное раскрытие**: по мере итераций токены «открываются» в контекст, но уже после нескольких шагов, что снижает влияние ранних ошибок.  
+4. **Параметр «шагов денойзинга»**: увеличение количества итераций уменьшает разницу между чистой и шумной инференцией, выступая как настройка устойчивости к задержке.
+
+### Результаты авторов  
+- DLMs демонстрируют более мягкое снижение качества при постоянных весовых шумах по сравнению с эквивалентными AR‑моделями.  
+- На 16‑чиповой 28 nm eFlash AIMC‑кластере DLMs выдерживают 1.4–3× большие шумы по весам.  
+- Сравнительные симуляции с шумовой моделью, калиброванной под реальные измерения, подтверждают устойчивость DLMs на различных датасетах и масштабах моделей.
+
+### Ограничения  
+- Эксперименты ограничены конкретной конфигурацией AIMC‑кластера (16 чипов, 28 nm, eFlash).  
+- Нет данных о влиянии на латентность и энергопотребление при увеличении числа шагов денойзинга.  
+- Не рассматривается влияние шумов на обучение, только на инференцию.
+
+### Практическое применение  
+DLM‑парадигма подходит для систем, где критична устойчивость к аппаратным шумам: edge‑устройства, автономные роботы, IoT‑устройства, использующие AIMC для языковой инференции.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Нет | Модель ориентирована на последовательность, не на изображения. |
+| LLM/NLP | Да | Языковая инференция – основная цель. |
+| Embedded/MCU | Возможно | Требует достаточного объёма памяти и вычислений, но AIMC может снизить энергию. |
+| Mobile | Возможно | Зависит от доступности AIMC‑технологии и объёма модели. |
+| Robotics | Да | Устойчивость к шуму важна для автономных систем. |
+| CPU inference | Нет | Парадигма ориентирована на AIMC, а не на CPU. |
+| GPU/NPU inference | Нет | Не исследовано; шумы в GPU/TPU не аналогичны AIMC. |
+| Training | Нет | Исследование только инференции. |
+| Memory | Да | AIMC использует память как вычислительный ресурс. |
+| Energy efficiency | Да | AIMC снижает энергопотребление, особенно при больших шумах. |
+| Architectures | Да | Предлагает новый архитектурный подход к языковым моделям. |
+| Audio/Speech | Нет | Не проверено на аудио‑данных. |
+| Time series | Нет | Модель не адаптирована к временным рядам. |
+| Generative AI | Да | Диффузионные модели применяются в генерации текста. |
+| Reinforcement learning | Нет | Не исследовано. |
+| Scientific ML | Нет | Не проверено на научных задачах. |
+
+### Эксперимент  
+- **Симуляции**: масштаб‑сопоставимые пары моделей (AR и DLM) протестированы на различных датасетах с шумовой моделью, калиброванной под реальные измерения AIMC.  
+- **Аппаратные измерения**: 16‑чиповый 28 nm eFlash AIMC‑кластер, где DLM выдерживает 1.4–3× большие весовые шумы по сравнению с AR.  
+- **Метрика**: разница качества генерации (например, BLEU/Perplexity) между чистой и шумной инференцией, а также зависимость от количества шагов денойзинга.
+**Исходная аннотация (EN):**
+
+Analog in-memory computing (AIMC) enables energy-efficient language-model inference, but hardware non-idealities perturb matrix--vector multiplications and degrade generation quality. Autoregressive (AR) models are especially vulnerable: each token is committed to the causal context at birth, so perturbation-induced errors cascade. We study diffusion language models (DLMs), which iteratively refine a masked sequence, as an alternative paradigm. Across scale-matched model pairs and open checkpoints, DLMs degrade more gracefully than AR counterparts under persistent weight perturbations. Controlled analyses rule out cross-round noise averaging and support delayed token commitment and progressive context resolution as the mechanism. A larger denoising-step budget further shrinks the clean--noisy gap, a DLM-specific latency--robustness knob. We perform large-scale simulation tests across diverse datasets and models using a noise model calibrated from real silicon measurements. Furthermore, on a 16-chip 28nm eFlash AIMC cluster, hybrid on-board measurements show DLMs tolerate $1.4$--$3\times$ larger weight noise, making diffusion-based generation a promising paradigm for noise-resilient AIMC inference.
+
 
 ## FORM-HOI: A Large-Scale 4D Dataset and Markerless Pipeline for Human-Object Interactions
 https://arxiv.org/abs/2612.15683
