@@ -492,6 +492,88 @@ Entropy Adaptive Decoding (EAD) динамически переключает м
 
 We present Entropy Adaptive Decoding (EAD), a novel approach for efficient language model inference that dynamically switches between different-sized models based on prediction uncertainty. By monitoring rolling entropy in model logit distributions, our method identifies text regions where a smaller model suffices and switches to a larger model only when prediction uncertainty exceeds a threshold. Unlike speculative decoding approaches that maintain perfect output fidelity through verification, EAD accepts controlled output divergence in exchange for computational efficiency. Our experiments on the MATH benchmark demonstrate remarkable efficiency gains across different model families. Using the LLaMA family, we maintain 96.7\% of the 11B model's performance (50.4\% vs 52.1\%) while using it for only 43\% of tokens, decreasing computational cost by 41.5\%. These gains become more pronounced with larger size differentials in the Qwen family, where we achieve 92.9\% of the 14B model's performance (74.3\% vs 80.0\%) while using it for just 25\% of tokens, decreasing computational cost by 67\%. The consistency of these results across model pairs suggests that language model computation can be significantly optimized by selectively deploying model capacity based on local generation complexity. Our findings indicate that current approaches to model inference may be unnecessarily conservative in their pursuit of perfect output fidelity, and that accepting minor performance trade-offs can enable dramatic reductions in computational costs.
 
+<!-- paper-id: arxiv:2410.17175 -->
+## Remote Timing Attacks on Efficient Language Model Inference
+http://arxiv.org/abs/2410.17175v1
+
+### Проблема  
+Большие языковые модели (LLM) медленнее, поэтому применяются техники ускорения (спекулятивный sampling, параллельный декодинг). Эти техники создают **данные‑зависимые** временные характеристики, которые можно наблюдать в зашифрованном сетевом трафике. Это открывает возможность **ремотных тайминг‑атак**, позволяющих извлекать информацию о содержимом запросов без доступа к модели.
+
+### Концепция  
+Атака основана на измерении времени ответа модели. Время зависит от внутреннего состояния (например, длина токенов, наличие специфических паттернов). Сравнивая измеренные интервалы с заранее построенными профилями, злоумышленник может классифицировать тип сообщения, язык, даже извлекать PII.
+
+### Как работает  
+1. **Сбор данных**: наблюдение за временем ответа (RTT) между клиентом и сервером LLM.  
+2. **Профилирование**: на открытых системах строятся модели зависимости времени от содержания (тема, язык, наличие PII).  
+3. **Классификация**: при реальном запросе сравниваются измеренные интервалы с профилями, выдаётся вероятностный вывод.  
+4. **Активная атака**: злоумышленник отправляет специально сформированные запросы (boosting), усиливая различия и позволяя восстановить конкретные токены PII.
+
+### Результаты авторов  
+- На открытых LLM удалось определить **тему** разговора с точностью >90 %.  
+- На коммерческих системах (ChatGPT, Claude) различили конкретные сообщения и язык пользователя.  
+- При активной атаке восстановили PII (телефонные номера, карты) в открытых моделях.  
+- Предложены потенциальные защитные меры (добавление шумов, фиксированное время ответа).
+
+### Ограничения  
+- Требуется **достаточное количество измерений** RTT, что может быть затруднено при высокой сетевой задержке.  
+- Эффективность зависит от **различия в профилях**; если модель использует строгую тайм‑параллелизацию, атака ослабляется.  
+- Защита через **добавление шума** может снизить точность атаки, но также ухудшить пользовательский опыт.  
+- Для коммерческих систем точные профили недоступны, поэтому точность может быть ниже.
+
+### Практическое применение  
+1. **Проверка безопасности API**  
+   - *Задача*: оценка уязвимости публичного LLM‑API к тайминг‑атаке.  
+   - *Встроить*: скрипт измерения RTT и классификатор в тестовом пайплайне.  
+   - *Ожидаемый эффект*: раннее выявление слабых точек, возможность усиления защиты.  
+   - *Ограничения*: требует доступа к сети и достаточного количества запросов.  
+
+2. **Усиление защиты в edge‑LLM**  
+   - *Задача*: добавить фиксированное время отклика в модели, работающие на мобильных/NPU.  
+   - *Встроить*: слой «time‑padding» после генерации токенов.  
+   - *Ожидаемый эффект*: снижение различий во времени, уменьшение риска атаки.  
+   - *Ограничения*: увеличивает задержку и энергопотребление.  
+
+3. **Мониторинг аномалий в корпоративных чат‑ботах**  
+   - *Задача*: обнаружить попытки извлечения PII через тайминг.  
+   - *Встроить*: сервис наблюдения RTT, сравнение с базовым профилем.  
+   - *Ожидаемый эффект*: своевременное оповещение о подозрительной активности.  
+   - *Ограничения*: требует точного базового профиля и может давать ложные срабатывания при сетевых колебаниях.  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | Атака ориентирована на LLM, не использует визуальные данные. |
+| LLM/NLP | Да | Прямо относится к языковым моделям. |
+| Embedded/MCU | Возможно | На MCU можно измерять RTT, но ограниченные ресурсы затрудняют профилирование. |
+| Mobile | Возможно | Мобильные устройства могут быть клиентами, но сетевые задержки повышают шум. |
+| Robotics | Нет | Не связано с языковыми моделями. |
+| CPU inference | Да | Атака применима к любой инференс‑системе, где измеряется RTT. |
+| GPU/NPU inference | Да | Тоже зависит от времени отклика. |
+| Training | Нет | Атака ориентирована на инференс, а не на обучение. |
+| Memory | Нет | Не затрагивает память напрямую. |
+| Energy efficiency | Нет | Атака не связана с энергопотреблением. |
+| Architectures | Да | Влияние зависит от архитектуры модели (parallel vs sequential). |
+| Audio/Speech | Нет | Атака не использует аудио входы. |
+| Time series | Нет | Не применимо. |
+| Generative AI | Да | Включает LLM, генерацию текста. |
+| Reinforcement learning | Нет | Не связано с RL. |
+| Scientific ML | Нет | Не относится к научным моделям. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: измерить RTT для 1000 случайных запросов к открытой LLM (без PII).  
+- **Изменение**: добавить в запросы скрытый токен PII (например, 16‑значный номер карты).  
+- **Датасет**: набор из 2000 запросов, 1000 с PII, 1000 без.  
+- **Метрика**: ROC‑AUC классификации «с PII / без PII» по измеренному RTT.  
+- **Критерий успеха**: AUC > 0.8, что указывает на достаточную различимость.  
+- **Оценка**: сравнить с результатами авторов (90 % точность) и проверить, сохраняется ли различие при добавлении искусственного шума (±5 ms).  
+
+Если эксперимент покажет AUC < 0.6, то атака на данной платформе не обоснована.
+
+**Исходная аннотация (EN):**
+
+Scaling up language models has significantly increased their capabilities. But larger models are slower models, and so there is now an extensive body of work (e.g., speculative sampling or parallel decoding) that improves the (average case) efficiency of language model generation. But these techniques introduce data-dependent timing characteristics. We show it is possible to exploit these timing differences to mount a timing attack. By monitoring the (encrypted) network traffic between a victim user and a remote language model, we can learn information about the content of messages by noting when responses are faster or slower. With complete black-box access, on open source systems we show how it is possible to learn the topic of a user's conversation (e.g., medical advice vs. coding assistance) with 90%+ precision, and on production systems like OpenAI's ChatGPT and Anthropic's Claude we can distinguish between specific messages or infer the user's language. We further show that an active adversary can leverage a boosting attack to recover PII placed in messages (e.g., phone numbers or credit card numbers) for open source systems. We conclude with potential defenses and directions for future work.
+
 <!-- paper-id: arxiv:2609.31114 -->
 ## From Shortcut Learning to Discrete Neural Insertion Sort
 http://arxiv.org/abs/2609.31114v1
