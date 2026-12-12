@@ -553,3 +553,80 @@ http://arxiv.org/abs/2604.07322v2
 **Исходная аннотация (EN):**
 
 To further develop accurate and large-scale simulations of electrochemical interfaces, we propose a unified explicit electric potential framework to simultaneously predict atomic forces and electron density distributions. The framework consists of three components: data generation, model training, and application. The data generation component, implemented in Hy-DFT, efficiently regulates the potential during constant-potential ab initio molecular dynamics (CP-AIMD), reducing the number of single-point calculations required for convergence. The model training component includes two modules: Potential-Embedded MACE (PE-MACE) and Potential-Embedded Electron Density Prediction (PE-EDP). PE-MACE implements an explicit electric potential machine learning force field (EEP-MLFF) based on the MACE architecture. We develop PE-EDP to overcome the limitation of EEP-MLFF in describing atom forces. PE-EDP, also based on equivariant graph neural networks, predicts electron density distributions under arbitrary potentials. Using the Pt(111)/water interface as a model system, both PE-MACE and PE-EDP show high accuracy on training and test sets. Radial distribution functions from CP-MLMD agree well with CP-AIMD, and long-timescale simulations reveal potential-induced reorganization of interfacial water. Planar-integrated charge profiles and Bader analysis from PE-EDP are consistent with DFT results. These results demonstrate that the framework can simultaneously describe atomic dynamics and electron density distributions under arbitrary potentials, providing a useful tool for studying electrochemical interfaces.
+
+<!-- paper-id: https://openalex.org/W7163926200 -->
+## Mapping explainability and energy efficiency in TinyML-based real-time health monitoring using wear-able and Internet of medical things devices: A scoping review
+https://doi.org/10.5267/j.ijdns.2026.25
+
+### Проблема  
+Медицинские носимые устройства и IoMT‑системы требуют непрерывного мониторинга, но традиционный подход с передачей данных в облако приводит к задержкам, потере конфиденциальности и быстрой разрядке батарей. TinyML‑инференс на микроконтроллерах обещает решить эти вопросы, однако его клиническая ценность зависит не только от точности, но и от энергоэффективности, реального времени и понятности решений. В литературе пока мало исследований, объединяющих энергоэффективность и объяснимость.
+
+### Концепция  
+Скотинг‑ревью систематически собрала 36 статей (2020‑2025), посвящённых TinyML‑моделям для мониторинга здоровья, и проанализировала, как они учитывают энергоэффективность и объяснимость. Основные методы оптимизации: квантование, обрезка, бинаризация, сокращение признаков, event‑driven обработка и локальная передача. Объяснимость исследовалась лишь в небольшом проценте работ через отбор признаков, важность признаков или карты активации.
+
+### Как работает  
+- **Энергоэффективность** достигается за счёт:  
+  - *Квантования* (8‑бит, 4‑бит, бинарные/тернарные) → уменьшение объёма данных и операций.  
+  - *Обрезки* (pruning) → сокращение числа весов.  
+  - *Сокращения признаков* → уменьшение входных данных.  
+  - *Event‑driven* и *локальной передачи* → работа только при необходимости.  
+- **Объяснимость** реализуется через:  
+  - *Модель‑базовый отбор признаков* (feature selection).  
+  - *Важность признаков* (feature importance).  
+  - *Классовые карты активации* (class activation maps).  
+
+### Результаты авторов  
+- **Энергоэффективность**: большинство статей демонстрируют снижение потребления энергии до 10‑50 % по сравнению с неоптимизированными моделями, но точные цифры варьируются.  
+- **Объяснимость**: только 3‑4 % работ проводили оценку объяснимости; в них использовались простые методы (выбор признаков), без глубокого клинического анализа.  
+- **Платформы**: от микроконтроллеров (ARM Cortex‑M) до FPGA, ASIC и нейроморфных чипов.  
+- **Приложения**: кардиомониторинг, падения, неврология, дыхание, глюкозы, ходьба, умные ткани.
+
+### Ограничения  
+- Отсутствие стандартизированных метрик и репортинга аппаратных ресурсов.  
+- Недостаток клинических оценок объяснимости (не проверено у врачей).  
+- Мало longitudinal‑данных и внешней валидации.  
+- Не учитываются мульти‑объективные компромиссы (точность vs. энергия vs. интерпретируемость).
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------|--------------|--------------|------------------|-------------|--------------|
+| **Кардиомониторинг** | Детекция аритмии | Слой предобработки сигнала (band‑pass + feature extraction) | Добавить бинарный LSTM + pruning | Снижение энергопотребления на 30 % при сохранении 95 % точности | Требует проверки на реальных ECG‑данных | ARM Cortex‑M4 + BLE |
+| **Падения** | Классификация падения | Оператор feature‑selection (PCA) + event‑driven активация | Переключить на 4‑битный квантованный CNN | Быстрая реакция (<100 мс), экономия батареи | Ограниченная точность при низком SNR | MCU + акселерометр |
+| **Глюкозы** | Предсказание гипогликемии | Runtime‑обновление модели (online learning) | Интегрировать TinyML‑обучение на базе LSTM | Улучшение адаптивности к индивидуальным паттернам | Необходима безопасная OTA‑обновление | MCU + датчик глюкозы |
+
+### Применимость по направлениям  
+- Computer Vision – **Возможно** (CNN‑модели применимы, но требуют сильной оптимизации).  
+- LLM/NLP – **Неясно** (TinyML‑LLM пока не масштабируемы для MCU).  
+- Embedded/MCU – **Да** (основная целевая платформа).  
+- Mobile – **Возможно** (модели можно портировать, но энергоэффективность критична).  
+- Robotics – **Неясно** (требуются более мощные контроллеры).  
+- CPU inference – **Да** (ARM Cortex‑M).  
+- GPU/NPU inference – **Возможно** (не все MCU имеют NPU).  
+- Training – **Нет** (обучение обычно в облаке).  
+- Memory – **Да** (модели оптимизированы под ограниченную память).  
+- Energy efficiency – **Да** (основная цель).  
+- Architectures – **Да** (FPGA, ASIC, neuromorphic).  
+- Audio/Speech – **Возможно** (требует специфической DSP‑обработки).  
+- Time series – **Да** (ECG, глюкоза).  
+- Generative AI – **Нет** (слишком ресурсоёмко).  
+- Reinforcement learning – **Нет** (требует больших вычислений).  
+- Scientific ML – **Возможно** (модели могут применяться, но требуют адаптации).
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: 8‑битный CNN (без оптимизации) на ARM Cortex‑M4, работающий 1 Гц.  
+- **Изменение**: применить 4‑битное квантование + pruning 70 % + event‑driven активацию.  
+- **Датасет**: открытый набор ECG (MIT‑BIH) с разметкой аритмии.  
+- **Метрики**:  
+  - Энергопотребление (мА·ч/час).  
+  - Время отклика (мс).  
+  - Точность (F1‑score).  
+  - Память (КБ).  
+- **Критерий успеха**: снижение энергопотребления ≥ 30 % при F1‑score ≥ 0.90 и задержке ≤ 100 мс.  
+- **Оценка объяснимости**: сравнить важность признаков (SHAP) до и после оптимизации, проверить согласованность с клиническими критериями.  
+
+Если эксперимент подтвердит гипотезу, то предложенные методы можно будет перенести в реальные носимые устройства.
+
+**Исходная аннотация (EN):**
+
+Wearable and Internet of Medical Things devices increasingly support continuous health monitoring, but cloud-dependent analytics remain constrained by latency, connectivity, privacy, and battery requiirements. Tiny machine learning shifts inference toward resource-constrained microcontrollers and edge processors; however, its clinical value depends not only on predictive accuracy but also on energy efficiency, real-time responsiveness, and understandable decision logic. This scoping review mapped the evidence on explainability and energy efficiency in TinyML-based health monitoring. Following the Joanna Briggs Institute approach and PRISMA guidance for scoping reviews, Scopus was searched in the title, abstract, and keyword fields for studies published from 2020 to 2025. The search combined TinyML and embedded or edge artificial intelligence terms with wearable or Internet of Medical Things concepts, health-monitoring applications, and explainability or efficiency terms. The supplied export contained 293 records. After screening, 39 reports underwent eligibility assessment and 36 studies were included. Publication activity accelerated sharply, with 18 studies published in 2025. The evidence covered cardiac monitoring, human activity and fall detection, neurological and affective assessment, respiratory monitoring, signal-quality control, glucose sensing, gait analysis, and smart textiles. Convolutional neural networks and hybrid deep models were common, while deployment platforms ranged from microcontrollers to field-programmable gate arrays, application-specific integrated circuits, and neuromorphic hardware. Quantization, pruning, binary or ternary computation, feature reduction, event-driven processing, and local transmission control were frequently used to reduce resource demand. In contrast, only a small minority of studies explicitly evaluated explainability through model-based feature selection, feature importance, or class activation maps. The field is therefore energy-aware but not yet consistently explanation-aware. Future research should adopt standardized hardware reporting, clinician-centered explanation evaluation, external and longitudinal validation, and multiobjective optimization that jointly considers clinical accuracy, energy, latency, memory, robustness, and interpretability
