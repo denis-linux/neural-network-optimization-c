@@ -1,8 +1,70 @@
 # Neural Network Research Searcher
-2026-12-12T13:11:51
+2026-12-12T13:12:36
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 22), ('pending', 107)]
+[('analyzed', 23), ('pending', 106)]
+
+## VITRO: Extracting Objects Sealed in Refractive Containers with Gaussian Ray Tracing
+https://arxiv.org/abs/2612.17345
+
+### Проблема  
+Снимки музейных объектов, запечатанных в стеклянных банках или смолах, требуют корректного учета преломления света. Традиционные методы либо используют прямые лучи (поглощая эффект преломления), либо трассировку преломленных лучей (медленно), либо быстрые гауссовые подходы, ограниченные простыми поверхностями. Необходимо быстро и точно извлекать объекты, учитывая закрытую среду.
+
+### Концепция  
+VITRO – гауссовый метод трассировки лучей, который преломляет каждый луч через закрытую контейнерную поверхность и ограничивает среду внутри неё. Объект, контейнер и среда обрабатываются отдельно, а затем объединяются. Для устранения «полупрозрачной мглы» применяются два приоритета: Refracted Visual Hull (RVH) и Referenced Iterative Dataset Update (Ref‑IDU) с диффузионной моделью.
+
+### Как работает  
+1. **Трассировка лучей** – каждый луч преломляется через закрытую поверхность, используя гауссовый аппроксимационный подход.  
+2. **Разделение компонентов** – объект, контейнер и среда сохраняются как отдельные гауссовые представления.  
+3. **Рендеринг объекта** – объект рендерится отдельно, достигая 394 FPS.  
+4. **Устранение мглы** –  
+   * RVH отмечает пустое пространство во время обучения, уменьшая влияние не наблюдаемых направлений.  
+   * Ref‑IDU обновляет датасет итеративно, используя диффузионную модель, ориентированную на исходные фотографии, чтобы исправлять ошибки в рендеринге объекта.
+
+### Результаты авторов  
+* **Скорость**: 394 FPS (≈ 4 000× быстрее имплицитных методов).  
+* **Качество**: На семи объектах в воде VITRO уменьшил Chamfer‑distance до 1.96 мм, вдвое лучше лучшего из базовых методов (3.86 мм).  
+* **Мгла**: На реальных образцах (три банки) добавление RVH и Ref‑IDU сократило величину мглы примерно на ⅔, особенно в новых видах.
+
+### Ограничения  
+* При наличии сильных отражений и затенений некоторые направления остаются плохо наблюдаемыми, что приводит к остаточной мгле.  
+* Метод требует наличия закрытой контейнерной поверхности; открытые или сложные геометрии не поддерживаются.  
+* Для реальных данных необходимы дополнительные приоритеты (RVH, Ref‑IDU), которые требуют обучения и диффузионной модели.
+
+### Практическое применение  
+* Сканирование музейных и биологических образцов, сохранённых в стеклянных банках или смолах.  
+* Быстрый 3‑D‑рендеринг объектов без необходимости физической демонтировки контейнера.  
+* Возможность интеграции в цифровые архивы и виртуальные выставки.
+
+### Применимость по направлениям  
+| Направление | Применимость | Почему |
+|-------------|--------------|--------|
+| Computer Vision | Да | Быстрый рендеринг и корректировка преломления. |
+| LLM/NLP | Нет | Не связано с языковыми задачами. |
+| Embedded/MCU | Нет | Требует GPU‑ускорения и памяти для гауссовых представлений. |
+| Mobile | Нет | Потребность в высокой вычислительной мощности и памяти. |
+| Robotics | Возможно | Может использоваться для восприятия объектов в контейнерах, но требует адаптации под ограниченные ресурсы. |
+| CPU inference | Нет | Метод ориентирован на GPU‑ускорение. |
+| GPU/NPU inference | Да | Основная реализация использует GPU. |
+| Training | Да | Необходима обучающая часть для RVH и Ref‑IDU. |
+| Memory | Нет | Требует значительной памяти для гауссовых слоёв. |
+| Energy efficiency | Нет | Высокая частота кадров требует большого энергопотребления. |
+| Architectures | Да | Гауссовый подход совместим с современными графическими архитектурами. |
+| Audio/Speech | Нет | Не применимо. |
+| Time series | Нет | Не связано с временными данными. |
+| Generative AI | Да | Использует диффузионную модель для исправления рендеринга. |
+| Reinforcement learning | Нет | Не упоминается. |
+| Scientific ML | Да | Применяется в научных исследованиях музейных образцов. |
+
+### Эксперимент  
+* **Сценарий**: Семь объектов, запечатанных в воде, с псевдо‑истинными данными; три реальные банки.  
+* **Метрика**: Chamfer‑distance для оценки точности реконструкции.  
+* **Параметры**: 394 FPS при рендеринге объекта; сравнение с лучшими базовыми методами (имплицитные, гауссовые, кодирующие агенты).  
+* **Результат**: VITRO достиг 1.96 мм, вдвое лучше 3.86 мм, и уменьшил мглу на ~⅔ при реальных данных.
+**Исходная аннотация (EN):**
+
+Museum specimens sealed in jars of preserving fluid or embedded in resin can only be photographed through their containers, where straight-ray methods bake the refraction into the object. Implicit methods trace refracted rays through a closed container but render at less than one frame per second, while fast Gaussian methods handle only one open water surface or thin glass that does not bend light. We present VITRO, a Gaussian ray tracing method that refracts each ray through a closed container and confines a medium to its interior. With the container, medium, and object kept separate, the object renders alone at 394 FPS, over 4,000x faster than implicit methods. In real captures, however, occluders and reflections leave some directions poorly observed, wrapping the extracted object in a semi-transparent haze that the medium hides until the container is removed. We suppress this haze by adapting two priors to refracted rays: a Refracted Visual Hull (RVH) that marks empty space during training, and a Referenced Iterative Dataset Update (Ref-IDU) that repairs object-only renders with a diffusion model guided by the distorted photographs. On seven objects captured in water-filled containers with pseudo ground truth, VITRO halves the Chamfer distance of the best implicit, Gaussian, or coding-agent baseline (1.96 vs. 3.86 mm). On real specimens, including three jars we imaged, adding RVH and Ref-IDU reduces haze magnitude by about two-thirds, particularly in novel views. Project page: https://sytwu.github.io/VITRO/
+
 
 ## GitHubAD: A Full-History Test Collection for Tracing Vulnerabilities to Their Fixing Commits
 https://arxiv.org/abs/2612.16034
