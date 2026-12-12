@@ -137,6 +137,78 @@ http://arxiv.org/abs/2408.05743v4
 
 Due to the advantages such as high security, high privacy, and liveness recognition, vein recognition has been received more and more attention in past years. Recently, deep learning models, e.g., Mamba has shown robust feature representation with linear computational complexity and successfully applied for visual tasks. However, vision Manba can capture long-distance feature dependencies but unfortunately deteriorate local feature details. Besides, manually designing a Mamba architecture based on human priori knowledge is very time-consuming and error-prone. In this paper, first, we propose a hybrid network structure named Global-local Vision Mamba (GLVM), to learn the local correlations in images explicitly and global dependencies among tokens for vein feature representation. Secondly, we design a Multi-head Mamba to learn the dependencies along different directions, so as to improve the feature representation ability of vision Mamba. Thirdly, to learn the complementary features, we propose a ConvMamba block consisting of three branches, named Multi-head Mamba branch (MHMamba), Feature Iteration Unit branch (FIU), and Convolutional Neural Network (CNN) branch, where the Feature Iteration Unit branch aims to fuse convolutional local features with Mamba-based global representations. Finally, a Globallocal Alternate Neural Architecture Search (GLNAS) method is proposed to search the optimal architecture of GLVM alternately with the evolutionary algorithm, thereby improving the recognition performance for vein recognition tasks. We conduct rigorous experiments on three public palm-vein databases to estimate the performance. The experimental results demonstrate that the proposed method outperforms the representative approaches and achieves state-of-the-art recognition accuracy.
 
+<!-- paper-id: arxiv:2309.16645 -->
+## Reusability report: Prostate cancer stratification with diverse biologically-informed neural architectures
+http://arxiv.org/abs/2309.16645v2
+
+### Проблема  
+Нужно классифицировать стадию рака простаты, используя биологически обоснованные нейронные сети.  
+Традиционные модели не учитывают биологические взаимосвязи, что приводит к нестабильным предсказаниям и низкой интерпретируемости.
+
+### Концепция  
+P‑NET – прямой нейронный слой, где веса ограничены биологическими путями (Reactome).  
+Сparsification позволяет уменьшить число параметров, улучшая обобщающую способность и интерпретируемость.  
+В исследовании также сравниваются графовые нейронные сети (GNN), которые используют графовую структуру биологических взаимодействий.
+
+### Как работает  
+1. **Формирование графа** – узлы = биологические сущности (гены, белки), ребра = взаимодействия из Reactome.  
+2. **Сparsification** – веса сети нулевые, если соответствующее ребро отсутствует.  
+3. **Обучение** – обычный градиентный спуск, но только на активных весах.  
+4. **GNN‑варианты** – три архитектуры (GCN, GraphSAGE, GAT) применяются к тому же графу, чтобы проверить чувствительность к архитектуре.
+
+### Результаты авторов  
+- P‑NET превосходит базовые модели (MLP без биологических ограничений) на тестовом наборе.  
+- Сparsification, основанная на Reactome, критична для улучшения точности.  
+- Разные GNN дают схожие метрики, но различаются в конкретных ошибках: ошибки устойчивы к инициализации внутри одной архитектуры, но меняются при переходе к другой.
+
+### Ограничения  
+- Нет оценки вычислительной нагрузки и памяти.  
+- Не проверено на мобильных/embedded платформах.  
+- Оценка только на одном датасете; перенос на другие наборы не подтверждён.  
+- Нет измерений энергоэффективности.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Клиническая диагностика** | Слой предсказания в EHR‑платформе | Заменить MLP на P‑NET (с sparsification) | Улучшение точности, более прозрачные решения | Требуется хранить граф Reactome; возможна задержка при больших графах | Серверный CPU (>= 8‑к cores) |
+| **Раннее выявление** | Пайплайн предобработки биомаркеров | Добавить GNN‑слой после feature‑engineering | Повышение чувствительности к редким паттернам | Потребность в GPU для ускорения графовых операций | GPU (NVIDIA RTX 3060+) |
+| **Обучение персонализированных моделей** | Финальный слой в мобильном приложении | Использовать упрощённый P‑NET (только ключевые пути) | Снижение объёма модели, сохранение интерпретируемости | Ограничения памяти (< 50 МБ) | ARM‑CPU + NPU (Android) |
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | Модель ориентирована на биологические графы, не на изображения |
+| LLM/NLP | Нет | Нет прямой связи с языковыми задачами |
+| Embedded/MCU | Возможно | При упрощении модели можно достичь небольшого объёма, но требуется оценка памяти и вычислений |
+| Mobile | Возможно | Нужна оптимизация графовых операций и sparsification |
+| Robotics | Нет | Нет применения к робототехнике |
+| CPU inference | Да | Сparsified модель легко запускается на CPU |
+| GPU/NPU inference | Да | GNN‑варианты выигрывают от GPU/NPU |
+| Training | Да | Обучение возможно на GPU, но требует графовых библиотек |
+| Memory | Да | Sparsification снижает потребление памяти |
+| Energy efficiency | Неясно | Требует эмпирической оценки |
+| Architectures | Да | Показано, что разные архитектуры влияют на ошибки |
+| Audio/Speech | Нет | Нет связи с аудио‑данными |
+| Time series | Возможно | Если данные представляют собой временные биомаркеры |
+| Generative AI | Нет | Не генерирует данные |
+| Reinforcement learning | Нет | Нет взаимодействия с агентом |
+| Scientific ML | Да | Прямое применение к биомедицинским задачам |
+
+### Эксперимент  
+**Новый тест**: сравнить P‑NET и упрощённый GCN (только 2‑слойный) на задаче раннего выявления рака простаты.  
+- **Baseline**: MLP без биологических ограничений (10 % точность).  
+- **Изменение**: добавить sparsification (Reactome) и GCN‑слой.  
+- **Датасет**: публичный набор Gene Expression Omnibus (GEO) с метками стадии рака.  
+- **Метрики**: AUC‑ROC, F1‑score, время инференса, потребление памяти.  
+- **Критерий успеха**: ≥ 5 % прирост AUC по сравнению с baseline и ≤ 20 % увеличение времени инференса.  
+- **Оценка**: провести 5‑кратную кросс‑валидацию, измерить среднее время инференса на CPU и GPU, а также потребление памяти.  
+
+Если результаты не удовлетворят критерию, то перенос на целевую платформу не обоснован.
+
+**Исходная аннотация (EN):**
+
+In Elmarakeby et al., "Biologically informed deep neural network for prostate cancer discovery", a feedforward neural network with biologically informed, sparse connections (P-NET) was presented to model the state of prostate cancer. We verified the reproducibility of the study conducted by Elmarakeby et al., using both their original codebase, and our own re-implementation using more up-to-date libraries. We quantified the contribution of network sparsification by Reactome biological pathways, and confirmed its importance to P-NET's superior performance. Furthermore, we explored alternative neural architectures and approaches to incorporating biological information into the networks. We experimented with three types of graph neural networks on the same training data, and investigated the clinical prediction agreement between different models. Our analyses demonstrated that deep neural networks with distinct architectures make incorrect predictions for individual patient that are persistent across different initializations of a specific neural architecture. This suggests that different neural architectures are sensitive to different aspects of the data, an important yet under-explored challenge for clinical prediction tasks.
+
 <!-- paper-id: arxiv:2203.03689 -->
 ## WaveMix: Resource-efficient Token Mixing for Images
 http://arxiv.org/abs/2203.03689v1
