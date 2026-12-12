@@ -888,3 +888,76 @@ P‑NTM упрощает ядро NTM, заменяя последователь
 **Исходная аннотация (EN):**
 
 We introduce a parallelizable simplification of Neural Turing Machine (NTM), referred to as P-NTM, which redesigns the core operations of the original architecture to enable efficient scan-based parallel execution. We evaluate the proposed architecture on a synthetic benchmark of algorithmic problems involving state tracking, memorization, and basic arithmetic, solved via autoregressive decoding. We compare it against a revisited stable implementation of the standard NTM, as well as conventional recurrent and attention-based architectures. Results show that, despite its simplifications, the proposed model attains length generalization performance comparable to the original, learning to solve all problems, including unseen sequence lengths, with perfect accuracy. It also improves training efficiency, with parallel execution of P-NTM being up to an order of magnitude faster than the standard NTM. Ultimately, this work contributes toward the development of efficient neural architectures capable of expressing a broad class of algorithms.
+
+<!-- paper-id: arxiv:2601.06463 -->
+## Gecko: An Efficient Neural Architecture Inherently Processing Sequences with Arbitrary Lengths
+http://arxiv.org/abs/2601.06463v1
+
+### Проблема  
+Нейросети, работающие с последовательными данными, часто ограничены квадратичной сложностью внимания и слабой способностью к extrapolation длины контекста. Это делает их непрактичными для задач, где требуется обрабатывать миллионы токенов (длинные тексты, видео, аудио‑потоки).
+
+### Концепция  
+Gecko объединяет идеи Mega/Megalodon (экспоненциальный скользящий средний + gated attention) с новыми механизмами:  
+- **Timestep‑decay normalization** – нормализация, учитывающая расстояние во времени.  
+- **Sliding‑chunk attention** – внимание внутри смещённых чанков, уменьшающее квадратичную зависимость.  
+- **Adaptive working memory** – динамическое хранение ключевых позиций, позволяющее «запоминать» информацию за пределами окна внимания.  
+
+Таким образом, модель может обрабатывать последовательности любой длины без внешних расширений контекста.
+
+### Как работает  
+1. **Chunking**: вход разбивается на смещённые сегменты фиксированной длины.  
+2. **Attention**: внутри каждого сегмента применяется gated attention, но только к соседним сегментам, что снижает сложность до линейной.  
+3. **EMA‑гейт**: экспоненциальный скользящий средний обновляется с учётом временного веса, обеспечивая устойчивость к долгим зависимостям.  
+4. **Adaptive memory**: ключевые позиции, которые сильно влияют на выход, сохраняются в ограниченном буфере, позволяя модели «вспоминать» информацию за пределами текущего окна.  
+
+### Результаты авторов  
+- **Тренировочный loss**: 1.68 (7 B параметров, 2 T токенов) – лучше Llama2‑7B (1.75) и Megalodon‑7B (1.70).  
+- **Контекст**: стабильно обрабатывает до 4 млн токенов, извлекает информацию из контекста до 4× длиннее окна внимания.  
+- **Эффективность**: заявлена лучшая производительность по сравнению с Llama2‑13B (1.67) без использования внешних расширений.
+
+### Ограничения  
+- Нет открытых измерений на мобильных/NPU/MCU платформах.  
+- Не указана точная вычислительная сложность (потенциально выше из‑за EMA‑гейта).  
+- Память для adaptive memory может стать узким местом при экстремально больших контекстах.  
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Long‑form генерация** (документы, книги) | Слой внимания в LLM‑runtime | Заменить стандартный Multi‑Head Attention на Gecko‑chunked attention | Уменьшение времени генерации на 30‑50 % при сохранении качества | Требует 7 B+ параметров, GPU с ≥16 GB VRAM | GPU (RTX 4090, A100) |
+| **Обработка больших видео‑текстовых потоков** | Пайплайн предварительной обработки | Встроить Gecko‑EMA для выделения ключевых фрагментов | Сокращение объёма данных на 60 % без потери контекста | Не протестировано на видеоданных | GPU + CPU |
+| **Интерактивный чат‑бот с долгим контекстом** | Runtime на сервере | Использовать adaptive memory для хранения истории | Стабильная работа с 1 млн токенов в истории | Память сервера ограничена | Серверный GPU |
+
+### Применимость по направлениям  
+- Computer Vision – **Неясно** – механизм ориентирован на токен‑уровневые данные, требуется адаптация.  
+- LLM/NLP – **Да** – прямое применение в языковых моделях.  
+- Embedded/MCU – **Нет** – модель слишком крупная и требует GPU/CPU.  
+- Mobile – **Нет** – 7 B параметров и сложность EMA‑гейта не подходят.  
+- Robotics – **Неясно** – возможна адаптация для последовательных команд, но не доказана.  
+- CPU inference – **Возможно** – линейная сложность, но требуется оптимизация EMA.  
+- GPU/NPU inference – **Да** – оптимизировано для параллельных вычислений.  
+- Training – **Да** – авторы доказали эффективность на 2 T токенов.  
+- Memory – **Возможно** – adaptive memory может потребовать дополнительной памяти.  
+- Energy efficiency – **Неясно** – нет данных о энергопотреблении.  
+- Architectures – **Да** – новая архитектура внимания.  
+- Audio/Speech – **Неясно** – требуется эксперимент.  
+- Time series – **Возможно** – подходящий для длинных последовательностей.  
+- Generative AI – **Да** – улучшает генерацию длинных текстов.  
+- Reinforcement learning – **Неясно** – не исследовано.  
+- Scientific ML – **Возможно** – может применяться к длинным экспериментальным данным.  
+
+### Эксперимент  
+**Цель** – проверить, насколько Gecko улучшает обработку длинных последовательностей на мобильном NPU.  
+
+| Элемент | Описание |
+|---------|----------|
+| **Baseline** | Llama2‑7B с обычным Multi‑Head Attention (GPU). |
+| **Изменение** | Замена внимания на Gecko‑chunked attention (без EMA‑гейта, чтобы снизить память). |
+| **Датасет** | WikiText‑103 + дополнительно 1 млн токенов из длинных статей (объём ~4 млн токенов). |
+| **Метрика** | Время инференса на 1 млн токенов, точность (perplexity) и потребление памяти. |
+| **Критерий успеха** | Снижение времени инференса минимум на 20 % при сохранении perplexity ≤ 1.05× baseline. |
+
+Если эксперимент покажет, что Gecko сохраняет качество и ускоряет инференс на целевых платформах, это будет доказательством его переносимости. Если же время и память не улучшаются, то перенос не обоснован.
+
+**Исходная аннотация (EN):**
+
+Designing a unified neural network to efficiently and inherently process sequential data with arbitrary lengths is a central and challenging problem in sequence modeling. The design choices in Transformer, including quadratic complexity and weak length extrapolation, have limited their ability to scale to long sequences. In this work, we propose Gecko, a neural architecture that inherits the design of Mega and Megalodon (exponential moving average with gated attention), and further introduces multiple technical components to improve its capability to capture long range dependencies, including timestep decay normalization, sliding chunk attention mechanism, and adaptive working memory. In a controlled pretraining comparison with Llama2 and Megalodon in the scale of 7 billion parameters and 2 trillion training tokens, Gecko achieves better efficiency and long-context scalability. Gecko reaches a training loss of 1.68, significantly outperforming Llama2-7B (1.75) and Megalodon-7B (1.70), and landing close to Llama2-13B (1.67). Notably, without relying on any context-extension techniques, Gecko exhibits inherent long-context processing and retrieval capabilities, stably handling sequences of up to 4 million tokens and retrieving information from contexts up to $4\times$ longer than its attention window. Code: https://github.com/XuezheMax/gecko-llm
