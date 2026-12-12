@@ -319,6 +319,77 @@ http://arxiv.org/abs/2602.10593v1
 
 Recently, Image processing has advanced Faster and applied in many fields, including health, industry, and transportation. In the transportation sector, object detection is widely used to improve security, for example, in traffic security and passenger crossings at train stations. Some accidents occur in the train crossing area at the station, like passengers uncarefully when passing through the yellow line. So further security needs to be developed. Additional technology is required to reduce the number of accidents. This paper focuses on passenger detection applications at train stations using YOLOX and Edge AI Accelerator hardware. the performance of the AI accelerator will be compared with Jetson Orin Nano. The experimental results show that the Hailo-8 AI hardware accelerator has higher accuracy than Jetson Orin Nano (improvement of over 12%) and has lower latency than Jetson Orin Nano (reduced 20 ms).
 
+<!-- paper-id: arxiv:2612.14545 -->
+## Score Frames, Select Tokens: Question-Weighted Cross-Frame Token Coverage for Video Large Language Models
+http://arxiv.org/abs/2612.14545v1
+
+### Проблема  
+Большие языковые модели (LLM) требуют огромного количества визуальных токенов для понимания видео.  
+Проблема состоит в том, чтобы **сократить** число токенов без обучения модели, сохраняя при этом достаточную информацию для ответа на вопросы.
+
+### Концепция  
+Метод FraCT (Frame‑Relevance‑guided Coverage of Tokens) использует два уровня оценки:
+1. **Оценка релевантности по кадрам** – вычисляется similarity между вопросом и каждым кадром.  
+2. **Выбор токенов** – на основе оценки кадров применяют задачу покрытия (facility location) к токенам, выбирая репрезентативные токены и объединяя остальные в них.
+
+Таким образом, кадры служат «показателями» релевантности, а токены – «выбором».
+
+### Как работает  
+1. Для каждого кадра вычисляется similarity с вопросом (обычно через CLIP‑подобный encoder).  
+2. Эти similarity‑значения используются как веса в задаче покрытия токенов:  
+   - выбирается набор токенов, покрывающих максимальное количество информации, при этом учитывается важность кадров.  
+3. Токены, не попавшие в выбранный набор, **сливаются** с ближайшими выбранными токенами, чтобы не потерять дополнительную информацию.  
+4. Полученный набор токенов подаётся в LLM без дополнительного обучения.
+
+### Результаты авторов  
+FraCT превосходит существующие методы без обучения по точности на LLaVA-OneVision, LLaVA‑Video и Qwen3‑VL при токен‑бюджетах от 10 % до 1 %.  
+Точные числовые показатели не приведены в аннотации, но авторы заявляют о «state‑of‑the‑art accuracy».
+
+### Ограничения  
+- Оценка релевантности основана на CLIP‑подобных энкодерах, которые не всегда хорошо работают с локальными патчами.  
+- Слияние токенов может приводить к потере локальной информации, если токены сильно различаются.  
+- Метод не обучается, поэтому не учитывает специфические особенности конкретного датасета или задачи.  
+- Нет данных о влиянии на латентность и энергопотребление.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Видео‑ассистент на мобильном устройстве** | Слой предварительной обработки перед LLM | Сократить токены до 5 % | Уменьшение объёма данных, ускорение inference, экономия батареи | Требуется быстрый энкодер CLIP‑подобный, ограниченная память | ARM CPU + мобильный NPU |
+| **Интеллектуальный мониторинг на edge‑устройстве** | Runtime‑поток обработки видео | Выбор токенов в реальном времени | Снижение пропускной способности сети, уменьшение задержки | Сложность расчёта similarity в реальном времени | MCU + небольшая GPU |
+| **Видеодетекция в облаке** | Пайплайн перед LLM | Сжатие токенов до 1 % | Экономия облачных ресурсов, ускорение обучения | Необходимость масштабируемого энкодера | GPU/NPU в облаке |
+
+### Применимость по направлениям  
+- Computer Vision – Да – напрямую работает с видео.  
+- LLM/NLP – Да – интегрируется в LLM pipeline.  
+- Embedded/MCU – Нет – требуются ресурсы для CLIP‑подобного энкодера.  
+- Mobile – Возможно – при наличии быстрых энкодеров и достаточной памяти.  
+- Robotics – Да – для обработки видеоданных в реальном времени.  
+- CPU inference – Да – можно использовать CPU‑оптимизированные энкодеры.  
+- GPU/NPU inference – Да – ускоряет расчёт similarity и покрытия.  
+- Training – Нет – метод без обучения.  
+- Memory – Да – снижает потребление памяти за счёт уменьшения токенов.  
+- Energy efficiency – Да – меньше токенов → меньше вычислений.  
+- Architectures – Да – подходит для любой архитектуры LLM.  
+- Audio/Speech – Нет – ориентирован на визуальные данные.  
+- Time series – Возможно – видео можно трактовать как временной ряд, но требуется адаптация.  
+- Generative AI – Да – может использоваться в генеративных моделях с видео‑поддержкой.  
+- Reinforcement learning – Нет – не рассматривается.  
+- Scientific ML – Возможно – если задачи требуют видео‑анализ, но требуется проверка.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – LLaVA‑Video без токен‑сжатия (100 % токенов).  
+- **Изменение** – применить FraCT с бюджетом 5 %.  
+- **Датасет** – YouCook2 (видео‑опросы о кулинарии).  
+- **Метрика** – точность ответа (Exact Match) и время inference.  
+- **Критерий успеха** – снижение времени inference минимум на 30 % при сохранении точности ≥ 95 % от baseline.  
+
+Такой эксперимент позволит оценить практическую выгоду метода на реальном видео‑опросном датасете.
+
+**Исходная аннотация (EN):**
+
+Training-free visual token compression enables efficient video understanding with large language models (LLMs) by reducing the number of visual tokens processed by the LLM. Existing question-aware methods typically operate at either the token level, scoring and selecting individual tokens, or the frame level, allocating token budgets or selecting entire frames based on frame-level relevance. In this work, we show that frames are better suited for relevance scoring, while tokens are better suited for selection. Contrastive vision-language encoders, such as CLIP and SigLIP, primarily align text with global image representations rather than individual patch representations. Consequently, we find that question-token similarity often fails to identify relevant tokens, resulting in worse performance than question-agnostic selection. While frame-level scoring provides more reliable relevance estimates, selecting entire frames is too coarse to preserve the information needed to answer a question. Motivated by these observations, we propose FraCT (Frame-Relevance-guided Coverage of Tokens), which weights a cross-frame facility location objective by question-frame similarity to select representative tokens and merges unselected tokens into them to preserve additional information. Experiments with LLaVA-OneVision, LLaVA-Video, and Qwen3-VL demonstrate that FraCT achieves state-of-the-art accuracy among training-free, pre-LLM visual token compression methods across token budgets ranging from 10% down to 1%.
+
 <!-- paper-id: arxiv:2612.07540 -->
 ## Cryptanalytic Extraction of Deeper Quantized Neural Networks Beyond float64
 http://arxiv.org/abs/2612.07540v1
