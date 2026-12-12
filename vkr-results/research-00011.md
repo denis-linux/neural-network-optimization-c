@@ -77,3 +77,81 @@ http://arxiv.org/abs/2612.07540v1
 **Исходная аннотация (EN):**
 
 Cryptanalytic model extraction recovers the parameters of a neural network, up to its symmetries, from black-box queries alone. Since the paper of Carlini, Jagielski and Mironov at CRYPTO 2020, a line of work has made these attacks faster and able to reach deeper networks. This progress raises a practical question: can they be applied to models that are actually deployed? Two limitations stand in the way. The attacks have only been demonstrated on small networks, and end-to-end black-box extraction assumes a target evaluated in high precision, typically 64-bit floating point. The first limitation still leaves real targets: small networks with quantized weights are exactly what runs on Edge devices. The second limitation has so far kept these targets out of reach of such attacks, because models on the Edge compute their activations in lower precision: either 32-bit floating point (float32), or 16-bit integers (int16). It is tempting to hope that this low precision, adopted for efficiency, also protects the model. We show that it does not. We present, to our knowledge, the first end-to-end cryptanalytic extraction of fully connected ReLU networks with weights quantized to 4 or 8 bits under float32 activations, and to 4 bits under int16 activations. For example, we extract a 256-64-64-64-1 network with 8-bit weights and float32 activations, and a 128-64-64-16-1 network with 4-bit weights and int16 activations. Weight quantization also lets an offline search recover weights that previous attacks cannot reach, and giving up a known part of the input space extends the extraction to 8 hidden layers.
+
+<!-- paper-id: arxiv:2611.02042 -->
+## SANAI: Secure ECC Distributed Keyed Parity Embedded in Weights for Protecting Neural Networks against Bit-Flip Attacks
+http://arxiv.org/abs/2611.02042v1
+
+### Проблема  
+Квантованные нейросети хранят веса в плотной памяти, где случайные бит‑флипы (из‑за RowHammer, старения, радиации и т.п.) могут полностью разрушить работу модели. Традиционные схемы ECC, встроенные в веса, распределяют контрольные биты равномерно, не защищают саму паритетную информацию и работают только при BER ≈ 6 %. При целенаправленных атаках, где злоумышленник знает чувствительные веса, защита легко обходится.
+
+### Концепция  
+SANAI использует **чувствительность‑ориентированное** и **бит‑плэйновое** распределение паритета.  
+1. **Spread‑transform dither modulation** (STDM) связывает паритет с секретным ключом, делая его нечитаемым без ключа.  
+2. **Keyed interleaving** рассекает критические веса по двумерному пространству весов, так что атака, направленная на один участок, размывается по нескольким кодовым словам.  
+3. Параметры схемы выбираются так, чтобы максимизировать долю защищаемых весов при заданном `t/n` (доля исправляемых ошибок).
+
+### Как работает  
+- На этапе загрузки весов в память (или в systolic‑array) выполняется **проверка**: каждый блок весов декодируется, проверяется контрольный сумм, и при обнаружении ошибки – исправляется.  
+- Паритет хранится внутри весов, но его значение зависит от ключа, поэтому без ключа восстановление невозможно.  
+- Встроенный **checker** размещён в 8×8 systolic‑array, добавляя лишь 0.41 % площади, без дополнительной памяти.
+
+### Результаты авторов  
+- На 10 vision‑backbones и 10 языковых моделях (82 M–13 B параметров) SANAI сохраняет точность в пределах 1 % от чистой модели при BER до 12 % (двойной предел по сравнению с предыдущими схемами).  
+- Успешно исправляет целенаправленные атаки (AttentionBreaker, SilentStriker).  
+- Поддерживает точное перенастройку (fine‑tuning) без потери целостности весов.
+
+### Ограничения  
+- Требуется хранить секретный ключ и реализовать STDM/Interleaving, что добавляет небольшую вычислительную сложность.  
+- Эффективность зависит от правильной настройки `t/n`; при слишком высоких BER схема может не справиться.  
+- Не доказана совместимость с некоторыми специализированными NPU, где доступ к весам ограничен.
+
+### Практическое применение  
+1. **Embedded/MCU** – Встраивание SANAI в слой загрузки весов на MCU‑CPU (ARM Cortex‑M).  
+   - *Что изменить*: добавить небольшую библиотеку STDM/Interleaving в runtime.  
+   - *Ожидаемый эффект*: защита от случайных бит‑флипов при сохранении памяти (0 % дополнительного места).  
+   - *Ограничения*: ограниченная вычислительная мощность, но 0.41 % площади в systolic‑array не критично.  
+
+2. **Mobile** – Интеграция в мобильный NPU (ARM Mali‑NPU).  
+   - *Что изменить*: реализовать checker как дополнительный слой в pipeline загрузки весов.  
+   - *Ожидаемый эффект*: устойчивость к радиационным и температурным сбоям, сохранение точности модели.  
+   - *Ограничения*: требуется поддержка STDM в аппаратном ускорителе, возможные задержки при проверке.  
+
+3. **Robotics** – Использование в автономных роботах с ограниченным энергопотреблением.  
+   - *Что изменить*: включить SANAI в процесс загрузки модели на edge‑устройстве.  
+   - *Ожидаемый эффект*: защита от деградации модели из‑за старения памяти, снижение необходимости в полной перезагрузке.  
+   - *Ограничения*: энергоёмкость проверки, но небольшая площадь позволяет оставить энергию для датчиков.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Возможно | Схема проверяет веса, но не оптимизирована под видео‑поток. |
+| LLM/NLP | Да | Авторские эксперименты включали модели до 13 B параметров. |
+| Embedded/MCU | Да | Небольшой area‑overhead и отсутствие дополнительной памяти. |
+| Mobile | Возможно | Требуется поддержка STDM в NPU, но теоретически возможно. |
+| Robotics | Возможно | Подходит для edge‑устройств, но зависит от конкретного железа. |
+| CPU inference | Да | Проверка реализуется в runtime, без дополнительной памяти. |
+| GPU/NPU inference | Возможно | Не доказана совместимость с GPU‑архитектурами. |
+| Training | Нет | Схема ориентирована на inference, не учитывает динамику обучения. |
+| Memory | Да | Нет дополнительной памяти, защита встроена в существующие веса. |
+| Energy efficiency | Возможно | Проверка добавляет небольшую нагрузку, но экономит от перезагрузки. |
+| Architectures | Неясно | Требуется анализ конкретных архитектур. |
+| Audio/Speech | Возможно | Модели речи покрыты в экспериментах, но проверка может быть медленной. |
+| Time series | Возможно | Подходит для моделей, но не проверено. |
+| Generative AI | Возможно | Защита критических весов, но генеративные модели требуют больших ресурсов. |
+| Reinforcement learning | Нет | Не доказана совместимость с динамическими обновлениями весов. |
+| Scientific ML | Возможно | Модели с большими параметрами покрыты, но требуется проверка. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – Тестируем модель без SANAI на 8‑битной квантованной версии.  
+- **Изменение** – Включаем SANAI с ключом длиной 128 бит, применяем STDM и keyed interleaving.  
+- **Датасет** – ImageNet‑1k для vision‑backbone, GLUE для LLM.  
+- **Метрики** – Top‑1 accuracy (vision), F1‑score (NLP), а также время загрузки и энергопотребление.  
+- **Критерий успеха** – Сохранение точности в пределах 1 % при BER = 10 % и увеличение времени загрузки не более 5 %.  
+
+Такой эксперимент позволит оценить, насколько схема переносится на новые платформы и какие ресурсы потребуются в реальном deployment.
+
+**Исходная аннотация (EN):**
+
+Quantized neural networks store weights in dense memory, where bit flips caused by voltage scaling, aging, radiation, or deliberate attacks such as RowHammer can severely degrade model behavior. A single corrupted high-order bit can cause misclassifications or nonsensical language-model outputs. Embedded error-correcting codes (ECC) avoid dedicated parity storage by hiding parity within model weights, but existing schemes embed uniformly across layers and bit planes, leave parity unsecured, and tolerate bit-error rates (BERs) only up to about 6%. An adversary aware of sensitive weights and the ECC scheme can also bypass protection by exceeding the correction capability of targeted codewords. We propose SANAI, a sensitivity-guided, bit-plane-selective scheme that protects critical model weights against bit flips with zero additional parity-storage overhead. SANAI secures parity through keyed embedding across a two-dimensional weight space: spread-transform dither modulation binds parity to a secret key, and keyed interleaving disperses concentrated attacks across codewords. We derive a survival law showing that robustness is governed by the correctable fraction t/n rather than by t alone, and a closed-form bound on the protectable fraction of a model. As a streaming checker on an 8x8 systolic array, SANAI verifies weights on the load path with 0.41% area overhead and no additional memory. Across ten vision backbones, three quantization schemes, and ten language models from 82M to 13B parameters, SANAI stays within about one percentage point of clean accuracy at BERs up to 12%, twice the maximum of prior embedded-ECC approaches. It survives fine-tuning bit-exactly, neutralizes progressive and targeted bit-flip attacks, and exactly corrects AttentionBreaker and SilentStriker attacks.
