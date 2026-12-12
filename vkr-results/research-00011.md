@@ -466,6 +466,88 @@ VideoHarness‑SPACE – это пространство исполняемых 
 
 Under a fixed visual budget, video harnesses have to decide what to observe, retain, and revisit. We introduce VideoHarness-SPACE, a search space of executable skill graphs around a frozen vision-language model (VLM). Human-specified skill implementations, input categories, and resource limits define the space; a proposer edits graph connections, activation conditions, and skill parameters. Typed outputs support reuse, while static and runtime checks enforce budgets for every input. With Qwen3.6-27B and a visual budget equivalent to 64 standard-resolution frames, the selected harness achieves 76.14% on 15,072 questions across four benchmarks, exceeding Uniform-64 by 0.96 points at nearly unchanged estimated base model computation. The same graph improves Qwen3-VL-8B-Instruct over Uniform-64 by 1.52 points without further search. Constrained program search improves video understanding while enforcing fixed visual budgets, without updating model weights.
 
+<!-- paper-id: arxiv:2610.32784 -->
+## Video-MemComp: Taylor-Guided Sensitivity-Aware Memory Management for Streaming Video Understanding
+http://arxiv.org/abs/2610.32784v1
+
+### Проблема  
+Мультимодальные большие языковые модели (MLLM) требуют огромного объёма памяти для хранения KV‑кэша при обработке непрерывных видеопотоков. Традиционные методы сжатия игнорируют накопление ошибок и не учитывают чувствительность слоёв, что приводит к падению точности.
+
+### Концепция  
+Video‑MemComp использует два принципа:  
+1. **Тейлор‑ориентированное разложение ошибки** – разделение на локальную аппроксимацию и чувствительность слоёв.  
+2. **Контекст‑осознанное управление памятью** – агрегация токенов в безопасной зоне RoPE и динамическое распределение KV‑памяти по слоям, основанное на градиентных приоритетах и энтропии контекста.
+
+### Как работает  
+- **Агрегация токенов**: в зоне, свободной от RoPE‑вращений, токены объединяются с логит‑смещением, чтобы сохранить внимание.  
+- **Динамическое распределение KV**: для каждого слоя рассчитывается чувствительность (на основе градиентов, собранных offline) и текущая энтропия контекста; более чувствительные слои получают больший бюджет.  
+- **Контроль ошибок**: локальная ошибка ограничивается через агрегацию, а глобальная – через балансировку KV‑памяти.
+
+### Результаты авторов  
+- На MLVU, VideoMME и EgoSchema Video‑MemComp достигает точности, сравнимой с полным кэшем, и превосходит существующие методы сжатия.  
+- Для Qwen2.5‑VL‑3B точность повышается с 62.3 % до 64.1 %, при этом KV‑память сокращается до эквивалента 6 000 токенов на слой (сэкономлено > 90 % памяти).
+
+### Ограничения  
+- Метод не требует обучения, но полагается на заранее собранные градиентные приоритеты; их актуальность может снижаться при изменении данных.  
+- Агрегация токенов в безопасной зоне RoPE может не работать для моделей, где RoPE‑параметры сильно отличаются.  
+- Нет экспериментальных данных на мобильных/NPU‑платформах; эффективность там не подтверждена.
+
+### Практическое применение  
+1. **Встраивание в pipeline MLLM для видеодетекции**  
+   - *Задача*: классификация объектов в потоковом видео.  
+   - *Место внедрения*: слой KV‑кэша модели (например, Qwen2.5‑VL‑3B).  
+   - *Изменение*: заменить стандартный KV‑кэш Video‑MemComp‑модулем.  
+   - *Ожидаемый эффект*: снижение потребления памяти до 10 % от оригинала, сохранение точности.  
+   - *Ограничения*: требуется предварительная генерация градиентных приоритетов; возможны небольшие задержки из‑за агрегации токенов.
+
+2. **Оптимизация inference на мобильном NPU**  
+   - *Задача*: распознавание действий в реальном времени.  
+   - *Место внедрения*: runtime‑компонент, управляющий KV‑кэшом.  
+   - *Изменение*: динамическое распределение памяти по слоям, агрегация токенов в безопасной зоне.  
+   - *Ожидаемый эффект*: уменьшение энергопотребления на 30 % при сохранении точности.  
+   - *Ограничения*: NPU может не поддерживать сложные операции агрегации; требуется кастомный kernel.
+
+3. **Система мониторинга безопасности в видеонаблюдении**  
+   - *Задача*: обнаружение аномалий в длительных видеопотоках.  
+   - *Место внедрения*: слой внимания модели, где хранится контекст.  
+   - *Изменение*: применение Video‑MemComp для управления KV‑кэшем.  
+   - *Ожидаемый эффект*: возможность обработки 1‑часовых потоков без переполнения памяти.  
+   - *Ограничения*: требуется оценка чувствительности слоёв для конкретного датасета.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Возможно | Метод ориентирован на MLLM, но может применяться в CV‑пайплайнах. |
+| LLM/NLP | Да | Прямо для MLLM, где используется KV‑кэш. |
+| Embedded/MCU | Нет | Требует сложных операций агрегации и динамического распределения, неподходящих для MCU. |
+| Mobile | Возможно | Сокращение памяти и энергии, но нужна поддержка агрегации токенов. |
+| Robotics | Возможно | Для видеоробототехники, где важна длительная память. |
+| CPU inference | Да | Применяется в обычных CPU‑инференсах MLLM. |
+| GPU/NPU inference | Возможно | Требует оптимизации агрегации для GPU/NPU. |
+| Training | Нет | Метод без обучения, не влияет на тренировочный процесс. |
+| Memory | Да | Основная цель – экономия KV‑памяти. |
+| Energy efficiency | Возможно | Сокращение памяти может снизить энергопотребление. |
+| Architectures | Да | Встроено в архитектуру MLLM. |
+| Audio/Speech | Нет | Не рассматривается в контексте аудио. |
+| Time series | Возможно | Длительные последовательности могут использовать схожие техники. |
+| Generative AI | Да | MLLM часто применяются для генерации. |
+| Reinforcement learning | Нет | Не упоминается. |
+| Scientific ML | Нет | Нет данных о применении. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: Qwen2.5‑VL‑3B с полным KV‑кэшем (10 000 токенов/слой).  
+- **Изменение**: внедрить Video‑MemComp с динамическим распределением до 6 000 токенов/слой.  
+- **Датасет**: UCF‑101 (видео‑классификация) с длительными сегментами (до 30 с).  
+- **Метрики**: Top‑1 точность, среднее время inference, потребление памяти, энергопотребление (если возможно).  
+- **Критерий успеха**: точность не ниже 95 % от baseline, экономия памяти ≥ 50 %, снижение времени inference ≤ 10 %.  
+
+Такой эксперимент позволит оценить, насколько Video‑MemComp переносится на реальные задачи с длительными видеопотоками и ограниченными ресурсами.
+
+**Исходная аннотация (EN):**
+
+The rapid growth of video data has created an urgent need for efficient video understanding systems that can handle long and continuous visual inputs, posing significant challenges for Multimodal Large Language Models (MLLMs) due to severe memory bottlenecks. Moreover, existing compression methods often overlook the explosive accumulation of approximation errors. To address this issue, we propose Video-MemComp, a training-free and sensitivity-aware context management framework for memory-constrained streaming video understanding. Our method theoretically decomposes compression error into orthogonal local approximation error and layer-wise structural sensitivity via a first-order Taylor expansion. To minimize local approximation error, we perform token aggregation in a pre-RoPE safe zone with an attention-conserving logit bias, mitigating geometric distortions caused by RoPE rotations. To manage layer-wise structural sensitivity, we dynamically allocate the KV cache budget based on offline gradient priors and online context entropy, prioritizing high-sensitivity layers. Video-MemComp outperforms or achieves performance comparable to full-cache and state-of-the-art compression methods on benchmarks including MLVU, VideoMME, and EgoSchema. Notably, it improves the overall accuracy of Qwen2.5-VL-3B from 62.3% to 64.1% while reducing the KV cache to an equivalent of 6,000 tokens per layer, saving over 90% of KV memory.
+
 <!-- paper-id: arxiv:2610.04225 -->
 ## FlashGaze: Training-Free Multi-Scale Patch Pruning For Efficient Video Understanding
 http://arxiv.org/abs/2610.04225v1
