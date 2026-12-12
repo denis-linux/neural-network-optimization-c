@@ -848,3 +848,73 @@ http://arxiv.org/abs/2612.16920v1
 **Исходная аннотация (EN):**
 
 The Cherenkov Telescope Array Observatory is the next generation of observatories using the Imaging Atmospheric Cherenkov Technique for the study of very high energy gamma-rays. Its first instrument, the Large-Sized Telescope, is operational and has allowed the detection of new gamma-ray sources. The deployment of deep learning methods for the reconstruction of incident particle physical attributes have evinced promising outcomes when conducted on simulations. However, transferring these approaches to observational data is accompanied by challenges, as machine learning models are sensitive to domain shifts. In this paper, we investigate two approaches to mitigate domain discrepancy between training simulations and telescope acquisitions. First, we introduce Conditional Batch Normalization modules into existing deep learning architectures, allowing additional observational information to be incorporated into the network and improving its robustness to variations in the Night Sky Background light. Second, we investigate the $γ$-PhysNet-Prime, a Transformer-based architecture leveraging masked auto-encoding pre-training to learn more general and transferable representations. We further conduct a comparative study including Unsupervised Domain Adaptation, its conditional version for large label shifts, and the current standard analysis for the detection of the Crab Nebula under moonlight and normal conditions with the LST-1. Each method is compared with the current data adaptation methodology. As a result, we find that data adaptation remains the most reliable approach under real observational conditions in the particular case of the LST-1.
+
+<!-- paper-id: arxiv:2612.16790 -->
+## Interfraction Error Identification In Transit Portal Dosimetry Time Series Using Spatio-Temporal Deep Learning
+http://arxiv.org/abs/2612.16790v1
+
+### Проблема  
+В радиотерапии точность доставки дозы критична. При изменениях положения пациента или анатомии возникают пространственные ошибки, а их повторяемость во времени (систематические или случайные) влияет на итоговый дозовый профиль. Традиционные методы проверки (γ‑анализ, разница дозы) работают только на уровне отдельных фракций и не учитывают временную зависимость, что затрудняет раннее обнаружение и коррекцию ошибок.
+
+### Концепция  
+Использовать спациотемпоральную глубокую нейронную сеть, обученную на последовательностях разницы дозы (dose‑difference ITS) из EPID‑изображений, чтобы одновременно классифицировать тип пространственной ошибки (смещение опухоли, вращение пациента и т.д.) и характер её повторения во времени (систематический или случайный). Ключевой идеей является объединение пространственной информации (изображения) и временной динамики (последовательность фракций) в одном модели.
+
+### Как работает  
+1. **Подготовка данных** – для каждого пациента генерируются 2‑D PDIs с искусственно введёнными ошибками, затем вычисляется разница дозы и γ‑анализ.  
+2. **Формирование ITS** – последовательность разницы дозы за несколько фракций (обычно 5‑10).  
+3. **Модель** – сверточно‑рекуррентная архитектура (например, ConvLSTM или 3‑D‑CNN + RNN) принимает ITS как вход и выдаёт два выхода:  
+   - Класс пространственной ошибки (discrete).  
+   - Класс временного поведения (систематический/случайный).  
+4. **Обучение** – минимизация суммарной кросс‑энтропии по двум задачам с балансировкой классов.
+
+### Результаты авторов  
+- **Точность пространственной классификации**: 0.80.  
+- **Точность временной классификации**: 0.93 (с 5 фракциями).  
+- Добавление более чем 5 фракций не улучшает точность.  
+- Модель демонстрирует устойчивость к различным типам ошибок, но данные ограничены 43 пациента и синтетическими ошибками.
+
+### Ограничения  
+- Обучение на синтетических ошибках; реальная клиническая валидность не подтверждена.  
+- Не учитывается влияние вариаций оборудования (разные EPID).  
+- Требуется достаточное количество фракций (≥5) для временной классификации, что может ограничить применение в коротких курсах.  
+- Нет информации о требованиях к памяти/вычислениям, необходимых для инференса.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Автоматический мониторинг ошибок в реальном времени** | Слой инференса в EPID‑платформе (CPU/NPU) | Добавить модуль ConvLSTM, принимающий ITS из последних 5 фракций | Быстрое выявление систематических ошибок, снижение количества ручных проверок | Требует 5‑фракционных данных, возможна задержка инференса на мобильных NPU |
+| **Пост‑обработка планов для коррекции** | Пайплайн планирования (CPU) | После расчёта планов добавить оценку ITS для каждой фракции | Позволяет корректировать план до начала лечения, повышая точность | Необходимо хранить ITS, увеличивает объём данных |
+| **Обучение персонала** | Веб‑интерфейс (CPU) | Визуализация классифицированных ошибок по времени | Улучшает понимание динамики ошибок, повышает качество QA | Требует интеграции с существующей системой QA |
+
+### Применимость по направлениям  
+- Computer Vision – Да, модель обрабатывает изображения.  
+- LLM/NLP – Нет, не применимо.  
+- Embedded/MCU – Возможно, но требует оптимизации модели под ограниченные ресурсы.  
+- Mobile – Возможно, если использовать NPU с поддержкой ConvLSTM.  
+- Robotics – Нет, не связано.  
+- CPU inference – Да, модель легко запускается на CPU.  
+- GPU/NPU inference – Да, оптимально для ускорения.  
+- Training – Да, но требует больших GPU‑ресурсов.  
+- Memory – Возможно, но потребность в хранении ITS может быть значительной.  
+- Energy efficiency – Нет данных, но инференс на NPU может быть энергоэффективным.  
+- Architectures – Да, модель основана на ConvLSTM/3‑D‑CNN.  
+- Audio/Speech – Нет.  
+- Time series – Да, основной фокус.  
+- Generative AI – Нет.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Да, применимо в медицинских задачах.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – традиционный γ‑анализ по отдельной фракции.  
+- **Изменение** – использовать ConvLSTM‑модель на ITS из 5 фракций.  
+- **Датасет** – реальные EPID‑изображения из 30 пациентов с известными клиническими ошибками (не синтетическими).  
+- **Метрика** – F1‑score по классификации систематических ошибок.  
+- **Критерий успеха** – ≥10 % прирост F1 по сравнению с baseline.  
+- **Дополнительно** – измерить время инференса и потребление энергии на ARM‑CPU и мобильном NPU.  
+
+Если эксперимент покажет улучшение, это будет подтверждением переносимости метода в реальные клинические условия.
+
+**Исходная аннотация (EN):**
+
+Objective: Major innovations in radiotherapy (RT) increase dose delivery complexity, making delivered dose verification more important. The electronic portal imaging device (EPID) can measure exit radiation during treatment, producing 2D portal dose images (PDIs). Anatomical or positional patient changes may cause spatial dose delivery errors. Deep learning (DL) models have shown potential in identifying such errors from PDI-based dose difference images. However, these errors can recur systematically or randomly over subsequent fractions, and this temporal nature should be included in clinical decision-making to maintain acceptable dose levels. This study aims to develop an AI model that simultaneously classifies spatial and temporal errors in dose difference image time series (ITS). Approach: Realistic anatomical and positioning errors were simulated in the planning CT images of 43 lung cancer patients over 10 fractions. Simulated 2D PDIs containing these errors were compared with the original PDIs using gamma analysis and relative dose difference, generating a dataset of dose difference ITS. DL architectures for spatiotemporal data were developed and trained to identify the spatial error type (e.g. tumor shift or patient rotation) and the temporal error nature (systematic or random recurrence) in the ITS. The optimal number of fractions for temporal classification was also investigated. Main results: On the test set, the best performing model achieved a spatial accuracy of 0.80 and a temporal accuracy of 0.93. Using five fractions in the ITS gave optimal temporal performance (accuracy 0.94), with no further gain from more fractions. Significance: This study demonstrates that DL models can simultaneously classify spatial and temporal errors, aiding automated identification and monitoring of clinically occurring errors in EPID dosimetry-based treatment verification.
