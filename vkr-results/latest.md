@@ -1,8 +1,67 @@
 # Neural Network Research Searcher
-2026-12-12T13:00:19
+2026-12-12T13:00:57
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 5), ('pending', 115)]
+[('analyzed', 6), ('pending', 114)]
+
+## Machine-Checked Computational Group Theory in Lean 4: Operational Schreier-Sims Stabilizer Chains, BSGS Sifting, and Backtrack Ordered Partitions
+https://arxiv.org/abs/2609.38492
+
+### Проблема  
+В современных доказательственных помощниках (Lean, Coq и др.) отсутствует формальная проверка алгоритмов, используемых в системах компьютерной алгебры, таких как Schreier‑Sims, BSGS‑sifting и partition‑backtrack. Это ограничивает надёжность и воспроизводимость результатов, получаемых этими системами.
+
+### Концепция  
+Создана библиотека **gap‑lean4‑port** (версии 0.2.0), реализующая и формально проверяя ключевые алгоритмы дискретной алгебры и теории групп в Lean 4. Вся работа основана на стандартных основаниях Lean 4 без дополнительных аксиом.
+
+### Как работает  
+- **Stabilizer chains** реализованы как структуры `StabLevel` и `StabChain`.  
+- **Schreier‑Sifting** реализовано через функции `siftOneLevel` и `siftFull`.  
+- **BSGS‑membership** проверяется функцией `membershipTestKnownBase_iff_mem`.  
+- **Partition‑backtrack** реализован как `splitCellByPred`.  
+- **Cyclotomic extensions** и **Bezout inverses** реализованы в модулях `ZmodnZepsObj` и `inverseOpExec`.  
+- Перестановки представлены массивами (`GapPerm`) с проверенными фактами о 26 спорадических простых групп.
+
+### Результаты авторов  
+- 100 полностью проверенных теорем: 41 в библиотеках GAP, 21 в ядре перестановок, 38 в модуле Atlas.  
+- Нет `sorry`‑заполнителей и дополнительных аксиом.  
+- Подтверждена корректность всех ключевых алгоритмов и их взаимосвязей.
+
+### Ограничения  
+- Реализация ограничена только шестью модулями GAP; остальные алгоритмы не покрыты.  
+- Производительность и масштабируемость не оценивались; библиотека ориентирована на доказательность, а не на скорость.  
+- Нет интеграции с существующими системами компьютерной алгебры (GAP, Sage).
+
+### Практическое применение  
+- Проверка корректности алгоритмов в системах компьютерной алгебры.  
+- Обеспечение надёжности научных исследований, использующих группы и перестановки.  
+- Возможность использования как учебный материал по формальной верификации.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Нет | Алгоритмы не связаны с обработкой изображений. |
+| LLM/NLP | Нет | Нет прямой связи с языковыми моделями. |
+| Embedded/MCU | Неясно | Требуется оценка памяти/вычислений; библиотека не оптимизирована. |
+| Mobile | Неясно | Аналогично embedded; не проверено. |
+| Robotics | Нет | Алгоритмы не применимы к робототехнике. |
+| CPU inference | Возможно | Алгоритмы реализованы на CPU, но без оптимизаций. |
+| GPU/NPU inference | Нет | Нет поддержки параллелизма GPU. |
+| Training | Нет | Не предназначено для обучения моделей. |
+| Memory | Нет | Нет анализа потребления памяти. |
+| Energy efficiency | Нет | Нет измерений энергопотребления. |
+| Architectures | Возможно | Алгоритмы могут быть перенесены на разные архитектуры. |
+| Audio/Speech | Нет | Нет связи с аудио/речью. |
+| Time series | Нет | Нет применения к временным рядам. |
+| Generative AI | Нет | Нет прямой связи. |
+| Reinforcement learning | Нет | Нет использования RL. |
+| Scientific ML | Нет | Алгоритмы не применимы к ML задачам. |
+
+### Эксперимент  
+Авторский эксперимент заключался в формальной проверке 100 теорем, покрывающих ключевые алгоритмы GAP. Для каждой теоремы использовались стандартные доказательства Lean 4, без `sorry`. Результаты подтверждают корректность реализации, но не включают измерения производительности или масштабируемости.
+**Исходная аннотация (EN):**
+
+We present gap-lean4-port (Phase 1-2, codebase release v0.2.0), a machine-checked formalization of operational discrete algebra and permutation group algorithms in Lean 4 (v4.28.0) and Mathlib (v4.28.0). While modern proof assistants contain rich abstract algebraic hierarchies, executable algorithms used in computer algebra systems, including Charles Sims' Schreier-Sims stabilizer chains, inverse transversal lookup tables, and partition-backtrack cell refinement, remain largely unformalized in dependent type theory. We formalize the operational core of six GAP modules (lib/stbc.gi, lib/partitio.gi, lib/zmodnze.gi, lib/zmodnz.gi, src/permutat.cc, and the finite simple group Atlas), establishing 100 machine-checked theorems (41 across four GAP library modules, 21 in the permutation kernel, and 38 in the Atlas module) with zero sorry placeholders and zero custom axioms beyond Lean 4's standard foundations (propext, Classical.choice, Quot.sound). Specifically, we verify: (1) stabilizer level structures (StabLevel, StabChain) and incremental transversal extension invariance (extendSchreierPoint_invariant); (2) Schreier sifting (siftOneLevel, siftFull), pointwise base fixation (siftFull_fixes_all_basePoints), and sound-and-complete BSGS membership testing (membershipTestKnownBase_iff_mem); (3) ordered partition refinement (splitCellByPred) with disjointness, membership exactness, and length conservation; (4) cyclotomic residue extensions (ZmodnZepsObj) with exact cardinality n^m (card_eq); (5) constructive Extended Euclidean Bezout inverses (inverseOpExec) over Z/nZ; and (6) array-backed permutations (GapPerm) together with verified factorizations of all 26 sporadic simple groups.
+
 
 ## GoodCodeBench: Evaluating Repository-Level Maintainability Agents from Real Code Reviews
 https://arxiv.org/abs/2612.07307
