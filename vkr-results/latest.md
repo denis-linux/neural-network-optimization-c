@@ -1,8 +1,63 @@
 # Neural Network Research Searcher
-2026-12-12T13:21:21
+2026-12-12T13:22:04
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 38), ('pending', 91)]
+[('analyzed', 39), ('pending', 90)]
+
+## Into the Continuum: Efficient Semi-Continuous Diffusion LLMs
+https://arxiv.org/abs/2612.16310
+
+### Проблема  
+Традиционные диффузионные модели языка (DLMs) требуют больших объёмов обучения, чтобы корректно генерировать токены через последовательные шаги денойзинга. Это делает их непрактичными для переноса на уже обученные автогрессивные LLM, особенно когда доступно ограниченное количество данных.
+
+### Концепция  
+Semi‑Continuous Diffusion Language Model (SC‑dLLM) – это метод конвертации предобученных автогрессивных LLM в модели, генерирующие токены блоками с частично непрерывным состоянием. Он использует один и тот же предиктор для работы с масками, непрерывными состояниями и чистыми токенами, позволяя постепенно уточнять неполные предсказания.
+
+### Как работает  
+1. **Инициализация**: каждый блок начинается с дискретных масок, указывающих, какие позиции ещё не определены.  
+2. **Денойзинг**: для неполных позиций генерируются случайные непрерывные состояния, которые затем уточняются через несколько шагов денойзинга.  
+3. **Коммит**: когда уверенность в предсказании достигает порога, состояние фиксируется как дискретный токен, который становится контекстом для последующих блоков.  
+4. **Обучение**: совместная реконструкция конечных токенов и внутренний денойзинг обучают один и тот же предиктор на небольшом наборе дополнительных токенов (~1.1 B).
+
+### Результаты авторов  
+- Конверсия 7 B модели потребовала ~1.1 B токенов, ≈ 1/41 бюджета обучения ELF.  
+- 1.5 B и 7 B модели получили общие баллы 46.8 и 63.89 по семи бенчмаркам (код, математика, инструкции, QA).  
+- 7 B модель превысила Fast‑dLLM v2 на HumanEval Plus и MBPP Plus на 1.83 и 8.47 баллов, при этом увеличив throughput на 1.27× и 1.14× соответственно.
+
+### Ограничения  
+- Данные о памяти, вычислительной сложности и задержке при инференсе не предоставлены.  
+- Эффективность на более крупных моделях (выше 7 B) не проверялась.  
+- Не описаны детали гипер‑параметров и точных условий обучения, что затрудняет воспроизведение.
+
+### Практическое применение  
+SC‑dLLM позволяет быстро адаптировать существующие автогрессивные LLM к диффузионному режиму генерации без масштабного переобучения, что полезно для задач, требующих более гибкой и точной генерации, например, генерация кода, решения задач по математике и сложных вопросов.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Нет | Модель ориентирована на текст, без поддержки изображений. |
+| LLM/NLP | Да | Основная цель – улучшить генерацию текста. |
+| Embedded/MCU | Неясно | Нет данных о памяти/энергии, но модель может быть слишком тяжёлой. |
+| Mobile | Неясно | Требуется оценка размера модели и задержки. |
+| Robotics | Нет | Нет поддержки сенсорных данных или реального времени. |
+| CPU inference | Возможно | Модель может работать на CPU, но эффективность не измерена. |
+| GPU/NPU inference | Да | Диффузионные модели обычно ускоряются на GPU/NPU. |
+| Training | Да | Требуется небольшое дополнительное обучение. |
+| Memory | Неясно | Размер модели 7 B, но точные требования к памяти не указаны. |
+| Energy efficiency | Неясно | Нет измерений энергопотребления. |
+| Architectures | Да | Предлагает новую архитектуру для LLM. |
+| Audio/Speech | Нет | Не поддерживает аудио входы/выходы. |
+| Time series | Нет | Не предназначена для временных рядов. |
+| Generative AI | Да | Улучшает генерацию текста и кода. |
+| Reinforcement learning | Нет | Нет интеграции с RL. |
+| Scientific ML | Нет | Нет специфической поддержки научных задач. |
+
+### Эксперимент  
+Авторы обучили 7 B модель, используя ~1.1 B дополнительных токенов, и оценили её на семи бенчмарках: CodeXGLUE (код), MBPP, HumanEval, и наборы вопросов по математике и знаниям. Сравнение проводилось с исходными автогрессивными моделями, Fast‑dLLM v2 и его fine‑tuned версиями. Метрики включали точность генерации кода, баллы по тестам и throughput. Результаты показали улучшение производительности и ускорение инференса по сравнению с конкурентами.
+**Исходная аннотация (EN):**
+
+Continuous diffusion language models refine partially resolved token representations across denoising steps, but learning this generation mechanism typically requires substantial training. We present Semi-Continuous Diffusion Language Model (SC-dLLM), the first low-data conversion of pretrained autoregressive (AR) LLMs to blockwise continuous-state generation. Joint endpoint reconstruction and interior denoising adapt the same predictor to MASK inputs, continuous states, and clean-token context. SC-dLLM starts each block from discrete masks, refines unresolved predictions through stochastic continuous states, and commits confident predictions to discrete tokens. This semi-continuous process lets unresolved positions retain and revise partial denoising states while completed tokens provide context for further generation. The 7B conversion uses approximately 1.1B additional training tokens, about 1/41 of ELF's OpenWebText training budget. Across seven benchmarks spanning code generation, mathematics, instruction following, and knowledge-intensive QA, our 1.5B and 7B models achieve overall scores of 46.8 and 63.89, outperforming their AR initializers, AR fine-tuning controls, Fast-dLLM v2, and Fast-dLLM v2-FT. On HumanEval Plus and MBPP Plus, the 7B model outperforms Fast-dLLM v2 by 1.83 and 8.47 points while achieving 1.27times and 1.14times throughput, respectively. Code: https://github.com/xyangzhou/SC-dLLM & Model: https://huggingface.co/xyangzhou/SC-dLLM
+
 
 ## Object Anchor:Scaling Instance-Centric Generative Video Rendering
 https://arxiv.org/abs/2612.14777
