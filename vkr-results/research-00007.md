@@ -72,6 +72,79 @@ Sharp – это event‑driven FPGA‑акселератор, который р
 
 Spiking neural networks (SNNs) promise energy-efficient inference, since silent neurons trigger no synaptic computation. On Graph- ics Processing Units (GPUs), however, every neuron in an SNN is updated at every step. Most SNNs use point neurons, which sum all inputs into one membrane potential. Dendritic neurons split their inputs among branches with their own time constants. They improve accuracy on temporal tasks but add state to every neu- ron, and, to our knowledge, no FPGA accelerator supports them in recurrent SNNs. We present Sharp, an event-driven FPGA ac- celerator for recurrent SNNs with dendritic neurons. In Sharp, a spike costs one multiply-accumulate per neuron for any number of branches. Its formally verified primitives make it bit-exact with an FP32 reference. On an AMD Alveo U55C, it has up to 19x higher throughput and 45x less energy than a compiled GPU at batch 1, and up to 1.9x and 4.3x at batch 64. Dendrites add 15.1 accuracy points on average, which wider point models do not reach.
 
+<!-- paper-id: arxiv:2612.15005 -->
+## LoopDAS: Delta-Guided Activation Sparsity for Efficient Inference in Looped Language Models
+http://arxiv.org/abs/2612.15005v1
+
+### Проблема  
+Повторное применение одного и того же блока Transformer (looped language models) увеличивает вычислительную глубину, но каждый проход требует полных линейных проекций, что удлиняет латентность декодирования. Необходимо снизить количество активных каналов в проекциях без обучения модели, сохраняя при этом качество.
+
+### Концепция  
+LoopDAS – обучение‑без‑обучения метод, который использует разницу между текущим и кэшированным входом проекции (Delta‑Guided Cross‑Loop Updates, DCU) и ортогональные вращения, обученные на разницах активаций между шагами (Cross‑Loop Difference Calibration and Rotation, CDCR). Это позволяет повторно использовать вычисления между шагами и более точно аппроксимировать полную проекцию при фиксированном числе обновляемых каналов.
+
+### Как работает  
+1. **DCU**: при каждом шаге сравнивается текущий вход проекции с кэшированным «эффективным» входом. Каналы, где разница превышает порог, выбираются для обновления.  
+2. **CDCR**: на основе разниц активаций между соседними шагами и статистики весов проекции обучается ортогональная матрица вращения. Эта матрица корректирует выбранные каналы, чтобы лучше приближать полный результат проекции.  
+3. Вычисления выполняются только по выбранным каналам, остальные пропускаются, тем самым уменьшая FLOP‑ы и память.
+
+### Результаты авторов  
+- На моделях Ouro‑1.4B, Ouro‑2.6B и Huginn LoopDAS превосходит существующие sparse‑базисы на WikiText‑2 и C4 при 40 %, 50 % и 60 % sparsity.  
+- При 60 % sparsity Huginn достигает 62.77 % точности на 8 zero‑shot задачах, почти на уровне плотного (62.80 %) и на 1.32 % выше лучшего sparse‑базиса.  
+- На NVIDIA A100 с кастомными ядрами достигается 1.228×–1.457× ускорение декодирования по сравнению с плотным режимом.
+
+### Ограничения  
+- Метод полностью безобучения, но требует кэширования и хранения разниц, что может увеличить память на некоторых платформах.  
+- Эффективность зависит от структуры проекций и их статистики; в моделях с сильно различающимися весами эффективность может снизиться.  
+- Не доказана совместимость с низкоуровневыми аппаратными ускорителями (NPU, MCU) без дополнительной оптимизации.
+
+### Практическое применение  
+1. **Слой проекции в LLM‑runtime**  
+   - Заменить плотный линейный слой на LoopDAS‑содержащий слой в существующем runtime (например, HuggingFace).  
+   - Ожидаемый эффект: 30–50 % снижение FLOP‑ов при сохранении качества, уменьшение энергопотребления на серверных GPU.  
+   - Ограничения: требуется поддержка кэширования и кастомных kernels; на CPU‑тяжёлых серверах может быть незначительным ускорением.  
+
+2. **Пайплайн декодирования в облачных сервисах**  
+   - Интегрировать LoopDAS в pipeline генерации текста, обновляя только выбранные каналы на каждом шаге.  
+   - Эффект: уменьшение латентности ответа на 20–30 % при сохранении качества, что критично для интерактивных чат‑ботов.  
+   - Ограничения: необходимо обеспечить синхронизацию кэша между потоками; возможны проблемы с масштабированием при большом числе запросов.  
+
+3. **Edge‑LLM на мобильных NPU**  
+   - Встроить LoopDAS в слой проекции модели, оптимизированной для NPU, чтобы снизить энергопотребление.  
+   - Эффект: потенциальное удвоение времени работы батареи при небольшом падении точности (≤ 1 %).  
+   - Ограничения: NPU часто не поддерживают динамическое изменение числа активных каналов; требуется кастомный драйвер.
+
+### Применимость по направлениям  
+- Computer Vision – Нет – метод ориентирован на линейные проекции в трансформерах, не применим к сверточным блокам.  
+- LLM/NLP – Да – прямое применение к трансформерам.  
+- Embedded/MCU – Возможно – требует поддержки динамического sparsity и кэширования, что не всегда доступно.  
+- Mobile – Возможно – при наличии NPU с поддержкой sparsity; иначе ограничено.  
+- Robotics – Неясно – зависит от использования LLM‑модулей в роботах.  
+- CPU inference – Да – можно реализовать с помощью SIMD‑оптимизаций.  
+- GPU/NPU inference – Да – авторы показали ускорения на A100.  
+- Training – Нет – метод безобучения, не влияет на обучение.  
+- Memory – Да – уменьшает потребление памяти за счёт sparsity.  
+- Energy efficiency – Да – снижает FLOP‑ы и энергопотребление.  
+- Architectures – Да – можно интегрировать в существующие архитектуры трансформеров.  
+- Audio/Speech – Нет – не исследовано.  
+- Time series – Нет – не исследовано.  
+- Generative AI – Да – применимо к генеративным LLM.  
+- Reinforcement learning – Нет – не исследовано.  
+- Scientific ML – Нет – не исследовано.  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: плотный Huginn 2.6B на GPU A100 с 1‑шаговым декодированием.  
+- **Изменение**: внедрить LoopDAS с 60 % sparsity, но без CDCR (только DCU).  
+- **Датасет**: GPT‑4‑generated long‑form текст (≈ 10 к слов).  
+- **Метрика**: BLEU‑score и латентность (ms/токен).  
+- **Критерий успеха**: BLEU‑score ≥ 95 % от плотного, латентность ≤ 80 % от baseline.  
+
+Такой эксперимент позволит оценить, насколько важна часть CDCR и как метод работает на более длинных последовательностях, где накопление ошибок может быть критичным.
+
+**Исходная аннотация (EN):**
+
+Looped language models increase their effective computational depth by repeatedly applying a shared Transformer block. Increasing recurrent depth requires multiple passes through the same linear projections for each token, which increases decoding latency. By selecting a subset of input channels for each projection, activation sparsity offers a promising way to improve inference efficiency in looped language models. However, existing training-free methods select channels independently at each step and do not fully exploit the projection weights shared across adjacent steps. To address this limitation, we propose LoopDAS, a training-free, delta-guided activation sparsity method for looped language models. LoopDAS achieves cross-step reuse through two mechanisms: Delta-Guided Cross-Loop Updates (DCU) and Cross-Loop Difference Calibration and Rotation (CDCR). DCU selects channels to update based on the difference between the current projection input and the cached effective input, which enables efficient sparse computation. CDCR fits orthogonal rotations using cross-step activation differences from dense calibration trajectories and projection weight statistics. This allows the same number of channel updates to approximate the full projection increment more accurately. On Ouro-1.4B, Ouro-2.6B, and Huginn, LoopDAS achieves lower perplexity than existing sparse baselines on both WikiText-2 and C4 at 40%, 50%, and 60% activation sparsity. At 60% sparsity, Huginn achieves 62.77% average accuracy across eight zero-shot tasks, close to the dense model's 62.80% and 1.32 percentage points above the strongest sparse baseline. On an NVIDIA A100 GPU, custom kernels deliver 1.228x to 1.457x decoding speedups over dense execution on Huginn.
+
 <!-- paper-id: arxiv:2612.09505 -->
 ## Efficient Inference-Time Scaling for Text-to-Image Flow Models
 http://arxiv.org/abs/2612.09505v1
