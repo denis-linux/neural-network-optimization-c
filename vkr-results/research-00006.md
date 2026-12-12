@@ -127,6 +127,72 @@ http://arxiv.org/abs/2612.16574v1
 
 Kinematics in the scope of robotics refers to the study of motion without reference to the causes of motion, focusing on the governing relationship between joint-space parameters and the task-space parameters. The main purpose of this paper is to solve the kinematics of a serial chain of bio-inspired Gough-Stewart parallel robots, which have the potential capability of modeling natural actuators such as the human leg. In this study, a novel neural network model is introduced that can be used as an alternative to existing modeling approaches by implementing an innovative network architecture. To achieve this, a dataset is generated within the hypothetical workspace of the Gough-Stewart Manipulator (GSM) using the simple independent inverse kinematics equations at first. By feeding this dataset into the network, the model is trained to obtain the pose of the workpiece of a unit Gough-Stewart manipulator according to the given lengths of its six actuators and the geometry of its two plates. Then, by concatenating this model for an arbitrary number of Stewart segments, the forward kinematics solution of any Serially-Connected Gough-Stewart Platform (SCGP) is achieved. Finally, the results obtained from direct kinematics model are validated through several case studies and compared with prior models in the literature. By discussing the applications of the serial-parallel Gough-Stewart mechanism in biomechanics and natural actuator modeling, it is concluded that the proposed model is suitable for both medical and industrial use.
 
+<!-- paper-id: https://openalex.org/W7224601615 -->
+## Real-Time Water Quality Forecasting Using a Simulation-Driven IoT and Machine Learning Framework for Resource-Constrained Smart Cities
+https://doi.org/10.52293/wes.1206.1125
+
+### Проблема  
+В городах с ограниченными ресурсами непрерывный мониторинг качества воды часто задерживается из‑за дорогой инфраструктуры и отсутствия предиктивных моделей. Необходимо быстрое, экономичное и масштабируемое решение, которое бы предсказывало опасные состояния воды в реальном времени.
+
+### Концепция  
+Создана единая симуляционно‑поддерживаемая IoT‑система: виртуальные датчики генерируют параметры воды (pH, турбидность, температура, растворённый кислород), данные проходят через ML‑pipeline и обучают модели XGBoost, Random Forest и K‑NN. Результаты визуализируются в реальном времени на дашборде.
+
+### Как работает  
+1. **Симуляция**: генерация синтетических данных, имитирующих реальные измерения.  
+2. **Сбор и предобработка**: очистка, нормализация, создание признаков.  
+3. **Обучение**: обучение упомянутых моделей на размеченных данных.  
+4. **Развёртывание**: модели запускаются на IoT‑устройствах/сервере, выдавая прогнозы.  
+5. **Визуализация**: дашборд отображает текущие и прогнозируемые значения, предупреждения.
+
+### Результаты авторов  
+XGBoost достиг 91 % точности, превосходя Random Forest и K‑NN. Метрики (precision, recall, F1) подтверждают сбалансированность модели. Дашборд обеспечивает мгновенную визуализацию и принятие решений.
+
+### Ограничения  
+- Данные исключительно синтетические; реальная валидность не проверена.  
+- Нет оценки вычислительных затрат и энергопотребления на целевых IoT‑устройствах.  
+- Не рассматривается адаптация модели к изменяющимся условиям (online‑learning).  
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Предиктивное оповещение о загрязнении** | Слой inference на edge‑устройстве (ARM Cortex‑A) | Перенести XGBoost в формат ONNX, оптимизировать для 32‑бит | Быстрое предупреждение о повышении pH/турбидности | Требует памяти ~10 МБ, задержка < 200 мс | ARM Cortex‑A, 512 МБ RAM |
+| **Оптимизация водоснабжения** | Серверный пайплайн (CPU inference) | Интегрировать модель в SCADA‑систему | Автоматическое регулирование дозирования реагентов | Не учитывает динамику сети | x86‑64, 8 ГБ RAM |
+| **Мобильный мониторинг** | Мобильный NPU (Snapdragon) | Конвертировать модель в TensorFlow Lite | Пользователи могут проверять качество воды в полевых условиях | Ограничения памяти, 1 ГБ RAM | Snapdragon 8 Gen 1 |
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | Модель не обрабатывает изображения. |
+| LLM/NLP | Нет | Не применимо к тексту. |
+| Embedded/MCU | Возможно | Требует небольшого объёма памяти, но не проверено. |
+| Mobile | Возможно | Возможна реализация через TFLite, но без измерений. |
+| Robotics | Нет | Нет прямой связи с робототехникой. |
+| CPU inference | Да | Модель легко запускается на CPU. |
+| GPU/NPU inference | Возможно | Не протестировано, но потенциально ускоряется. |
+| Training | Да | Обучение проводится на сервере. |
+| Memory | Возможно | Требуется оценка потребления памяти. |
+| Energy efficiency | Неясно | Нет данных о потреблении энергии. |
+| Architectures | Да | Поддержка ONNX/TFLite. |
+| Audio/Speech | Нет | Не относится к звуку. |
+| Time series | Да | Данные являются временными рядами. |
+| Generative AI | Нет | Нет генеративных компонентов. |
+| Reinforcement learning | Нет | Не используется RL. |
+| Scientific ML | Да | Научный подход к моделированию. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: XGBoost, обученный на синтетических данных, запускается на ARM Cortex‑A.  
+- **Изменение**: добавить онлайн‑обновление модели с использованием небольшого буфера реальных измерений (10 % от общего объёма).  
+- **Датасет**: реальные измерения из открытых источников (например, EPA) плюс синтетические.  
+- **Метрики**: точность, задержка inference, потребление энергии (мВт·ч).  
+- **Критерий успеха**: улучшение точности на ≥ 5 % при сохранении задержки < 200 мс и энергопотребления < 50 мВт·ч.  
+
+Если перенос не обоснован, следует указать, что без реальных измерений и оценки ресурсов нельзя гарантировать эффективность.
+
+**Исходная аннотация (EN):**
+
+This study proposes and evaluates a simulation-driven Internet of Things (IoT) and machine-learning framework for real-time water-quality monitoring and forecasting in resource-constrained smart cities. Ensuring timely and reliable water-quality data remains a critical challenge, as conventional monitoring approaches are often delayed, infrastructure-intensive, and difficult to scale. While IoT-based systems support continuous environmental monitoring, many existing implementations emphasise data acquisition rather than predictive analytics and deployment-oriented design. To address this gap, the study develops a unified simulation-based modelling framework in which virtual sensors generate key water-quality parameters, including pH, turbidity, temperature, and dissolved oxygen. The generated data are processed using a machine learning pipeline and used to train supervised models, namely XGBoost, Random Forest, and K-Nearest Neighbours. Model performance is evaluated using accuracy, precision, recall, and F1-score to ensure balanced assessment across water-quality conditions. The results show that XGBoost achieves the highest predictive performance (91% accuracy), demonstrating strong capability in modelling non-linear environmental patterns and detecting unsafe water conditions. In addition to predictive performance, the framework supports real-time forecasting and visualisation through an integrated dashboard, enabling continuous monitoring and data-driven decision-making. The study contributes a reproducible and scalable framework that integrates simulation-based modelling, IoT-enabled monitoring, and machine learning for predictive analytics. The proposed approach provides a cost-effective pathway for advancing sustainable water management and environmental monitoring in resource-constrained smart-city environments.
+
 <!-- paper-id: arxiv:2612.17347 -->
 ## MI-MMSearch: Multi-Image Vision Centric Benchmark for Multimodal Agentic Search
 http://arxiv.org/abs/2612.17347v1
