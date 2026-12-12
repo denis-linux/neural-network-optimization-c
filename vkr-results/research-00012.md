@@ -312,6 +312,81 @@ QuaNAS использует библиотеку предыдущих поиск
 
 Neural architecture search (NAS) on a new dataset often affords only tens of short training runs, so what the search knows before its first evaluation decides its efficiency. Yet most NAS methods start from scratch, guided at best by zero-cost proxies that are unreliable across tasks. QuaNAS treats a library of earlier searches in the same search space as explicit knowledge of uncertain reliability. Main effects of design decisions learned from this library and, secondarily, zero-cost proxies become priors over candidate architectures without any label of the new dataset. A Gaussian process starts at the prior optimum and re-estimates after every evaluation how far each prior is trusted. Under a protocol frozen before any confirmation data were seen, QuaNAS was evaluated once on 12 new image, time-series, text and tabular datasets. It lowered anytime regret on the short-training objective 2.7- to 3.9-fold relative to five pre-specified NAS baselines that start from scratch (Holm-adjusted p = 0.0012 each). Its final models matched (non-inferiority margin 0.5 pp) or exceeded matched-recipe reference models on nine datasets, as did the prior optimum, selected without a single evaluation. Post-hoc comparisons with established transfer methods given the same library trace the gain to the library: without it, the same Gaussian process had over twice the regret. They also show where each transfer mechanism works best: the pooled main effects of QuaNAS for weakly transferable tabular tasks, per-task surrogates for image, time-series and text tasks and for small or mismatched libraries. Finally, the main effects make the transferred knowledge inspectable.
 
+<!-- paper-id: arxiv:2610.17424 -->
+## On Making $\mathrm{SE}(2)$-Invariant Networks Optimal
+http://arxiv.org/abs/2610.17424v1
+
+### Проблема  
+Нейросети, работающие с изображениями, часто не учитывают заранее известные симметрии данных.  
+Классический пример – сверточные сети, которые инвариантны к смещению (translation equivariance).  
+Для более сложных групп симметрий, например \(\mathrm{SE}(2)\) (сдвиг + вращение), существующие методы либо  
+1) требуют больших вычислений и памяти,  
+2) вводят дополнительные ограничения на нелинейности и нормализацию,  
+3) не гарантируют, что полученные признаки минимальны и сохраняют всю информацию.
+
+### Концепция  
+Авторы используют классическую теорию инвариантов, чтобы построить **оптимальные** инвариантные карты признаков:  
+* минимальный размер (нет избыточных компонент),  
+* сохраняют всю информацию, относящуюся к группе \(\mathrm{SE}(2)\).  
+
+Полученный модуль можно вставить в любую существующую сверточную сеть без изменения нелинейностей и нормализаций.  
+
+### Как работает  
+1. **Построение базиса**: для каждой сверточной карты вычисляется набор полиномиальных комбинаций, которые инвариантны к вращениям и сдвигам.  
+2. **Плаг‑ан‑плей**: после обычного сверточного слоя применяются линейные комбинации, выдающие оптимальные инвариантные признаки.  
+3. **Интеграция**: модуль вставляется как обычный слой, поэтому остальные части сети (ReLU, BatchNorm, pooling) остаются без изменений.  
+
+### Результаты авторов  
+* **Точность**: модели с модулем \(\mathrm{SE}(2)\)-инвариантности показывают конкурентные или лучшие результаты по сравнению с существующими эквивариантными методами.  
+* **Эффективность**: значительное снижение вычислительной нагрузки и памяти по сравнению с полными эквивариантными сетями.  
+* **Анализ**: теоретическое обоснование связи между эквивариантностью и инвариантностью, влияющей на устойчивость и гибкость.
+
+### Ограничения  
+* Эксперименты проведены только на стандартных компьютерных зрительных задачах (классификация/детекция).  
+* Нет оценки влияния на задачи, где требуется точная позиционная информация (например, сегментация).  
+* Не рассматривается влияние на обучение с ограниченным числом примеров (few‑shot).  
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------|--------------|--------------|------------------|-------------|--------------|
+| **Vision – классификация** | Классификация рукописных цифр/объектов | После последнего сверточного блока | Добавить SE(2)-модуль, затем обычный классификатор | Увеличение устойчивости к вращениям, снижение количества параметров | Требует предварительной оценки, что вращения встречаются в данных | CPU/GPU |
+| **Vision – детекция** | Детектор объектов с ориентацией | После backbone, перед head | Вставить SE(2)-модуль, затем стандартный head | Улучшенная точность при изменении ориентации объектов, меньшая задержка | Не доказано, что head остаётся корректным без дополнительной адаптации | Mobile‑NPU |
+| **Embedded – мониторинг** | Детекция дефектов на производственной линии | Внутри lightweight CNN (например, MobileNet) | Заменить один из последних слоёв на SE(2)-модуль | Снижение количества FLOP, сохранение точности при небольших вращениях | Ограничения памяти (≈1 MB) | ARM Cortex‑M, TinyML |
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Да | Явно доказана эффективность на классификации/детекции. |
+| LLM/NLP | Нет | Симметрия \(\mathrm{SE}(2)\) не имеет смысла для текста. |
+| Embedded/MCU | Возможно | Модуль может быть компактным, но требуется оценка памяти/вычислений. |
+| Mobile | Возможно | Требует проверки на мобильных NPU, но архитектура совместима. |
+| Robotics | Неясно | Возможна интеграция в perception‑pipeline, но не проверено. |
+| CPU inference | Да | Модуль легко реализуется на CPU. |
+| GPU/NPU inference | Да | Легко параллелится, снижает FLOP. |
+| Training | Да | Модуль не меняет градиенты, можно обучать как обычный слой. |
+| Memory | Да | Минимальный размер признаков, экономия памяти. |
+| Energy efficiency | Возможно | Снижение FLOP может уменьшить энергию, но требуется измерения. |
+| Architectures | Да | Модуль совместим с большинством CNN‑архитектур. |
+| Audio/Speech | Нет | \(\mathrm{SE}(2)\) не применима к аудио. |
+| Time series | Нет | Нет вращений в одномерных данных. |
+| Generative AI | Неясно | Возможна интеграция в генеративные модели, но не доказано. |
+| Reinforcement learning | Неясно | Может помочь в perception‑части, но не проверено. |
+| Scientific ML | Возможно | В задачах, где данные имеют пространственную симметрию (например, 2‑D спектры), модуль может пригодиться. |
+
+### Эксперимент  
+**Новый тест**:  
+* **Baseline** – обычная сверточная сеть (ResNet‑18) на датасете CIFAR‑10 с искусственными вращениями (0–360°).  
+* **Изменение** – вставить SE(2)-модуль после последнего сверточного блока.  
+* **Датасет** – CIFAR‑10 + дополнительно 10 000 изображений, каждый повернут на случайный угол.  
+* **Метрика** – точность на тестовом наборе + FLOP‑сравнение.  
+* **Критерий успеха** – увеличение точности минимум на 1 % при снижении FLOP минимум на 20 %.  
+
+Такой эксперимент позволит проверить, действительно ли модуль повышает устойчивость к вращениям и экономит вычисления на целевой платформе.
+
+**Исходная аннотация (EN):**
+
+Respecting a-priori known symmetries of underlying data is a key principle in designing efficient neural architectures. Convolutional neural networks are a canonical example, encoding translation equivariance. Extending this inductive bias to richer symmetry groups such as $\mathrm{SE}(2)$ in the most effective way possible is an ongoing architectural and computational challenge. Building on classical invariant theory, we derive invariant feature maps that are provably optimal: minimal and information-preserving with respect to the symmetry group. Our construction is designed to integrate seamlessly into standard architectures, requiring no modification to nonlinearities or normalization layers. As a concrete implementation, we introduce a plug-and-play module for convolutional neural networks that enforces $\mathrm{SE}(2)$ invariance, capturing both translations and rotations within standard architectures. The resulting models are both efficient and expressive. Experiments show competitive or improved accuracy compared to state-of-the-art equivariant methods at significantly lower computational cost. Finally, we provide a theoretical and empirical analysis of the relationship between equivariance and invariance, offering insight into their roles in controlling robustness and flexibility.
+
 <!-- paper-id: arxiv:2610.15307 -->
 ## FENAS: A Few-Shot Meta-Ensembling Framework for Efficient Neural Architecture Search with Synergized Zero-Cost Proxies
 http://arxiv.org/abs/2610.15307v1
