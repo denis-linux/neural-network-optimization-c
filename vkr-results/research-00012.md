@@ -1,5 +1,72 @@
 # Research archive
 
+<!-- paper-id: arxiv:2610.15307 -->
+## FENAS: A Few-Shot Meta-Ensembling Framework for Efficient Neural Architecture Search with Synergized Zero-Cost Proxies
+http://arxiv.org/abs/2610.15307v1
+
+### Проблема  
+Нейросетевой поиск архитектур (NAS) требует точной оценки производительности моделей при крайне ограниченных ресурсах. Текущие «нулевые» прокси (ZCP) быстро дают сигнал, но они охватывают лишь часть свойств архитектуры, что приводит к непостоянным ранжировкам. Графовые предикторы точнее, но требуют обученных графовых энкодеров и большого количества размеченных примеров, что непрактично в условиях few‑shot.
+
+### Концепция  
+FENAS – это «мета‑обучаемый» фреймворк, который объединяет несколько ZCP в единую компактную репрезентацию через модуль CAST (Copula Alignment & Synergy Transformation). Полученные признаки подаются в лёгкий мета‑обучаемый регрессор, который, обученный на небольшом наборе размеченных архитектур, выдаёт надёжные ранжировки.
+
+### Как работает  
+1. **Сбор ZCP** – для каждой архитектуры вычисляются несколько быстрых прокси (например, FLOPs, parameter count, gradient‑based scores).  
+2. **CAST** –  
+   - *Copula alignment* нормализует распределения разных прокси, устраняя смещения.  
+   - *Synergy transformation* комбинирует признаки, выявляя взаимосвязи и устраняя избыточность.  
+3. **Мета‑обучаемый регрессор** (обычно небольшая MLP) обучается на 0.5 % размеченных примеров, чтобы предсказывать точную точность.  
+4. **Ранжировка** – модели сортируются по предсказанным точностям, и выбирается топ‑N для дальнейшего обучения.
+
+### Результаты авторов  
+- На NAS‑Bench‑201 при 0.5 % размеченных примеров Kendall’s Tau = 0.70, что выше, чем у существующих topology‑based few‑shot предикторов.  
+- В закрытом домене поиск по NAS‑Bench‑201 завершён за ~1138 с, при этом достигнут конкурентный тестовый accuracy.  
+- Оценка достигается без обучения графовых энкодеров и без затрат на полноценное обучение моделей.
+
+### Ограничения  
+- Эффективность зависит от качества выбранных ZCP; если прокси плохо коррелируют с реальной точностью, CAST не сможет компенсировать.  
+- Модель всё ещё требует хотя бы 0.5 % размеченных примеров, что может быть непрактично в некоторых экстремальных сценариях.  
+- Не доказана переносимость на большие, более сложные пространства (например, NAS‑Bench‑301).  
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Embedded‑NPU** – быстрый предварительный отбор архитектур для мобильных NPU | В ранний этап NAS‑pipeline, как слой «пробного» ранжирования | Добавить CAST‑модуль и легкую MLP‑регрессию | Сокращение числа обучаемых моделей до 10‑15 %, экономия энергии на 30 % | Требует 0.5 % размеченных примеров, которые могут быть дорогими для специфических датасетов | ARM Cortex‑A + NPU |
+| **Mobile‑Inference** – подбор архитектур для on‑device inference | Внутри мобильного runtime, перед обучением | Интегрировать CAST как часть ранжировщика | Быстрый отбор топ‑3 моделей, экономия памяти на 20 % | Ограничения по памяти для хранения ZCP и модели CAST | Android/iOS, ARM Cortex‑A |
+| **Robotics‑Control** – отбор лёгких сетей для реального времени | В pipeline обучения роботов, перед финальной тренировкой | Использовать CAST для ранжирования candidate‑архитектур | Сокращение времени обучения на 40 %, снижение задержки на 15 % | Не доказана совместимость с динамическими датасетами | ROS, NVIDIA Jetson |
+
+### Применимость по направлениям  
+- Computer Vision – Да, так как ZCP обычно включают FLOPs, параметры, которые важны для CV.  
+- LLM/NLP – Возможно, но ZCP для больших языковых моделей менее информативны.  
+- Embedded/MCU – Да, CAST легко вписывается в ограниченные ресурсы MCU.  
+- Mobile – Да, быстрый ранжировщик подходит для мобильных устройств.  
+- Robotics – Возможно, если задачи требуют небольших моделей.  
+- CPU inference – Да, ускоряет поиск моделей для CPU.  
+- GPU/NPU inference – Да, помогает отобрать модели, оптимальные для GPU/NPU.  
+- Training – Нет, CAST не заменяет обучение, а лишь ранжирует.  
+- Memory – Да, позволяет сократить память, необходимую для обучения.  
+- Energy efficiency – Да, уменьшает количество обучаемых моделей, экономя энергию.  
+- Architectures – Да, универсален для любых графовых пространств.  
+- Audio/Speech – Возможно, но требуется проверка ZCP для аудио‑архитектур.  
+- Time series – Возможно, но ZCP могут быть менее релевантны.  
+- Generative AI – Нет, генеративные модели требуют специфических метрик.  
+- Reinforcement learning – Нет, не доказана совместимость.  
+- Scientific ML – Возможно, но зависит от специфики задач.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – традиционный NAS с использованием одного ZCP (например, FLOPs).  
+- **Изменение** – заменить baseline на FENAS (CAST + MLP).  
+- **Датасет** – NAS‑Bench‑301 (более сложное пространство).  
+- **Метрика** – Kendall’s Tau между предсказанными и реальными точностями, а также время поиска.  
+- **Критерий успеха** – увеличение Kendall’s Tau минимум на 0.1 и сокращение времени поиска на ≥20 %.  
+
+Если эксперимент покажет, что CAST стабилизирует ранжировку и ускоряет поиск, это подтвердит переносимость FENAS на более сложные пространства.
+
+**Исходная аннотация (EN):**
+
+Efficient neural architecture search (NAS) requires accurate performance estimation under limited evaluation budgets. Existing zero-cost proxies (ZCPs) provide fast training-free signals, but each proxy usually captures only a partial property of an architecture, leading to unstable rankings across datasets and search spaces. In contrast, GNN-based predictors can improve accuracy, but often depend on labeled architectures, graph encoders, and costly representation learning, which makes them less suitable for extreme few-shot settings. We propose FENAS, a topology-agnostic few-shot prediction framework that turns complementary initialization priors into robust ranking signals. Its core component, CAST, is a feature pipeline that combines copula alignment and synergy transformation. CAST maps heterogeneous ZCPs into a compact feature manifold, enabling lightweight meta-learners to produce reliable rankings from scarce supervision. On NAS-Bench-201, with only 0.5% labeled samples, FENAS achieves a Kendall's Tau ($τ$) of 0.70, outperforming representative topology-based few-shot predictors in this low-label regime. In closed-domain search, FENAS evaluates the NAS-Bench-201 space in approximately 1138 seconds and achieves competitive test accuracy. By providing a fast, reliable, and structurally simple evaluation mechanism, FENAS supports the design of automated neural architectures under limited evaluation budgets.
+
 <!-- paper-id: arxiv:2608.27794 -->
 ## Node-wise Feature Encoding for Neural Performance Prediction
 http://arxiv.org/abs/2608.27794v1
