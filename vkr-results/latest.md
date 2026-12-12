@@ -1,8 +1,65 @@
 # Neural Network Research Searcher
-2026-12-12T13:26:58
+2026-12-12T13:27:40
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 46), ('pending', 83)]
+[('analyzed', 47), ('pending', 82)]
+
+## Entropy Adaptive Decoding: Dynamic Model Switching for Efficient Inference
+http://arxiv.org/abs/2502.06833v1
+
+### Проблема  
+При генерации текста большие языковые модели (LLM) тратят много вычислительных ресурсов, хотя в большинстве токенов небольшие модели могут давать адекватные ответы. Традиционные методы, такие как speculative decoding, стремятся сохранить 100 % точность, но при этом не экономят энергию и время.
+
+### Концепция  
+Entropy Adaptive Decoding (EAD) динамически переключает модель между небольшим и большим размером в зависимости от уровня неопределённости предсказания. Наблюдая за скользящей энтропией логитов, система решает, достаточно ли маленькой модели для текущего токена, и переходит к более мощной, когда энтропия превышает порог.
+
+### Как работает  
+1. **Мониторинг энтропии** – для каждого токена вычисляется энтропия распределения логитов.  
+2. **Пороговое сравнение** – если энтропия ниже заданного порога, используется маленькая модель; иначе – большая.  
+3. **Переключение** – без дополнительной проверки, т.е. допускается небольшое отклонение от идеального вывода.  
+
+### Результаты авторов  
+| Пара моделей | % производительности (меньшая) | % токенов, использованных большим | Снижение вычислительной нагрузки |
+|--------------|-------------------------------|-----------------------------------|---------------------------------|
+| LLaMA 7B / 11B | 96.7 % (50.4 % vs 52.1 %) | 43 % | 41.5 % |
+| Qwen 7B / 14B | 92.9 % (74.3 % vs 80.0 %) | 25 % | 67 % |
+
+Эти результаты подтверждают, что экономия достигается за счёт снижения использования больших моделей, особенно при больших размахах размеров.
+
+### Ограничения  
+- **Контролируемое отклонение**: метод допускает небольшую потерю качества, что может быть неприемлемо в критичных приложениях.  
+- **Порог энтропии**: выбор порога требует эмпирической настройки и может зависеть от конкретного датасета.  
+- **Отсутствие оценки ошибок**: нет механизма проверки корректности вывода после переключения.  
+
+### Практическое применение  
+EAD подходит для задач, где важна скорость и экономия ресурсов, но допускается небольшая потеря точности: генерация контента, чат‑боты, предварительная обработка данных.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | Метод ориентирован на LLM, не применим к CV без модификаций. |
+| LLM/NLP | Да | Прямое применение к языковым моделям. |
+| Embedded/MCU | Возможно | Требует достаточной памяти и вычислительной мощности для двух моделей; возможна реализация на мощных MCU. |
+| Mobile | Возможно | Потребует оптимизации памяти и энергопотребления, но концепция применима. |
+| Robotics | Нет | Не связано с реальным временем принятия решений в робототехнике. |
+| CPU inference | Да | Эффективно снижает нагрузку на CPU. |
+| GPU/NPU inference | Да | Переключение моделей уменьшает использование GPU/NPU. |
+| Training | Нет | Метод ориентирован на инференс, не на обучение. |
+| Memory | Возможно | Нужно хранить две модели, но экономия вычислений может компенсировать. |
+| Energy efficiency | Да | Снижает энергопотребление за счёт меньшего использования больших моделей. |
+| Architectures | Да | Предлагает новую архитектурную схему динамического переключения. |
+| Audio/Speech | Нет | Не учитывает специфические требования аудио‑обработки. |
+| Time series | Нет | Не адаптирован к временным рядам без доработок. |
+| Generative AI | Да | Улучшает генерацию текста с экономией ресурсов. |
+| Reinforcement learning | Нет | Не рассматривается в контексте RL. |
+| Scientific ML | Нет | Не предназначен для научных вычислений. |
+
+### Эксперимент  
+Авторы протестировали EAD на наборе MATH, сравнивая пары моделей LLaMA и Qwen разного размера. Для каждой пары измеряли точность (accuracy) и долю токенов, обрабатываемых большой моделью. Затем оценивали экономию вычислительных ресурсов, выраженную в процентах снижения нагрузки. Результаты показали, что при сохранении более 90 % производительности можно уменьшить использование больших моделей до 25‑43 % токенов, что приводит к экономии 41‑67 % вычислительных ресурсов.
+**Исходная аннотация (EN):**
+
+We present Entropy Adaptive Decoding (EAD), a novel approach for efficient language model inference that dynamically switches between different-sized models based on prediction uncertainty. By monitoring rolling entropy in model logit distributions, our method identifies text regions where a smaller model suffices and switches to a larger model only when prediction uncertainty exceeds a threshold. Unlike speculative decoding approaches that maintain perfect output fidelity through verification, EAD accepts controlled output divergence in exchange for computational efficiency. Our experiments on the MATH benchmark demonstrate remarkable efficiency gains across different model families. Using the LLaMA family, we maintain 96.7\% of the 11B model's performance (50.4\% vs 52.1\%) while using it for only 43\% of tokens, decreasing computational cost by 41.5\%. These gains become more pronounced with larger size differentials in the Qwen family, where we achieve 92.9\% of the 14B model's performance (74.3\% vs 80.0\%) while using it for just 25\% of tokens, decreasing computational cost by 67\%. The consistency of these results across model pairs suggests that language model computation can be significantly optimized by selectively deploying model capacity based on local generation complexity. Our findings indicate that current approaches to model inference may be unnecessarily conservative in their pursuit of perfect output fidelity, and that accepting minor performance trade-offs can enable dramatic reductions in computational costs.
+
 
 ## AdaSD: Adaptive Speculative Decoding for Efficient Language Model Inference
 http://arxiv.org/abs/2512.11280v2
