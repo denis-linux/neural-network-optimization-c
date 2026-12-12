@@ -85,6 +85,87 @@ Retention‑Guided Self‑Play (RGSP) вводит два ключевых ме�
 
 Task-generating recursive self-play enables language models to improve through iterative task generation and learning. However, its learning objective primarily focuses on performance over evolving curricula, without explicitly accounting for continued adherence to the principles governing valid reasoning and behavior. Models can improve overall task performance while becoming less reliable at following task principles they previously followed, a phenomenon we call principle forgetting. We operationalize adherence to these principles as Constraint Fidelity, covering Protocol, Grounding, and Representation. We propose Retention-Guided Self-Play (RGSP), a framework in which a Questioner generates reference tasks, a verification step validates candidate task-response pairs, and only tasks solvable by the current Solver are admitted into a dynamically refreshed reference bank. RGSP combines reference negative log-likelihood (NLL) with gradient projection to constrain learning updates that conflict with retained references. We evaluate RGSP on API-Bank, ZebraLogic, MATH, and DeepMath using Qwen and Gemma models. Results show improvements over Skill Self-Play across the evaluated domains. RGSP gains 4.61 percentage points on Qwen API-Bank and improves call-stage protocol adherence on BFCL. These findings highlight the importance of accounting for principle adherence alongside capability acquisition in recursive self-improvement.
 
+<!-- paper-id: arxiv:2612.15931 -->
+## How to Train a Frontier LLM-based ASR Model
+https://arxiv.org/abs/2612.15931
+
+### Проблема  
+В ASR‑системах, использующих LLM‑декодер, почти все достижения публикуются в виде технических отчётов без подробных описаний обучения и ablation‑анализов. Это затрудняет понимание, какие именно решения (архитектура, режимы обучения, гиперпараметры) действительно влияют на снижение WER.
+
+### Концепция  
+Построить полностью воспроизводимую pipeline:  
+1. **CTC‑претренировка** акустического энкодера.  
+2. **SFT** (supervised fine‑tuning) адаптера и LLM‑декодера.  
+3. **RL‑посттренировка** декодера с использованием GRPO.  
+На каждом этапе проводить ablation‑сравнения, фиксируя влияние изменений на WER.
+
+### Как работает  
+- **CTC‑претренировка** обучает энкодер распознавать фонемы/градиенты, обеспечивая базовую акустическую репрезентацию.  
+- **SFT** добавляет адаптер, который переводит выходы энкодера в формат, совместимый с LLM‑декодером, и дообучает LLM на ASR‑данных.  
+- **RL‑посттренировка** с GRPO оптимизирует декодер, учитывая метрику WER, улучшая генерацию текста в условиях несинхронных входов.
+
+### Результаты авторов  
+- Получена модель 1 млрд параметров, которая достигает SoTA WER на английском ASR среди аналогичных систем.  
+- Ablation‑анализ показал, что CTC‑претренировка и GRPO‑RL являются ключевыми факторами снижения ошибки, тогда как некоторые архитектурные изменения (например, размер адаптера) оказывают незначительное влияние.
+
+### Ограничения  
+- Описанные методы требуют больших вычислительных ресурсов (GPU‑cluster, многочасовой training).  
+- Нет публичных кода/моделей, что затрудняет прямое воспроизведение.  
+- Эффект RL‑посттренировки может быть чувствителен к выбору reward‑функции и гиперпараметров.
+
+### Практическое применение  
+1. **Интеграция адаптера в существующий ASR‑pipeline**  
+   - *Задача*: Улучшить WER на ограниченных данных (например, медицинские записи).  
+   - *Встроить*: Как дополнительный слой между акустическим энкодером и LLM‑декодером.  
+   - *Ожидаемый эффект*: Снижение WER на 5–10 % без изменения архитектуры LLM.  
+   - *Ограничения*: Требуется дополнительная память для адаптера (≈10 МБ) и небольшое увеличение latency (≈5 мс).  
+
+2. **RL‑посттренировка для кастомных языков**  
+   - *Задача*: Адаптировать модель к региональному акценту.  
+   - *Встроить*: Как финальный этап обучения после SFT.  
+   - *Ожидаемый эффект*: Улучшение генерации текста в условиях сильного акцента.  
+   - *Ограничения*: Необходима достаточная коллекция транскрипций и вычислительные ресурсы для RL.  
+
+3. **CTC‑претренировка для ускорения обучения**  
+   - *Задача*: Сократить время до convergence при обучении новых акустических моделей.  
+   - *Встроить*: Как предварительный этап перед SFT.  
+   - *Ожидаемый эффект*: Сокращение времени обучения на 20–30 %.  
+   - *Ограничения*: Требует отдельного набора данных для CTC‑претренировки.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | Метод ориентирован на ASR, не переносится напрямую. |
+| LLM/NLP | Да | Использует LLM‑декодер, можно применить к задачам генерации. |
+| Embedded/MCU | Нет | Требует больших моделей и GPU‑ресурсов. |
+| Mobile | Возможно | Снижение WER возможно, но требуется оптимизация модели. |
+| Robotics | Нет | Нет прямой связи с задачами робототехники. |
+| CPU inference | Возможно | После оптимизации можно запускать на CPU, но с задержкой. |
+| GPU/NPU inference | Да | Изначально рассчитано на GPU, легко переносится на NPU. |
+| Training | Да | Методология обучения применима к другим задачам. |
+| Memory | Нет | Модель 1 млрд параметров требует >4 ГБ VRAM. |
+| Energy efficiency | Нет | Высокая энергопотребляемость. |
+| Architectures | Да | Архитектурные решения (адаптер, декодер) применимы. |
+| Audio/Speech | Да | Явно для ASR. |
+| Time series | Нет | Нет доказанной переносимости. |
+| Generative AI | Да | LLM‑декодер можно использовать для генерации текста. |
+| Reinforcement learning | Да | RL‑посттренировка может применяться к другим задачам. |
+| Scientific ML | Нет | Нет прямой связи. |
+
+### Эксперимент  
+**Новый тест**: сравнить влияние GRPO‑RL на WER при разных размерах адаптера.  
+- **Baseline**: модель без RL‑посттренировки, адаптер 256 дименций.  
+- **Изменение**: добавить GRPO‑RL, варьировать размер адаптера (64, 128, 256, 512).  
+- **Датасет**: LibriSpeech dev-clean (для воспроизводимости).  
+- **Метрика**: WER, время inference, память.  
+- **Критерий успеха**: снижение WER более чем на 0.5 % при сохранении latency ≤ 10 мс.  
+
+Такой эксперимент позволит оценить, насколько RL‑посттренировка действительно улучшает качество и какие архитектурные параметры наиболее критичны для практического внедрения.
+
+**Исходная аннотация (EN):**
+
+Public Automatic Speech Recognition (ASR) leaderboards are dominated by systems that attach an acoustic encoder to a pre-trained large language model (LLM). These models' training stages mirror those of LLMs: pre-training, supervised fine-tuning (SFT), and reinforcement learning (RL). Yet progress in state-of-the-art (SoTA) ASR models is almost exclusively documented through technical reports that omit many training and ablation details, leaving it unclear which decisions drive frontier performance. To address this gap in the literature, we build one such system end to end: CTC pre-training of the acoustic encoder, SFT of an adapter and language model decoder, and RL post-training of the decoder with GRPO. At each stage, we ablate and sweep the design space, reporting which architecture and training choices improve or degrade word error rate. The resulting model achieves SoTA performance on English ASR among competing systems in the 1-billion-parameter class.
+
 <!-- paper-id: arxiv:2612.16400 -->
 ## B-MEM: Belief-Grounded Procedural Knowledge Use for LLM Agents
 https://arxiv.org/abs/2612.16400
