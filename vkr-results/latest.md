@@ -1,8 +1,61 @@
 # Neural Network Research Searcher
-2026-12-12T13:42:14
+2026-12-12T13:42:44
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 69), ('pending', 70)]
+[('analyzed', 70), ('pending', 69)]
+
+## The Role of Nuclear Energy in Sustainable Development and Energy Security: A Review
+https://doi.org/10.51244/ijrsi.2026.1311000203
+
+### Проблема  
+Нуклеарная энергия рассматривается как источник низкоуглеродного электроэнергии, но остаются серьёзные вопросы безопасности, утилизации радиоактивных отходов, общественного восприятия и высоких инвестиций.
+
+### Концепция  
+Авторский обзор систематически анализирует литературу (PRISMA) по теме роли ядерной энергии в устойчивом развитии и энергетической безопасности, выделяя ключевые темы и пробелы в исследованиях.
+
+### Как работает  
+Сбор данных из Scopus (август 2026) → 82 публикации → классификация: 43 ядра, 22 поддержки, 17 исключено. Извлечены метаданные (год, фокус, темы, методы) и тематически синтезированы результаты.
+
+### Результаты авторов  
+- Ядерная энергия способна обеспечить низкоуглеродную и надёжную электроэнергию.  
+- Основные барьеры: безопасность, управление отходами, общественное принятие, капитальные затраты.  
+- Акцент на передовых реакторах, SMR, ядерном водороде и термоядерном синтезе, но их готовность к развертыванию различна.  
+- Недостаточная интеграция экологических, технологических, экономических и социальных аспектов.
+
+### Ограничения  
+- Отсутствие эмпирических данных о реальных внедрениях; выводы основаны на литературе.  
+- Возможная публикационная смещённость (только англоязычные работы).  
+- Нет количественной оценки влияния на энергетическую безопасность.
+
+### Практическое применение  
+Результаты могут использоваться при формировании политики, инвестиционных стратегий и приоритетов исследований в области ядерной энергетики и её интеграции с возобновляемыми источниками.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Неясно | Обзор не затрагивает компьютерное зрение. |
+| LLM/NLP | Неясно | Нет упоминаний NLP‑технологий. |
+| Embedded/MCU | Нет | Ядерная энергетика не связана с микроконтроллерами. |
+| Mobile | Нет | Нет мобильных аспектов. |
+| Robotics | Нет | Не рассматриваются роботы. |
+| CPU inference | Нет | Не относится к вычислительным задачам. |
+| GPU/NPU inference | Нет | Нет упоминаний GPU/NPU. |
+| Training | Нет | Обзор не посвящён обучению моделей. |
+| Memory | Нет | Не затрагивается память. |
+| Energy efficiency | Да | Ядерная энергия как источник энергоэффективной электроэнергии. |
+| Architectures | Возможно | Упоминаются различные реакторные архитектуры (SMR, fusion). |
+| Audio/Speech | Нет | Не рассматриваются аудио‑технологии. |
+| Time series | Нет | Нет анализа временных рядов. |
+| Generative AI | Нет | Не упоминается генеративный ИИ. |
+| Reinforcement learning | Нет | Нет упоминаний RL. |
+| Scientific ML | Нет | Обзор не посвящён машинному обучению. |
+
+### Эксперимент  
+В данном исследовании экспериментальных данных нет; все выводы основаны на систематическом обзоре существующей литературы.
+**Исходная аннотация (EN):**
+
+Nuclear energy is increasingly discussed as a source of low-carbon electricity and a contributor to sustainable development and energy security. However, concerns about safety, radioactive waste, accidents, public acceptance, and long-term management remain significant. This study conducted a systematic literature review guided by the Preferred Reporting Items for Systematic Reviews and Meta-Analyses (PRISMA) framework. Literature was collected from Scopus in August 2026, covering English-language research articles and book chapters. Of the 82 references examined, 43 were classified as core studies, 22 as supporting studies, and 17 were excluded based on predefined inclusion and exclusion criteria. Data were extracted on publication year, study focus, nuclear-energy themes, sustainability and energy-security dimensions, methods, and major findings. The selected literature was synthesised thematically. The findings indicate that nuclear energy can support low-carbon energy systems and reliable electricity supply. However, safety, waste management, public acceptance, and high investment requirements continue to pose challenges. Growing research attention focuses on advanced reactors, small modular reactors (SMRs), nuclear hydrogen, and fusion, although these technologies differ in their maturity and readiness for deployment. The review identifies limited integration of environmental, technological, economic, and social dimensions as a key research gap. Nuclear energy’s contribution to sustainable development and long-term energy security depends on safe, responsible, and well-planned development. Future research should address integrated energy systems, waste management, public participation, advanced technologies, and nuclear–renewable energy integration
+
 
 ## Fine-Tuned or Just Prompted? Pitfalls in Evaluating Reasoning Compression for Small Language Models
 http://arxiv.org/abs/2612.09347v1
