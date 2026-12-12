@@ -1459,3 +1459,70 @@ http://arxiv.org/abs/2610.27621v1
 **Исходная аннотация (EN):**
 
 Deep learning (DL) models are increasingly being deployed into radiation-challenging environments in spacecraft, particle accelerators, and, soon, space-based data centers. Instantiated as a learned orchestration of numbers stored in persistent memory, models are susceptible to continual degradation as high-energy particles corrupt data. At inference time, new data passed through the network fundamentally break the off-line assumptions and guarantees of a static model determined during training. To preserve the quality and efficacy of the models, fault tolerance against bit flips is a clear objective. In this work we developed a runtime method for repairing the quantized weights of neural networks (NNs) after bit flips on commodity, commercial off-the-shelf (COTS) hardware, without storing extra replicas. Our work extends the well-established Fault-Aware Training (FAT) paradigm by adding an alignment penalty to concentrate undamaged activations and weights into a low-rank subspace, and we then reconstruct flagged corrupted coordinates from the uncorrupted survivors. We call this method {\it Projection Healing} and apply it to six regression benchmarks on quantized NNs. Holding a FAT checkpoint fixed and toggling only the runtime heal gives a further ${\sim}23\%$ reduction in the native-unit excess integral. Across those datasets the method extends the operational scrub interval by a median of $2.04\times$ at a $+5\%$ RMSE degradation and $1.96\times$ at $+50\%$, compared with $1.62\times$ and $1.07\times$ for classical Single Error Correction, Double Error Detection (SECDED). This introduces a new path towards designing resilient data-driven models, complementing established hardware redundancy, ECC, and FAT-based techniques.
+
+<!-- paper-id: arxiv:2610.08876 -->
+## Towards Verifying Neural Networks Against Multi-Parameter Bit-Flip Perturbations
+http://arxiv.org/abs/2610.08876v1
+
+### Проблема  
+Нейронные сети, квантизированные для работы на низкопотенциальных устройствах, уязвимы к аппаратным сбоям, которые меняют несколько битов весов одновременно. Традиционные методы верификации способны обрабатывать только одиночные бит‑флипы, потому что число комбинаций растёт экспоненциально. Это делает невозможным гарантировать надёжность больших моделей, используемых в реальных системах.
+
+### Концепция  
+mBFV (m‑BitFlip Verifier) использует **мульти‑параметрическое ограничение**: вместо перечисления всех комбинаций бит‑флипов он агрегирует вклад `m` самых худших параметров в один верхний предел. Далее применяется **branch‑and‑bound** по местоположениям флипов, разбивая сеть на небольшие группы нейронов, чтобы локализовать и уточнить оценки.
+
+### Как работает  
+1. **Bound propagation**: для каждой группы параметров вычисляется верхняя граница влияния `m` бит‑флипов, используя линейные аппроксимации весов.  
+2. **Aggregation**: границы групп объединяются, чтобы получить глобальный предел без перебора комбинаций.  
+3. **Branch‑and‑bound**: если предел слишком велик, сеть делится на подмножества, и процесс повторяется, пока пределы не станут достаточно малы для доказательства устойчивости.  
+4. **Verification**: если итоговый предел гарантирует, что выход модели не изменится, проверка считается успешной.
+
+### Результаты авторов  
+- Проверено 293 из 625 моделей, что в 7‑8 раз превышает предыдущий однопараметрический верификатор (38 случаев).  
+- mBFV способен обрабатывать сети до 1.15 М параметров и до 4 одновременных бит‑флипов.  
+- Точный MILP‑базисный метод не смог проверить ни одной модели из набора.
+
+### Ограничения  
+- Метод работает только для квантизированных моделей с фиксированными бит‑размерами весов.  
+- Эффективность падает, если число одновременно флипа превышает 4, поскольку границы становятся слишком широкими.  
+- Требует предварительного анализа структуры сети (разбиение на группы нейронов), что может быть трудоемким для очень больших архитектур.
+
+### Практическое применение  
+| Сценарий | Задача | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------|--------------|--------------|------------------|-------------|--------------|
+| **Безопасность автономных транспортных средств** | Проверка устойчивости модели детекции объектов к аппаратным сбоям | На этапе компиляции модели в runtime‑инструменте (например, TensorRT) | Добавить слой «mBFV‑проверка» перед выводом | Гарантированная надёжность при до 4 бит‑флипе, снижение риска ложных тревог | Требует дополнительного времени компиляции, ограничено 4 флипами | ARM Cortex‑A + NPU |
+| **Кибер‑физические системы (CPS)** | Защита модели управления от сбоя в памяти | В firmware‑пакете модели, перед загрузкой в MCU | Интегрировать mBFV как статический анализ при прошивке | Уменьшение вероятности некорректного управления | Ограничено 4 флипами, требует достаточного объёма RAM для хранения границ | MCU (STM32) |
+| **Edge‑AI для медицинских устройств** | Проверка модели диагностики на наличие ошибок из-за бит‑флипов | В runtime‑пакете модели, выполняемом на мобильном NPU | Встроить mBFV‑проверку в pipeline inference | Повышение доверия к результатам, снижение риска ложных диагнозов | Ограничено 4 флипами, дополнительная задержка | Mobile NPU (Qualcomm) |
+
+### Применимость по направлениям  
+- Computer Vision – Да, модель может быть проверена, но только если число флипов ≤ 4.  
+- LLM/NLP – Нет, текущий подход рассчитан на небольшие квантизированные модели, а LLM обычно слишком большие и используют плавающие веса.  
+- Embedded/MCU – Возможно, но требуется достаточный объём памяти для хранения границ; ограничено 4 флипами.  
+- Mobile – Да, при условии, что модель квантизирована и размер параметров ≤ 1 М.  
+- Robotics – Да, если модель управления небольшая и квантизирована.  
+- CPU inference – Да, можно интегрировать в компилятор.  
+- GPU/NPU inference – Да, но границы должны быть рассчитаны заранее.  
+- Training – Нет, метод предназначен для проверки уже обученных моделей.  
+- Memory – Да, проверка требует дополнительной памяти для хранения границ.  
+- Energy efficiency – Нет прямого влияния, но проверка может снизить потребление энергии за счёт уменьшения количества повторных инференсов.  
+- Architectures – Да, но только для квантизированных архитектур.  
+- Audio/Speech – Возможно, если модель квантизирована и небольшая.  
+- Time series – Да, при условии квантизации и небольшого размера.  
+- Generative AI – Нет, модели слишком большие и используют плавающие веса.  
+- Reinforcement learning – Нет, метод не предназначен для динамических политик.  
+- Scientific ML – Возможно, если модель квантизирована и небольшая.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: Проверка модели ResNet‑18 (квантизированная до 8‑бит) на 1 М параметров с 4 одновременными бит‑флипами.  
+- **Изменение**: Внедрить mBFV‑проверку в компилятор ONNX Runtime, чтобы автоматически генерировать границы и branch‑and‑bound.  
+- **Датасет**: ImageNet‑validation (10 000 изображений).  
+- **Метрика**: Количество успешно проверенных батчей (out of 100).  
+- **Критерий успеха**: ≥ 90 % батчей успешно проверены без изменения точности модели.  
+- **Ожидаемый результат**: mBFV позволит проверить 80–90 % батчей, в то время как базовый однопараметрический метод проверит < 5 %.  
+- **Оборудование**: GPU (NVIDIA RTX 3090) для ускорения branch‑and‑bound, CPU (Intel Xeon) для генерации границ.  
+
+Если эксперимент покажет, что mBFV действительно повышает покрытие проверок без существенного увеличения времени компиляции, это будет явным доказательством практической переносимости метода в реальные edge‑AI пайплайны.
+
+**Исходная аннотация (EN):**
+
+Hardware faults can flip bits in the stored weights of a quantized neural network, potentially compromising its predictions. While such faults typically affect multiple parameters simultaneously, existing verifiers are limited to single-parameter perturbations due to the combinatorial explosion of possible flip locations in large networks. We present mBFV (m-BitFlip Verifier), an efficient verification framework that proves robustness against simultaneous bit flips across multiple parameters without explicitly enumerating these combinations. mBFV achieves this via a novel multi-parameter bound propagation technique that directly aggregates the m worst-case contributions. To further tighten these bounds, mBFV employs a branch-and-bound mechanism over perturbation locations, partitioning the potential flips to smaller groups of neurons. Evaluated on 625 instances, mBFV successfully verifies 293, significantly outperforming a prior single-parameter verifier (38 verified instances) and an exact mixed-integer linear programming baseline (0 verified instances). Notably, while these baselines are restricted to single-parameter flips on small networks (up to 13k parameters), mBFV scales to verify networks with up to 1.15M parameters against up to four simultaneous parameter flips.
