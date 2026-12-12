@@ -1,5 +1,94 @@
 # Research archive
 
+<!-- paper-id: arxiv:2609.35260 -->
+## Latency and accuracy tradeoffs in Spiking Neural Networks
+http://arxiv.org/abs/2609.35260v1
+
+### Проблема  
+Spiking Neural Networks (SNN) часто рассматриваются как энергоэффективный вариант для распознавания голосовых команд, но их задержка (latency) остаётся недостаточно изученной. Предполагается, что многотаймпровый характер SNN делает их медленнее, чем квантованные нейронные сети (QNN), однако это не всегда так. Необходимо понять, как управлять задержкой и точностью одновременно.
+
+### Концепция  
+Предлагается **Pipeline Delay Search** – метод, который выбирает задержку (delay) для каждой слоя SNN, балансируя прирост точности и увеличение латентности. Далее используется **spike‑based quantization‑aware training** и настройка порогов возбудимости и начальных мембранных потенциалов, чтобы адаптировать сеть к выбранным задержкам. Весь процесс реализован в рамках фреймворка **Falcon**.
+
+### Как работает  
+1. **Анализ перекрытия** – вычисление, насколько можно параллельно выполнять слои на уровне таймстепов.  
+2. **Pipeline Delay Search** – перебор возможных задержек для каждого слоя, оценка влияния на точность и латентность.  
+3. **Квантованное обучение** – обучение сети с учётом выбранных задержек, чтобы минимизировать ошибку, возникающую из‑за неизменяемых спайков.  
+4. **Тонкая настройка порогов** – ограничение количества спайков, чтобы контролировать энергию и время выполнения.  
+5. **Маппинг на вычислительный ин‑мемори** – распределение вычислений по ядрам с общим цифровым движком.
+
+### Результаты авторов  
+- На датасетах **GSCV2** и **SSC** достигнуты точности **96.31 %** и **83.02 %**.  
+- Моделируемая латентность сети: **119.64 µs** (GSCV2) и **124.00 µs** (SSC).  
+- Показано, что SNN могут выполнять больше вычислений за меньшее время, а увеличение ожидания может ухудшить как скорость, так и точность.
+
+### Ограничения  
+- Оценка основана на моделировании, а не на реальном измерении на целевых платформах.  
+- Требуется сложный поиск задержек и дополнительное обучение, что увеличивает время разработки.  
+- Эффективность зависит от конкретной архитектуры ин‑мемори и доступных цифровых движков.
+
+### Практическое применение  
+1. **Встраиваемые голосовые ассистенты**  
+   - *Задача*: распознавание команд в реальном времени.  
+   - *Встроить*: слой классификации SNN в качестве последнего блока, заменив традиционный QNN.  
+   - *Изменить*: добавить Pipeline Delay Search для оптимизации латентности до < 150 µs.  
+   - *Ожидаемый эффект*: уменьшение задержки на 20‑30 %, сохранение точности > 95 %.  
+   - *Ограничения*: требуется MCU/ARM с поддержкой ин‑мемори, ограничение памяти до 512 KB.  
+
+2. **Edge‑AI датчики для промышленного мониторинга**  
+   - *Задача*: распознавание звуковых сигналов (пищание, треск).  
+   - *Встроить*: SNN как часть pipeline обработки аудио, заменив CPU‑интенсивный слой.  
+   - *Изменить*: настроить пороги возбудимости для снижения энергопотребления.  
+   - *Ожидаемый эффект*: снижение энергопотребления на 40 % при сохранении точности > 80 %.  
+   - *Ограничения*: требуется NPU/CPU с поддержкой спайковых операций, задержка до 200 µs допустима.  
+
+3. **Мобильные приложения распознавания речи**  
+   - *Задача*: офлайн‑распознавание коротких команд.  
+   - *Встроить*: SNN в качестве ускорителя, подключённого к мобильному NPU.  
+   - *Изменить*: использовать bounded tuning для ограничения количества спайков.  
+   - *Ожидаемый эффект*: уменьшение энергопотребления на 25 % и задержки до 100 µs.  
+   - *Ограничения*: мобильный NPU должен поддерживать кастомные спайковые операции, память до 1 GB.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|------------------------------|--------|
+| Computer Vision | Нет | Исследование ориентировано на аудио, без доказательств для CV. |
+| LLM/NLP | Нет | Нет данных о применении к языковым моделям. |
+| Embedded/MCU | Возможно | Требуется поддержка ин‑мемори и цифровых движков, но возможна интеграция. |
+| Mobile | Возможно | Возможна интеграция с мобильными NPU, но требуется экспериментальная проверка. |
+| Robotics | Нет | Нет упоминаний о робототехнике. |
+| CPU inference | Да | SNN можно реализовать на CPU с поддержкой спайков, но требуется дополнительная оптимизация. |
+| GPU/NPU inference | Да | GPU/NPU могут ускорить спайковые операции, но необходимо проверить совместимость. |
+| Training | Да | Требуется обучение с учётом задержек, но это возможно. |
+| Memory | Да | SNN обычно используют небольшую память, но требуется хранение параметров и порогов. |
+| Energy efficiency | Да | Основная цель исследования – энергоэффективность. |
+| Architectures | Да | Предложен новый подход к архитектуре SNN. |
+| Audio/Speech | Да | Исследование конкретно для распознавания голосовых команд. |
+| Time series | Да | Аудио является временным сигналом, подход применим. |
+| Generative AI | Нет | Нет доказательств генеративных возможностей. |
+| Reinforcement learning | Нет | Нет упоминаний о RL. |
+| Scientific ML | Нет | Нет данных о применении в научных задачах. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: традиционный QNN (бит‑сериальный) на той же архитектуре ин‑мемори.  
+- **Изменение**: внедрить Falcon‑оптимизированный SNN с Pipeline Delay Search.  
+- **Датасет**: GSCV2 (голосовые команды) + синтетический набор с шумом.  
+- **Метрики**:  
+  - *Latency* (µs) – время до получения результата.  
+  - *Accuracy* (процент) – точность классификации.  
+  - *Energy* (мкДж) – энергия на один запрос, измеренная на реальном устройстве.  
+- **Критерий успеха**:  
+  - Увеличение точности не более чем на 1 % по сравнению с baseline.  
+  - Снижение латентности минимум на 20 %.  
+  - Снижение энергопотребления минимум на 15 %.  
+
+Если результаты не достигают этих порогов, то вывод: перенос не обоснован для данной платформы.
+
+**Исходная аннотация (EN):**
+
+Spiking neural networks are attractive for low-power speech command recognition, yet their latency has received far less attention than their energy efficiency, and their multi-timestep execution is widely assumed to make them slower than quantized neural networks. This paper challenges the assumption that more local timesteps necessarily imply higher network latency. By overlapping computation across adjacent layers at the timestep level, SNNs may complete execution in less time than comparable bit-serial QNNs. However, this overlap relies on spikes firing on incomplete inputs, and a spike once generated cannot be withdrawn, so its error persists and reduces accuracy. Waiting for more input before firing would seem to improve accuracy at the cost of reduced overlap. Yet we find and prove that this intuition fails at some layers, where even a small increase in waiting can change spike timing and downstream computation, making the network both slower and less accurate. We therefore propose a Pipeline Delay Search method which selects each layer's delay by balancing task-level accuracy gains against added network latency. We then adapt the selected configurations through spike-based quantization-aware training and bounded tuning of firing thresholds and initial membrane potentials. Together, these steps form Falcon, a framework for Fine-grained Analysis of Latency and Controlled firing which systematically analyzes and optimizes SNN latency under a spatial analog compute-in-memory mapping with shared digital engines. We evaluate Falcon on GSCV2 and SSC, achieving competitive accuracies of 96.31 and 83.02 at modeled network-core latencies of 119.64 and 124.00us, respectively. Together, our analysis and results show that SNNs can compute more yet finish faster, and wait longer yet predict worse, highlighting why Falcon matters for both latency and accuracy.
+
 <!-- paper-id: arxiv:2610.15307 -->
 ## FENAS: A Few-Shot Meta-Ensembling Framework for Efficient Neural Architecture Search with Synergized Zero-Cost Proxies
 http://arxiv.org/abs/2610.15307v1
