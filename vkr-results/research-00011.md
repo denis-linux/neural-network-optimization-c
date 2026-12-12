@@ -702,6 +702,80 @@ http://arxiv.org/abs/2606.24477v2
 
 Video large language models (LLMs) are often constrained by computation and memory budgets, leading them to use reduced frame rates and spatial resolutions, which may cause them to miss critical information for question answering (QA). A practical and efficient solution is a two-stage paradigm: first perform coarse video understanding to localize relevant segments, and then re-watch these segments at higher temporal or spatial fidelity. In this paper, we present video-SALMONN-R$^3$, the first end-to-end video-LLM that enables re-watch through reinforcement learning without relying on chain-of-thought (CoT) cold-start. This design removes the need for costly CoT data annotations and avoids CoT-based supervised fine-tuning (SFT), which can otherwise degrade the pretrained video understanding abilities. To address the mismatch between the reasoning-first behavior induced by re-watch and the answer-first tendency of pretrained video-LLMs, we propose a re-answer strategy, in which the model first produces a direct answer in the first watch and then refines it after re-watching. Finally, to improve question adherence during re-watching, we propose a re-ask mechanism that re-injects the query when revisiting localized segments. Experimental results show that video-SALMONN-R$^3$ consistently outperforms both the base model and the QA-SFT baseline, while surpassing prior re-watch-based approaches with significantly lower computational cost. Code, models, and data will be publicly released upon acceptance.
 
+<!-- paper-id: arxiv:2605.26584 -->
+## O-MARC: Omni Memory-Augmented Compression Distillation for Efficient Video Understanding
+http://arxiv.org/abs/2605.26584v1
+
+### Проблема  
+Мультимодальные LLM‑модели требуют обработки длинных последовательностей токенов, что приводит к высоким затратам памяти и времени инференса. При этом существующие бенчмарки не изолируют взаимодействие аудио‑визуальных сигналов, особенно в пользовательском контенте с шумом.
+
+### Концепция  
+**OMAC** – безобучаемый компрессор, сохраняющий ключевые визуальные «памятные» токены и временно‑коррелированные аудио‑якоря.  
+**O‑MARC** – фреймворк дистилляции, обучающий компактную модель на уже сжатых мультимодальных контекстах, тем самым повышая устойчивость к потере информации.
+
+### Как работает  
+1. **OMAC**:  
+   - Выделяет наиболее информативные визуальные токены (например, ключевые кадры) и сохраняет их в памяти.  
+   - Сохраняет аудио‑якоря, привязанные к временным меткам, чтобы модель могла «переходить» между аудио‑ и визуальными сегментами.  
+   - Удаляет остальные токены, уменьшая размер входа.  
+2. **O‑MARC**:  
+   - Использует сжатый контекст как «источник» для обучения более компактной модели через distillation.  
+   - Переобучает модель на сохранённых токенах, сохраняя при этом качество понимания аудио‑визуальных вопросов.
+
+### Результаты авторов  
+- На Qwen2.5‑Omni‑3B:  
+  - Средний балл по четырём бенчмаркам: **45.8** (O‑MARC) vs. **44.1** (полный токен) vs. **41.0** (OmniZip).  
+  - Снижение латентности: **34.6 %** (1.53× ускорение).  
+  - Снижение памяти: **34.7 %** по сравнению с полным токен‑инференсом.  
+
+### Ограничения  
+- Оценка проведена только на одной модели (Qwen2.5‑Omni‑3B).  
+- Нет данных о влиянии на более крупные модели или на другие мультимодальные задачи.  
+- Эффективность в реальном времени и на мобильных/embedded платформах не проверена.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Видеоконтент‑проверка** (проверка наличия аудио‑визуальных доказательств) | Слой предварительной обработки видео‑текста | Внедрить OMAC для сокращения токенов до 66 % | Сокращение времени инференса на 30 % без потери точности | Требует предварительной сегментации кадров | ARM CPU + NPU |
+| **Интерактивные обучающие приложения** (опросы по видео) | Runtime модели LLM | Использовать O‑MARC‑distilled модель | Уменьшение потребления памяти до 35 % | Не протестировано на мобильных NPU | Mobile GPU/NPU |
+| **Кибербезопасность видео‑аналитики** (проверка аутентичности аудио‑визуальных связей) | Пайплайн анализа видео | Добавить OMAC‑сжатие перед классификацией | Быстрый отклик (≤ 200 мс) | Неизвестно, как работает с шумными аудио‑сигналами | Edge‑устройства с ARM CPU |
+
+### Применимость по направлениям  
+- Computer Vision – **Да** – OMAC сохраняет ключевые визуальные токены.  
+- LLM/NLP – **Да** – метод работает с токенами LLM.  
+- Embedded/MCU – **Возможно** – требуется оценка памяти и вычислений.  
+- Mobile – **Возможно** – зависит от поддержки NPU/CPU.  
+- Robotics – **Неясно** – не проверено на реальном времени.  
+- CPU inference – **Да** – снижает нагрузку на CPU.  
+- GPU/NPU inference – **Да** – уменьшает объём данных, обрабатываемых GPU/NPU.  
+- Training – **Нет** – OMAC безобучаемый, O‑MARC требует distillation.  
+- Memory – **Да** – уменьшает потребление памяти.  
+- Energy efficiency – **Возможно** – меньше вычислений → меньше энергии.  
+- Architectures – **Да** – совместим с существующими LLM‑архитектурами.  
+- Audio/Speech – **Да** – сохраняет аудио‑якоря.  
+- Time series – **Неясно** – не проверено на чисто временных данных.  
+- Generative AI – **Нет** – метод ориентирован на QA, не на генерацию.  
+- Reinforcement learning – **Нет** – не применимо.  
+- Scientific ML – **Возможно** – может использоваться для анализа экспериментальных видео.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: полная инференция Qwen2.5‑Omni‑3B на UGC‑AVQA.  
+- **Изменение**: применить OMAC + O‑MARC distillation.  
+- **Датасет**: 200 видео из UGC‑AVQA, дополнительно 50 шумных видео (случайный аудио‑шум).  
+- **Метрики**:  
+  - Accuracy (QA),  
+  - Latency (ms),  
+  - Memory footprint (MiB),  
+  - Energy consumption (мВт·ч) на ARM Cortex‑A55.  
+- **Критерий успеха**: улучшение точности ≥ 1 % при снижении латентности и памяти ≥ 25 %.  
+
+Если результаты не достигают критериев, метод не считается переносимым на целевую платформу.
+
+**Исходная аннотация (EN):**
+
+Omnimodal large language models enable unified audio video understanding, but long joint token sequences make inference costly, and existing benchmarks do not fully isolate audio visual association in noisy user generated videos. We introduce UGC-AVQA, a public UGC benchmark with 1,000 videos and 4,816 QA pairs, where an audio removal test ensures that benchmark questions require both acoustic and visual evidence. To reduce inference cost, we propose OMAC, a training free plug in compression method that preserves salient visual memory and temporally grounded audio anchors. To further make compact models robust to compressed inputs, we introduce O-MARC, a compression distillation framework for learning with memory compressed multimodal contexts. On Qwen2.5-Omni-3B, O-MARC improves the average score across four benchmarks to 45.8, outperforming full token inference at 44.1 and OmniZip at 41.0. OMAC also keeps inference efficient, reducing latency by 34.6\% (1.53$\times$ speedup) and memory by 34.7\% compared with full token inference.
+
 <!-- paper-id: arxiv:2604.10060 -->
 ## Mosaic: Cross-Modal Clustering for Efficient Video Understanding
 http://arxiv.org/abs/2604.10060v1
