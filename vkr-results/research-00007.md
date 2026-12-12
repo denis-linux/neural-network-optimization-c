@@ -1,5 +1,97 @@
 # Research archive
 
+<!-- paper-id: arxiv:2612.09505 -->
+## Efficient Inference-Time Scaling for Text-to-Image Flow Models
+http://arxiv.org/abs/2612.09505v1
+
+### Проблема  
+Текст‑к‑изображению (T2I) модели используют inference‑time scaling (ITS) – генерируют несколько кандидатов с разными шумовыми семенами и выбирают лучший. Это дорого: каждый кандидат полностью денойзится и декодируется VAE, прежде чем можно оценить его соответствие запросу. Кроме того, существующие верификаторы плохо оценивают сложные композиционные запросы, которые именно требуют ITS.
+
+### Концепция  
+Fortuna снижает затраты ITS, оценивая кандидаты в латентном пространстве до полного денойзинга.  
+1. **Early‑latent estimation** – на раннем шаге денойзинга предсказывается чистый латент.  
+2. **Latent‑space verifier** – лёгкий маппер преобразует латент в формат, пригодный для существующего image‑verifier (на базе CLIP), обученного на синтетических «тяжёлых» негативных примерах.  
+3. **Two variants**  
+   - **Fortuna‑P**: параллельная оценка всех кандидатов.  
+   - **Fortuna‑S**: последовательная оценка с ранним выходом, если кандидат превышает порог.  
+Только выбранный кандидат полностью денойзится и декодируется.
+
+### Как работает  
+1. Генерируются N кандидатов (разные шумовые семена).  
+2. На шаге `t` (ранний) каждый кандидат преобразуется в латент `z_t`.  
+3. Маппер `M` переводит `z_t` в формат, пригодный для CLIP‑верификатора `V`.  
+4. `V` выдаёт score `s_i` для каждого кандидата.  
+5. Вариант P: берётся `i* = argmax s_i`.  
+   Вариант S: берётся первый `i` с `s_i > θ`.  
+6. Кандидат `i*` полностью денойзится до `t=0` и декодируется VAE.  
+
+### Результаты авторов  
+- На FLUX.1‑dev: лёгкий верификатор превосходит 8.8 B vision‑language модель на 6.8 % по GenEval/DrawBench.  
+- Fortuna‑P и Fortuna‑S сокращают время инференса на 71 % и 90 % соответственно по сравнению с классическим ITS.  
+- Улучшение качества композиционных генераций подтверждено на GenEval и DrawBench.
+
+### Ограничения  
+- Требуется дополнительный маппер и обучение CLIP‑верификатора, что добавляет этапы подготовки.  
+- Эффективность зависит от качества early‑latent estimation; плохая аппроксимация может привести к неверному выбору.  
+- Вариант S чувствителен к порогу `θ`; слишком высокий порог может пропустить хорошие кандидаты, слишком низкий – не даст экономии.  
+- Не доказана совместимость с моделями, где латентное пространство сильно отличается от CLIP‑подхода.
+
+### Практическое применение  
+1. **Инференс‑пайплайн T2I на сервере**  
+   - *Задача*: ускорить генерацию при сохранении качества.  
+   - *Встроить*: заменить классический ITS на Fortuna‑P в раннем этапе.  
+   - *Ожидаемый эффект*: ~70 % экономии времени, без потери качества.  
+   - *Ограничения*: требуется дообучить маппер и верификатор для конкретной модели.  
+
+2. **Мобильный T2I‑приложение**  
+   - *Задача*: уменьшить энергопотребление и задержку.  
+   - *Встроить*: Fortuna‑S, остановка после первого удовлетворительного кандидата.  
+   - *Ожидаемый эффект*: до 90 % сокращения инференса, экономия батареи.  
+   - *Ограничения*: требуется небольшая GPU/CPU для раннего латентного денойзинга и маппинга; возможно, не подходит для ultra‑low‑power MCU.  
+
+3. **Интеграция в генеративный сервис (API)**  
+   - *Задача*: масштабировать сервис без увеличения затрат на GPU.  
+   - *Встроить*: Fortuna‑P как слой выбора кандидатов перед полным декодированием.  
+   - *Ожидаемый эффект*: увеличение пропускной способности сервиса.  
+   - *Ограничения*: требуется хранить несколько латентных копий, что увеличивает память.
+
+### Применимость по направлениям  
+- Computer Vision – Да, напрямую связано с генерацией изображений.  
+- LLM/NLP – Нет, метод не использует языковые модели напрямую.  
+- Embedded/MCU – Возможно, но требует достаточного вычислительного ресурса для латентного денойзинга.  
+- Mobile – Да, особенно вариант S для экономии энергии.  
+- Robotics – Нет, не рассматривается в контексте управления роботом.  
+- CPU inference – Да, латентный этап можно выполнять на CPU, но декодирование всё равно требует GPU.  
+- GPU/NPU inference – Да, основной ускоритель.  
+- Training – Нет, метод относится к инференсу.  
+- Memory – Да, экономия памяти от уменьшения количества полных декодирований.  
+- Energy efficiency – Да, особенно для мобильных устройств.  
+- Architectures – Да, можно интегрировать в пайплайны с несколькими этапами.  
+- Audio/Speech – Нет.  
+- Time series – Нет.  
+- Generative AI – Да, относится к генеративным моделям.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Нет.  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: классический ITS (полное денойзинг + декодирование всех N кандидатов).  
+- **Изменение**: Fortuna‑S с порогом `θ` = 0.65 (выбран эмпирически).  
+- **Датасет**: DrawBench с 200 композиционными запросами.  
+- **Метрика**:  
+  - *Время инференса* (среднее на запрос).  
+  - *Качество* – CLIP‑score между сгенерированным изображением и запросом.  
+- **Критерий успеха**:  
+  - Сокращение времени на ≥50 %.  
+  - CLIP‑score ≥ baseline – 0.02.  
+- **Ожидаемый результат**: Fortuna‑S уменьшит время инференса почти в 2 раза, сохранив качество, поскольку ранний отбор позволяет избежать полного декодирования «плохих» кандидатов.  
+
+Если на целевой платформе (например, мобильный NPU) ранний латентный денойзинг оказывается слишком дорогим, то перенос не обоснован – необходимо провести предварительную оценку.
+
+**Исходная аннотация (EN):**
+
+Inference-time scaling (ITS) improves text-to-image (T2I) diffusion models by generating several candidates from different noise seeds and selecting the one that best matches the prompt. However, ITS is expensive because each candidate must be fully denoised and decoded by the VAE before it can be scored. ITS is also limited by its verifier, common verifiers do not reliably score complex compositional prompts, which are the prompts where ITS is needed most. We propose Fortuna, an efficient ITS framework that addresses both problems. Fortuna estimates the clean latent at an early denoising step and scores candidates directly in the latent space, using a lightweight mapper that adapts an image verifier to latents. Only the selected candidate is fully denoised and decoded. To improve scoring, we fine-tune a CLIP-based verifier with preference-based training on synthetic data with hard negatives. Fortuna has two variants: Fortuna-P scores all candidates in parallel, and Fortuna-S scores them one by one and stops at the first candidate above a score threshold. Experiments on GenEval and DrawBench show that Fortuna improves compositional generation at a fraction of the computational cost. With FLUX.1-dev, our lightweight verifier outperforms an 8.8B vision-language verifier by 6.8%, and Fortuna-P and Fortuna-S reduce inference time by 71% and 90% compared with standard ITS.
+
 <!-- paper-id: arxiv:2610.10909 -->
 ## Power Side-Channel Membership Inference Attack on Embedded Machine Learning
 http://arxiv.org/abs/2610.10909v1
