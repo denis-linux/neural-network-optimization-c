@@ -231,6 +231,87 @@ TinyPropv2 – алгоритм динамической разреженной 
 
 This study introduces TinyPropv2, an innovative algorithm optimized for on-device learning in deep neural networks, specifically designed for low-power microcontroller units. TinyPropv2 refines sparse backpropagation by dynamically adjusting the level of sparsity, including the ability to selectively skip training steps. This feature significantly lowers computational effort without substantially compromising accuracy. Our comprehensive evaluation across diverse datasets CIFAR 10, CIFAR100, Flower, Food, Speech Command, MNIST, HAR, and DCASE2020 reveals that TinyPropv2 achieves near-parity with full training methods, with an average accuracy drop of only around 1 percent in most cases. For instance, against full training, TinyPropv2's accuracy drop is minimal, for example, only 0.82 percent on CIFAR 10 and 1.07 percent on CIFAR100. In terms of computational effort, TinyPropv2 shows a marked reduction, requiring as little as 10 percent of the computational effort needed for full training in some scenarios, and consistently outperforms other sparse training methodologies. These findings underscore TinyPropv2's capacity to efficiently manage computational resources while maintaining high accuracy, positioning it as an advantageous solution for advanced embedded device applications in the IoT ecosystem.
 
+<!-- paper-id: arxiv:2312.01653 -->
+## An End-to-End Network Pruning Pipeline with Sparsity Enforcement
+http://arxiv.org/abs/2312.01653v1
+
+### Проблема  
+Нейронные сети растут в размере и вычислительной сложности, что затрудняет их развертывание на устройствах с ограниченными ресурсами. Традиционные схемы обрезки (pruning) вмешиваются в обучение лишь на одном этапе, не учитывая взаимосвязи между инициализацией, обучением до обрезки и дообучением после неё.
+
+### Концепция  
+Предлагается **полностью интегрированный пайплайн** для обрезки, включающий:
+1. **Нестандартную инициализацию параметров** (чтобы облегчить последующее выравнивание весов).
+2. **Предобучение с учётом будущей разрежённости** (применение регуляризации или специальных loss‑функций).
+3. **Постобучение после обрезки** (fine‑tuning, чтобы восстановить потерянную точность).
+4. **Комбинация различных методов обрезки** (например, magnitude‑based, L1/L2‑regularized, structured pruning).
+
+### Как работает  
+- **Инициализация** задаёт начальные веса, которые уже склонны к разрежённости, уменьшая необходимость в сильном дообучении.
+- **Предобучение** включает регуляризацию, которая поощряет нулевые веса, но не приводит к потере общей производительности.
+- **Обрезка** производится по выбранному критерию (модуль веса, градиент и т.д.) с учётом структуры модели (слои, каналы).
+- **Постобучение** корректирует оставшиеся веса, восстанавливая точность и устраняя возможные проблемы с градиентами.
+
+### Результаты авторов  
+Авторы утверждают, что их пайплайн превосходит существующие методы по **разрежённости** и **точности**. Конкретные цифры не приведены в аннотации, поэтому точный прирост не может быть оценён без доступа к полному тексту.
+
+### Ограничения  
+- Нет публичных измерений на реальных целевых платформах (MCU, NPU, GPU).
+- Не указано, как пайплайн масштабируется на большие модели (BERT, ResNet‑152 и др.).
+- Возможны проблемы с совместимостью с существующими фреймворками (PyTorch, TensorFlow) без дополнительной интеграции.
+
+### Практическое применение  
+1. **Mobile Vision (инференс на ARM CPU)**  
+   - *Задача*: Сегментация изображений в реальном времени.  
+   - *Встроить*: Обрезку как часть компилятора (ONNX‑runtime).  
+   - *Ожидаемый эффект*: Уменьшение размера модели на 30‑50 %, ускорение инференса на 1.5‑2× без заметной потери точности.  
+   - *Ограничения*: Требуется поддержка динамического sparsity в runtime, возможна задержка при первом запуске.
+
+2. **Embedded Robotics (MCU с ограниченной памятью)**  
+   - *Задача*: Обнаружение препятствий на основе LIDAR‑данных.  
+   - *Встроить*: Пайплайн как часть прошивки, где обрезка выполняется offline, а модель загружается в SRAM.  
+   - *Ожидаемый эффект*: Снижение потребления памяти до 10 % от оригинала, экономия энергии.  
+   - *Ограничения*: MCU не поддерживает sparse‑matrix умножения, поэтому эффективность зависит от компилятора.
+
+3. **Mobile Audio (NPU inference)**  
+   - *Задача*: Классификация речи в реальном времени.  
+   - *Встроить*: Обрезку в этапе подготовки модели для NPU.  
+   - *Ожидаемый эффект*: Уменьшение FLOPs, ускорение инференса, сохранение точности.  
+   - *Ограничения*: NPU может не поддерживать структурную sparsity, требуются специальные оптимизаторы.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Возможно | Пайплайн потенциально полезен, но требуется поддержка sparse‑matrix в runtime. |
+| LLM/NLP | Возможно | Инициализация и предобучение подходят, но масштабируемость на большие модели не доказана. |
+| Embedded/MCU | Возможно | Снижение памяти критично, но эффективность зависит от поддержки sparsity в MCU. |
+| Mobile | Да | На мобильных CPU/NPU часто есть поддержка sparse‑matrix, поэтому пайплайн применим. |
+| Robotics | Возможно | Требуется интеграция с ROS и поддержка sparse‑matrix в контроллерах. |
+| CPU inference | Да | CPU‑инференс обычно поддерживает sparse‑matrix, пайплайн применим. |
+| GPU/NPU inference | Да | GPU/NPU оптимизированы под sparse‑matrix, пайплайн подходит. |
+| Training | Да | Пайплайн включает все этапы обучения, поэтому применим. |
+| Memory | Да | Снижение размера модели очевидно. |
+| Energy efficiency | Да | Меньше FLOPs → меньше энергии. |
+| Architectures | Неясно | Не указано, как пайплайн работает с разными архитектурами (CNN, Transformer). |
+| Audio/Speech | Возможно | Применимо, но требуется проверка на конкретных моделях. |
+| Time series | Неясно | Нет данных о применении к временным данным. |
+| Generative AI | Неясно | Генеративные модели обычно большие, неизвестно, как пайплайн масштабируется. |
+| Reinforcement learning | Неясно | Нет упоминаний о RL‑сценариях. |
+| Scientific ML | Возможно | Модели в научных задачах часто большие, пайплайн может помочь, но требуется проверка. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: Традиционная magnitude‑based pruning + fine‑tuning.  
+- **Изменение**: Использовать предложенный пайплайн (нестандартная инициализация + предобучение + post‑fine‑tuning).  
+- **Датасет**: ImageNet‑1k для ResNet‑50 (CV) и LibriSpeech для Wav2Vec (Audio).  
+- **Метрики**: Top‑1 accuracy (CV), WER (Audio), модельный размер, FLOPs, время инференса.  
+- **Критерий успеха**: Сохранение точности (≤1 % падение) при уменьшении размера модели ≥30 % и FLOPs ≥20 %.  
+
+Такой эксперимент позволит объективно оценить, насколько интегрированный пайплайн превосходит традиционные методы на конкретных задачах и платформах.
+
+**Исходная аннотация (EN):**
+
+Neural networks have emerged as a powerful tool for solving complex tasks across various domains, but their increasing size and computational requirements have posed significant challenges in deploying them on resource-constrained devices. Neural network sparsification, and in particular pruning, has emerged as an effective technique to alleviate these challenges by reducing model size, computational complexity, and memory footprint while maintaining competitive performance. However, many pruning pipelines modify the standard training pipeline at only a single stage, if at all. In this work, we look to develop an end-to-end training pipeline that befits neural network pruning and sparsification at all stages of training. To do so, we make use of nonstandard model parameter initialization, pre-pruning training methodologies, and post-pruning training optimizations. We conduct experiments utilizing combinations of these methods, in addition to different techniques used in the pruning step, and find that our combined pipeline can achieve significant gains over current state of the art approaches to neural network sparsification.
+
 <!-- paper-id: arxiv:2305.03888 -->
 ## Energy-Latency Attacks to On-Device Neural Networks via Sponge Poisoning
 http://arxiv.org/abs/2305.03888v2
