@@ -83,6 +83,79 @@ B‑MEM вводит **явный состояние веры** (belief state) �
 
 LLM agents can act more reliably and efficiently by reusing procedural knowledge from past experience or expert demonstrations. This knowledge is distilled into skills and retrieved at inference time to guide task execution. However, directly adding retrieved skills to the context, as in conventional RAG, can lead agents to follow unnecessary or infeasible procedures. We introduce B-MEM, to our knowledge the first framework that grounds skill use in an explicit belief state. B-MEM maintains a natural-language belief about the environment and task progress, inferred from past actions and observations, and uses it to assess each retrieved skill's applicability and utility and to adapt its useful content into execution guidance. As an inference framework, B-MEM achieves the highest success rates among the compared methods on ALFWorld and WebShop while using the fewest environment steps on average. When used to train agents through reinforcement learning, B-MEM achieves state-of-the-art performance, reaching an average success rate of 98.8\% on ALFWorld and a score of 90.3 on WebShop. Integrated into a production-grade CLI agent, B-MEM also improves performance on SkillsBench with skills retrieved in the wild. These findings suggest that grounding skill adaptation in an explicit belief state enables agents to use skills more reliably.
 
+<!-- paper-id: arxiv:2612.07307 -->
+## GoodCodeBench: Evaluating Repository-Level Maintainability Agents from Real Code Reviews
+https://arxiv.org/abs/2612.07307
+
+### Проблема  
+LLM‑модели успешно генерируют код, но их способность улучшать **поддерживаемость** кода (модульность, API‑дизайн, удаление дублирования, упрощение логики) не измеряется. В реальных PR‑обзорах ревьюеры требуют такие изменения, даже когда тесты уже проходят. Существующие бенчмарки не отражают эту задачу.
+
+### Концепция  
+GoodCodeBench – набор из 100 задач реальных ревью, собранных из 91 репозитория, 13 языков и 7 Docker‑окружений. Модели получают исходный код и задачу (например, «разделить модуль»), а затем генерируют патч, который должен компилироваться и сохранять существующие тесты. Оценка проводится тремя LLM‑жюри и статическими анализаторами.
+
+### Как работает  
+1. **Подготовка**: репозиторий копируется в Docker‑контейнер без истории Git.  
+2. **Задача**: ревью‑текст + контекст кода.  
+3. **Патч**: LLM генерирует diff.  
+4. **Проверка**:  
+   - компиляция + существующие тесты;  
+   - статический анализ (complexity, duplication);  
+   - три независимых LLM‑жюри оценивают полноту исправления.  
+5. **Результат**: патч получает баллы по каждому критерию.
+
+### Результаты авторов  
+- 90.2 % патчей компилируются и проходят тесты.  
+- 51.5 % из них не удовлетворяют требованиям по поддерживаемости (частичные миграции, «тонкие» обёртки, скрытые баги).  
+- 43.8 % получают одобрение всех трёх жюри.  
+- Лучшие модели: Claude Fable 5.2 (72 %), GPT‑6.1 Terra (71 %).  
+- Модели, которые просто держат тесты зелёными, могут иметь низкую оценку (≤ 26 %).
+
+### Ограничения  
+- Оценка основана на LLM‑жюри, а не на реальных разработчиках.  
+- Нет измерений производительности (память, время компиляции).  
+- Тесты ограничены существующими, не покрывают все ветки кода.  
+- Патчи могут содержать скрытые ошибки, которые не выявлены тестами.
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------|--------------|--------------|------------------|-------------|
+| **Автоматическое рефакторинг в CI** | Удаление дублирования в больших кодовых базах | Плагин для GitHub Actions | Патч, генерируемый LLM, применяется как отдельный шаг перед сборкой | Снижение объёма кода, упрощение поддержки | Требует достаточного объёма памяти для LLM, возможны ложные патчи |
+| **Поддержка мобильных приложений** | Упрощение API‑слоя для Android (Kotlin) | Runtime‑плагин в Gradle | Переименование методов, удаление лишних параметров | Уменьшение размера APK, ускорение сборки | Ограничения памяти LLM, необходимость ручного ревью |
+| **Embedded‑системы** | Разделение логики на модули для ARM Cortex‑M | Интеграция в build‑system (CMake) | Добавление заголовков, вынесение функций в отдельные файлы | Улучшение читаемости, облегчение unit‑тестов | Ограничения памяти и вычислений LLM, риск ошибок в критических путях |
+
+### Применимость по направлениям  
+- Computer Vision – **Неясно** – задача не связана с визуальными данными.  
+- LLM/NLP – **Да** – сама идея основана на LLM.  
+- Embedded/MCU – **Возможно** – можно использовать для рефакторинга C/C++ кода, но требуется адаптация.  
+- Mobile – **Возможно** – применимо к Android/iOS, но потребует проверки совместимости.  
+- Robotics – **Неясно** – без прямой связи с робототехническими задачами.  
+- CPU inference – **Нет** – не связано с инференсом.  
+- GPU/NPU inference – **Нет** – не применимо.  
+- Training – **Да** – можно использовать для генерации обучающих данных по рефакторингу.  
+- Memory – **Возможно** – LLM потребует памяти, но патчи могут уменьшить её потребление.  
+- Energy efficiency – **Возможно** – упрощённый код может снизить энергопотребление.  
+- Architectures – **Да** – помогает улучшать архитектуру кода.  
+- Audio/Speech – **Неясно** – не связано.  
+- Time series – **Неясно** – не связано.  
+- Generative AI – **Да** – метод основан на генеративных моделях.  
+- Reinforcement learning – **Нет** – не применимо.  
+- Scientific ML – **Неясно** – без прямой связи.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: существующий патч, который компилируется и проходит тесты.  
+- **Изменение**: добавить метрику «покрытие кода» (coverage) и сравнить с baseline.  
+- **Датасет**: взять 20 задач из GoodCodeBench, где патч не получил одобрения жюри.  
+- **Метрика**: процент покрытия после применения патча.  
+- **Критерий успеха**: патч, который увеличивает покрытие хотя бы на 5 % и сохраняет тесты.  
+- **Оборудование**: стандартный CI‑сервер с 8 ГБ RAM, 2 CPU.  
+
+Такой эксперимент покажет, насколько патчи улучшают реальное качество кода, а не только его компиляцию.
+
+**Исходная аннотация (EN):**
+
+LLMs increasingly write production code, yet most benchmarks only check expected test outputs. Selected on test pass rates, models grow strong at passing tests while code maintainability goes unmeasured. In real pull requests, reviewers ask authors to decouple modules, clean up APIs, simplify logic, or remove duplicate code on branches where tests already pass. We present GoodCodeBench, a benchmark of 100 code-review tasks across 91 GitHub repositories, 13 languages, and 7 offline Docker lanes spanning modularity, API design, duplication, complexity, testability, and readability. In offline containers without later Git history, agents edit code to address the review. Patches that compile and pass existing tests are graded by three LLM judges from distinct model families (given downstream callers and the human merged fix to check completeness while allowing alternative designs) and static complexity and duplication checks. Across 13 models (1,300 runs), 90.2% of patches compile and keep existing tests passing. Yet keeping tests green does not resolve the review: 51.5% of test-passing patches fail maintainability review due to partial migrations, thin wrappers, or silent bugs on untested paths. Only 43.8% of runs earn unanimous three-judge approval, led by Claude Fable 5.2 (72%) and GPT-6.1 Terra (71%), while open-weight Kimi-K3 hits 38% and models keeping tests green on over 95% of tasks score as low as 26%.
+
 <!-- paper-id: arxiv:2612.15277 -->
 ## Steer-S1: Scaling World-Action Models via Steerability Pretraining
 https://arxiv.org/abs/2612.15277
