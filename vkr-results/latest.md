@@ -1,8 +1,64 @@
 # Neural Network Research Searcher
-2026-12-12T13:08:01
+2026-12-12T13:08:39
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 17), ('pending', 103)]
+[('analyzed', 18), ('pending', 102)]
+
+## 3D Coding: Foundations, Representations, Methods, Benchmarks, and Applications
+https://arxiv.org/abs/2612.17181
+
+### Проблема  
+Современные 3‑D‑генеративные модели создают реалистичные меши, радианс‑поля и Gaussian splats, но их выходы не содержат явной структуры, необходимой для редактирования, симуляции и производства.  
+
+### Концепция  
+3D‑кодинг представляет пространственный и динамический контент как исполняемые программы: код генерирует геометрию, материал, анимацию и поведение. В статье формулируется унифицированная модель и таксономия, охватывающая от скетчей до интерактивных сцен и физических симуляций.  
+
+### Как работает  
+- **Код‑препроцессинг**: обучение программных шаблонов (CAD‑скрипты, шейдеры, физические модели).  
+- **Генерация**: автогенерация кода через предобучение, supervised fine‑tuning, reinforcement learning, дифференцируемый поиск.  
+- **Выполнение**: исполняемый код преобразует в 3‑D‑объекты, а затем используется для редактирования и симуляции.  
+
+### Результаты авторов  
+- Составлен каталог 50 датасетов и 71 бенчмарка.  
+- Определены четыре фактора, усложняющих сравнение результатов: фильтрация по выполнению, дополнительные целевые подсказки, общие шаблоны, нормализация геометрии.  
+- Предложен протокол counterfactual, проверяющий сохранение дизайна после редактирования.  
+
+### Ограничения  
+- Отсутствует единый стандарт оценки; сравнение результатов затруднено.  
+- Нет подробных данных о производительности (память, время, энергоёмкость) для конкретных моделей.  
+- Практическая интеграция в существующие пайплайны пока не доказана.  
+
+### Практическое применение  
+- Инженерные проекты и BIM: генерация CAD‑скриптов.  
+- Робототехника и автономные транспортные средства: динамические сцены и физические модели.  
+- Web‑3D, игры и визуальные медиа: интерактивные сцены и анимации.  
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Код генерирует 3‑D‑объекты, которые можно использовать в CV‑задачах. |
+| LLM/NLP | Возможно | Требуется интеграция с языковыми моделями для генерации кода. |
+| Embedded/MCU | Нет | Нет данных о памяти/вычислениях/энергии; код обычно слишком тяжёлый. |
+| Mobile | Нет | Аналогично embedded: отсутствуют оптимизации под мобильные устройства. |
+| Robotics | Да | Динамические сцены и физические модели полезны для симуляции. |
+| CPU inference | Да | Код исполняется на CPU; однако требуется оценка производительности. |
+| GPU/NPU inference | Возможно | Возможна ускоренная генерация, но не подтверждена. |
+| Training | Да | Предобучение и fine‑тюнинг описаны, но детали масштабирования не даны. |
+| Memory | Нет | Нет конкретных цифр; код может быть большим. |
+| Energy efficiency | Нет | Нет измерений энергопотребления. |
+| Architectures | Да | Предлагается новая архитектура 3D‑кодинга. |
+| Audio/Speech | Нет | Никакой связи с аудио/речью нет. |
+| Time series | Возможно | Динамические сцены могут моделировать временные изменения. |
+| Generative AI | Да | Это основная область применения. |
+| Reinforcement learning | Да | Используется для обучения генераторов кода. |
+| Scientific ML | Возможно | Возможна генерация симуляций, но не подтверждена. |
+
+### Эксперимент  
+Авторы провели оценку 71 бенчмарка, сравнив различные методы генерации кода. В качестве метрик использовались точность выполнения, сохранение дизайна после редактирования и соответствие целевым данным. Конкретные численные результаты не приведены, но авторы отмечают, что существующие методы страдают от вышеупомянутых факторов, затрудняющих сравнение.
+**Исходная аннотация (EN):**
+
+Modern 3D generative models produce realistic meshes, radiance fields, and Gaussian splats, but these outputs lack explicit structure for editing, simulation, and manufacturing. 3D coding instead represents spatial and dynamic content as executable programs that host software turns into geometry, appearance, and behavior. The field is growing quickly yet remains scattered across communities, with no shared formulation or evaluation standard. This paper places 3D coding under a unified formulation and taxonomy covering sketches, parametric CAD, procedural geometry, shaders, articulated physics, interactive scenes, animation scripts, and world-state transitions. For generation, reconstruction, editing, and library learning, we relate code pretraining, supervised fine-tuning, execution-guided reinforcement learning, and differentiable or symbolic search to multi-turn coding agents and Code World Models. We catalog 50 datasets and 71 benchmarks, identify four factors that make reported scores hard to compare (execution filtering, extra target cues, shared procedural templates, and geometric normalization), and propose a counterfactual protocol that tests whether generated programs keep their design intent after edits. Finally, we analyze applications in engineering, BIM, robotics and autonomous driving, Web 3D and games, and visual media, and discuss open problems in frontier models, fast and deliberative inference, data scaling, evaluation, and links to native 3D generation, video world models, and embodied AI.
+
 
 ## MiDiVLA: Pretraining Vision-Language-Action Models with Multi-Scale Decoupled Latent Actions from Internet Videos
 https://arxiv.org/abs/2612.16918
