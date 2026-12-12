@@ -546,3 +546,85 @@ SMViT – это двузвёздный (Siamese) Mobile ViT, где кажда�
 **Исходная аннотация (EN):**
 
 While the Vision Transformer has been used in gait recognition, its application in multi-view gait recognition is still limited. Different views significantly affect the extraction and identification accuracy of the characteristics of gait contour. To address this, this paper proposes a Siamese Mobile Vision Transformer (SMViT). This model not only focuses on the local characteristics of the human gait space but also considers the characteristics of long-distance attention associations, which can extract multi-dimensional step status characteristics. In addition, it describes how different perspectives affect gait characteristics and generate reliable perspective feature relationship factors. The average recognition rate of SMViT on the CASIA B data set reached 96.4%. The experimental results show that SMViT can attain state-of-the-art performance compared to advanced step recognition models such as GaitGAN, Multi_view GAN, Posegait and other gait recognition models.
+
+<!-- paper-id: arxiv:2206.02680 -->
+## Separable Self-attention for Mobile Vision Transformers
+http://arxiv.org/abs/2206.02680v1
+
+### Проблема  
+MobileViT использует много‑головную самовнимательность (MHA), чья сложность $O(k^2)$ (k – число токенов) приводит к высокой латентности и большим вычислительным затратам на мобильных устройствах.  
+
+### Концепция  
+Separable Self‑Attention (SSA) заменяет матричное умножение на элемент‑wise операции, снижая сложность до $O(k)$. Это достигается разделением внимания на два независимых шага: (1) проекция токенов в низко‑размерное пространство, (2) применение скалярных весов к каждому токену без глобального взаимодействия.  
+
+### Как работает  
+1. **Проекция**: каждый токен $x_i$ умножается на небольшую матрицу $W_q, W_k, W_v$ (размеры $d \times d'$), где $d'$ << $d$.  
+2. **Элемент‑wise внимание**: для каждого токена вычисляется скалярный коэффициент внимания $a_i = \sigma(x_i^\top W_k)$, где $\sigma$ – сигмоид/softmax по токену.  
+3. **Комбинация**: выход $y_i = a_i \cdot (x_i^\top W_v)$.  
+Таким образом, каждый токен обрабатывается независимо, без матричных умножений между всеми токенами.  
+
+### Результаты авторов  
+* MobileViTv2 (≈ 3 млн параметров)  
+  * Top‑1 ImageNet: 75.6 % (≈ +1 % vs MobileViT)  
+  * MS‑COCO detection: state‑of‑the‑art (точные цифры не указаны)  
+  * На мобильном устройстве: 3.2× быстрее, чем оригинальный MobileViT  
+
+### Ограничения  
+* SSA может терять глобальную контекстуальную информацию, характерную для MHA.  
+* Эффективность зависит от выбора размерности $d'$ и функции активации.  
+* Нет публичных измерений на разных ARM/NPU платформах; возможны проблемы с численной стабильностью при очень малых токенах.  
+
+### Практическое применение  
+1. **Классификация изображений** – заменить MHA в MobileViT‑базе на SSA в слое Transformer‑block.  
+   * Что изменить: заменить матричное умножение на скалярные операции, уменьшить размер проекции.  
+   * Ожидаемый эффект: ~30 % снижение латентности, сохранение точности.  
+   * Ограничения: требуется проверка на целевой ARM Cortex‑A CPU.  
+
+2. **Объектное обнаружение (YOLO‑style)** – внедрить SSA в backbone‑часть, где обычно используется MobileViT.  
+   * Что изменить: заменить MHA в каждом блоке backbone.  
+   * Ожидаемый эффект: ускорение инференса на 2–3×, минимальное падение AP.  
+   * Ограничения: требуется адаптация к разным масштабам объектов.  
+
+3. **Видео‑аналитика (потоковое распознавание)** – использовать SSA в слое, отвечающем за временную самовнимательность.  
+   * Что изменить: заменить MHA на SSA в Temporal Transformer.  
+   * Ожидаемый эффект: уменьшение потребления памяти и энергии, поддержка реального времени.  
+   * Ограничения: возможна потеря долгосрочного контекста.  
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Да | SSA напрямую улучшает Vision Transformers. |
+| LLM/NLP | Возможно | Модель ориентирована на изображения; перенос требует адаптации токенизации. |
+| Embedded/MCU | Да | Элемент‑wise операции хорошо подходят для MCU без матричных ускорителей. |
+| Mobile | Да | Авторские результаты на мобильных устройствах подтверждают эффективность. |
+| Robotics | Возможно | Для роботов нужна быстрая обработка изображений; SSA может помочь, но требуется проверка. |
+| CPU inference | Да | Уменьшение сложности делает модель пригодной для CPU. |
+| GPU/NPU inference | Да | Элемент‑wise операции легко параллелятся, но могут не использовать преимущества матричных ускорителей. |
+| Training | Нет | SSA снижает вычислительную нагрузку, но может ухудшить качество обучения без дополнительной регуляризации. |
+| Memory | Да | Меньше матричных операций → меньше временной памяти. |
+| Energy efficiency | Да | Меньше операций → меньше энергопотребления. |
+| Architectures | Да | Метод легко интегрируется в существующие Transformer‑архитектуры. |
+| Audio/Speech | Возможно | Требуется адаптация к 1‑D токенам; потенциально полезно. |
+| Time series | Возможно | SSA может применяться к временным токенам, но контекст может быть критичен. |
+| Generative AI | Нет | Генеративные модели часто требуют глобального внимания; SSA может не подойти. |
+| Reinforcement learning | Нет | RL‑сети обычно используют глобальное внимание для политики; SSA не доказана. |
+| Scientific ML | Возможно | Для задач с ограниченными ресурсами SSA может быть полезна, но требуется эксперимент. |
+
+### Эксперимент  
+**Новый тест**: сравнение латентности и точности SSA vs. MHA на ARM Cortex‑A55 (8‑недельный benchmark).  
+* **Baseline**: MobileViT‑B (MHA) на ImageNet‑1k, измеряем FPS и Top‑1.  
+* **Изменение**: заменить MHA на SSA в каждом Transformer‑block, сохранить остальные гиперпараметры.  
+* **Датасет**: ImageNet‑1k, дополнительно Tiny‑ImageNet для проверки на небольших изображениях.  
+* **Метрики**:  
+  * FPS (инференс)  
+  * Top‑1 Accuracy  
+  * Потребление энергии (мВт·ч)  
+  * Память (MB)  
+* **Критерий успеха**: ≥ 20 % прирост FPS при < 5 % падении точности и < 10 % увеличении энергопотребления.  
+
+Если эксперимент покажет, что SSA удовлетворяет этим условиям, можно утверждать, что метод пригоден для мобильных и встраиваемых платформ.
+
+**Исходная аннотация (EN):**
+
+Mobile vision transformers (MobileViT) can achieve state-of-the-art performance across several mobile vision tasks, including classification and detection. Though these models have fewer parameters, they have high latency as compared to convolutional neural network-based models. The main efficiency bottleneck in MobileViT is the multi-headed self-attention (MHA) in transformers, which requires $O(k^2)$ time complexity with respect to the number of tokens (or patches) $k$. Moreover, MHA requires costly operations (e.g., batch-wise matrix multiplication) for computing self-attention, impacting latency on resource-constrained devices. This paper introduces a separable self-attention method with linear complexity, i.e. $O(k)$. A simple yet effective characteristic of the proposed method is that it uses element-wise operations for computing self-attention, making it a good choice for resource-constrained devices. The improved model, MobileViTv2, is state-of-the-art on several mobile vision tasks, including ImageNet object classification and MS-COCO object detection. With about three million parameters, MobileViTv2 achieves a top-1 accuracy of 75.6% on the ImageNet dataset, outperforming MobileViT by about 1% while running $3.2\times$ faster on a mobile device.
+  Our source code is available at: \url{https://github.com/apple/ml-cvnets}
