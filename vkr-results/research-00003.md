@@ -425,6 +425,73 @@ AdaSD – гиперпараметр‑свободный механизм сп�
 
 Large language models (LLMs) have achieved remarkable performance across a wide range of tasks, but their increasing parameter sizes significantly slow down inference. Speculative decoding mitigates this issue by leveraging a smaller draft model to predict candidate tokens, which are then verified by a larger target model. However, existing approaches often require additional training, extensive hyperparameter tuning, or prior analysis of models and tasks before deployment. In this paper, we propose Adaptive Speculative Decoding (AdaSD), a hyperparameter-free decoding scheme that dynamically adjusts generation length and acceptance criteria during inference. AdaSD introduces two adaptive components: one to determine when to stop candidate token generation and the other to decide token acceptance, updated in real time based on token entropy and Jensen-Shannon distance. This approach eliminates the need for pre-analysis or fine-tuning and is compatible with off-the-shelf models. Experiments on benchmark datasets demonstrate that AdaSD achieves up to 1.46x speedup over vanilla speculative decoding while limiting accuracy degradation to under 1.8%, making it a practical solution for efficient and adaptive LLM inference.
 
+<!-- paper-id: arxiv:2502.06833 -->
+## Entropy Adaptive Decoding: Dynamic Model Switching for Efficient Inference
+http://arxiv.org/abs/2502.06833v1
+
+### Проблема  
+При генерации текста большие языковые модели (LLM) тратят много вычислительных ресурсов, хотя для большинства токенов их мощность избыточна. Традиционные методы (speculative decoding, checkpointing) стремятся сохранить точность, но не позволяют существенно экономить энергию и время.
+
+### Концепция  
+Entropy Adaptive Decoding (EAD) динамически переключает модель между «малой» и «большой» версиями в зависимости от локальной неопределённости предсказания. Наблюдая за скользящей энтропией распределения логитов, EAD определяет, когда малый размер модели достаточен, и переключается на более мощную только при превышении порога.
+
+### Как работает  
+1. **Мониторинг энтропии** – для каждого токена вычисляется энтропия логитов модели.  
+2. **Пороговое сравнение** – если энтропия ниже заданного порога, продолжается генерация малой моделью.  
+3. **Переключение** – при превышении порога активируется большая модель, которая генерирует токен.  
+4. **Возврат** – после генерации токена энтропия пересчитывается, и процесс повторяется.
+
+### Результаты авторов  
+- **LLaMA**: 96.7 % производительности 11 B модели при использовании её только 43 % токенов, экономия 41.5 % вычислений.  
+- **Qwen**: 92.9 % производительности 14 B модели при использовании её только 25 % токенов, экономия 67 % вычислений.  
+Эти показатели подтверждают, что экономия растёт с увеличением разницы размеров моделей.
+
+### Ограничения  
+- Требуется предварительная настройка порога энтропии, специфичная для каждой пары моделей.  
+- При переходе на большую модель возможна потеря согласованности контекста (непроверяемый выход).  
+- Не исследовано влияние на задачи, требующие строгой точности (например, медицинские диагнозы).  
+- Не учитываются задержки переключения и накладные расходы на загрузку модели в память.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Интерактивный чат‑бот** | Слой генерации токенов (runtime) | Добавить мониторинг энтропии и переключатель моделей | Сокращение времени отклика на 30‑50 % при сохранении 90 % качества | Порог энтропии может требовать ручной подгонки | ARM CPU + NPU (мобильный) |
+| **Автогенерация кода** | Пайплайн предобработки + генерации | Интегрировать EAD в генератор кода | Уменьшение энергопотребления на 40 % без заметного падения точности | Возможна потеря синтаксической корректности при переходе | CPU inference (сервер) |
+| **Обучение на лету (few‑shot)** | Runtime inference в процессе обучения | Использовать EAD для генерации примеров | Экономия 60 % вычислений при обучении больших моделей | Требуется балансировка между обучением и генерацией | GPU/NPU inference |
+
+### Применимость по направлениям  
+- Computer Vision – Нет (метод ориентирован на LLM).  
+- LLM/NLP – Да (основная цель).  
+- Embedded/MCU – Возможно (при наличии достаточной памяти для двух моделей).  
+- Mobile – Да (может снизить энергопотребление).  
+- Robotics – Нет (не применимо к задачам реального времени без LLM).  
+- CPU inference – Да (можно использовать на серверных CPU).  
+- GPU/NPU inference – Да (переходы могут быть ускорены).  
+- Training – Нет (только inference).  
+- Memory – Нет (требует памяти для двух моделей).  
+- Energy efficiency – Да (экономия энергии).  
+- Architectures – Да (проектируемый слой переключения).  
+- Audio/Speech – Нет (не связан с аудио).  
+- Time series – Нет (не применимо).  
+- Generative AI – Да (генерация текста).  
+- Reinforcement learning – Нет (не исследовано).  
+- Scientific ML – Нет (не применимо).
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – статическая модель 7 B.  
+- **Изменение** – внедрить EAD с порогом энтропии 0.8, используя пары 7 B/13 B.  
+- **Датасет** – набор вопросов из *OpenBookQA* (разные уровни сложности).  
+- **Метрики** – точность ответа, среднее время генерации, энергопотребление (W·h).  
+- **Критерий успеха** – экономия ≥30 % энергии при потере точности ≤5 %.  
+- **Проверка** – измерить задержку переключения и влияние на согласованность ответов.  
+
+Если эксперимент покажет, что EAD удовлетворяет критерию, можно утверждать, что метод переносим на целевую платформу. Если нет – необходимо пересмотреть пороги или архитектуру переключения.
+
+**Исходная аннотация (EN):**
+
+We present Entropy Adaptive Decoding (EAD), a novel approach for efficient language model inference that dynamically switches between different-sized models based on prediction uncertainty. By monitoring rolling entropy in model logit distributions, our method identifies text regions where a smaller model suffices and switches to a larger model only when prediction uncertainty exceeds a threshold. Unlike speculative decoding approaches that maintain perfect output fidelity through verification, EAD accepts controlled output divergence in exchange for computational efficiency. Our experiments on the MATH benchmark demonstrate remarkable efficiency gains across different model families. Using the LLaMA family, we maintain 96.7\% of the 11B model's performance (50.4\% vs 52.1\%) while using it for only 43\% of tokens, decreasing computational cost by 41.5\%. These gains become more pronounced with larger size differentials in the Qwen family, where we achieve 92.9\% of the 14B model's performance (74.3\% vs 80.0\%) while using it for just 25\% of tokens, decreasing computational cost by 67\%. The consistency of these results across model pairs suggests that language model computation can be significantly optimized by selectively deploying model capacity based on local generation complexity. Our findings indicate that current approaches to model inference may be unnecessarily conservative in their pursuit of perfect output fidelity, and that accepting minor performance trade-offs can enable dramatic reductions in computational costs.
+
 <!-- paper-id: arxiv:2609.31114 -->
 ## From Shortcut Learning to Discrete Neural Insertion Sort
 http://arxiv.org/abs/2609.31114v1
