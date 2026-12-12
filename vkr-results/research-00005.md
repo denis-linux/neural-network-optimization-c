@@ -1,5 +1,87 @@
 # Research archive
 
+<!-- paper-id: https://openalex.org/W7155043054 -->
+## KAIROS: Stateful, Context-Aware Power-Efficient Agentic Inference Serving
+https://doi.org/10.1145/3845814.3850050
+
+### Проблема  
+Потребление энергии при инференсе агентных ИИ (LLM‑сервисы, которые обмениваются контекстом и инструментами) растёт быстрее, чем традиционные одноразовые запросы. При снижении частоты GPU система может «переходить» в режим thrashing: память перегружается, что ухудшает как производительность, так и энергоэффективность.
+
+### Концепция  
+KAIROS – контекст‑осознанная система управления энергопотреблением. Она использует состояние агента (размер и рост контекста, прогресс выполнения) как сигнал для динамической регулировки:
+
+1. Частоты GPU.  
+2. Количества одновременных запросов (конкурентности) на каждом экземпляре.  
+3. Распределения агентов между несколькими экземплярами.
+
+### Как работает  
+- **Отслеживание**: каждый агент считается единицей, а не отдельным запросом.  
+- **Локальная адаптация**: при росте контекста повышается частота GPU и/или уменьшается параллелизм, чтобы избежать переполнения памяти.  
+- **Глобальная маршрутизация**: агенты перемещаются между экземплярами так, чтобы балансировать нагрузку памяти и сохранять целевые SLA по времени отклика.
+
+### Результаты авторов  
+- Среднее снижение потребления энергии: **27 %** (максимум **39.8 %**).  
+- Сохранение целевых показателей производительности (SLA).  
+- Оценка проведена на различных задачах агентного ИИ (software‑ и data‑engineering).
+
+### Ограничения  
+- Данные о конкретных ускорителях (GPU модели, частоты) не приведены.  
+- Нет измерений на мобильных/NPU платформах.  
+- Эффективность зависит от точности прогнозирования роста контекста; в случае неверных предсказаний может возникнуть thrashing.
+
+### Практическое применение  
+1. **LLM‑сервисы в облаке** – внедрить KAIROS как слой управления частотой GPU в Kubernetes‑стек.  
+   - *Что изменить*: добавить мониторинг контекста в сервисный слой, подключить API KAIROS к scheduler‑у.  
+   - *Ожидаемый эффект*: 20–30 % экономии энергии при сохранении SLA.  
+   - *Ограничения*: требуется поддержка динамического масштабирования GPU‑нод.  
+
+2. **Интеграция в edge‑устройства с NPU** – использовать KAIROS для регулирования частоты NPU и распределения задач между несколькими NPU‑экземплярами.  
+   - *Что изменить*: добавить контекст‑aware scheduler в runtime NPU.  
+   - *Ожидаемый эффект*: снижение энергопотребления на 15–25 % без потери точности.  
+   - *Ограничения*: ограниченная память и отсутствие гибкой частотной регулировки у некоторых NPU.  
+
+3. **Системы автономного управления (роботика)** – применить KAIROS для балансировки памяти и энергии при работе с последовательными запросами к LLM‑моделям.  
+   - *Что изменить*: внедрить мониторинг контекста в ROS‑пакет, подключить к scheduler‑у.  
+   - *Ожидаемый эффект*: более стабильная работа при ограниченных ресурсах батареи.  
+   - *Ограничения*: необходимость поддержки динамического масштабирования в реальном времени.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Нет | KAIROS ориентирован на LLM‑агенты, а не на CV‑инференс. |
+| LLM/NLP | Да | Основная целевая аудитория – агентные LLM‑сервисы. |
+| Embedded/MCU | Нет | MCU обычно не имеют GPU/NPU с динамической частотой. |
+| Mobile | Возможно | Требуется поддержка динамического управления частотой GPU/NPU. |
+| Robotics | Возможно | При наличии LLM‑моделей и гибкого scheduler‑а. |
+| CPU inference | Да | Можно применить аналогичную схему управления частотой CPU. |
+| GPU/NPU inference | Да | KAIROS специально для GPU‑частоты и распределения по экземплярам. |
+| Training | Нет | Фокус на инференсе, а не на обучении. |
+| Memory | Да | Управление памятью – ключевой компонент. |
+| Energy efficiency | Да | Основная цель. |
+| Architectures | Возможно | Требует поддержки динамического масштабирования и мониторинга. |
+| Audio/Speech | Нет | Не упоминается в контексте. |
+| Time series | Нет | Не связано с агентными запросами. |
+| Generative AI | Да | LLM‑генерация входит в сферу. |
+| Reinforcement learning | Нет | Не рассматривается. |
+| Scientific ML | Нет | Нет упоминаний. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: стандартный LLM‑сервер без KAIROS, фиксированная частота GPU, фиксированная параллелизм.  
+- **Изменение**: включить KAIROS, позволив ему динамически регулировать частоту и распределение.  
+- **Датасет**: набор агентных задач (например, CodeLlama + Tool‑interleaved prompts) с разной длиной контекста.  
+- **Метрики**:  
+  - Энергопотребление (Вт·ч) за фиксированный период.  
+  - Среднее время отклика (ms).  
+  - Процент превышения SLA (если >10 %).  
+- **Критерий успеха**: снижение энергопотребления минимум на 15 % при сохранении SLA (≤5 % превышения).  
+
+Тест позволит проверить, насколько перенос KAIROS на другую платформу (например, NPU) сохраняет заявленные преимущества.
+
+**Исходная аннотация (EN):**
+
+Power has become a central bottleneck for AI inference. This problem is becoming more urgent as agentic AI emerges as a major workload class, yet prior power-management techniques focus almost entirely on single-turn LLM serving. Our analysis shows that agentic serving behaves fundamentally differently: each request carries long-lived context that evolves across tool-interleaved turns, and lowering GPU frequency can push the system into a thrashing regime where memory pressure sharply worsens both performance and power efficiency. These observations show that power optimization for agentic serving requires rethinking. We present KAIROS, a context-aware power optimization system for agentic AI serving. KAIROS uses agent context as a first-class control signal to jointly manage GPU frequency, per-instance concurrency, and multi-instance request placement. This enables KAIROS to save power when memory headroom exists while avoiding thrashing and preserving performance targets. At a high level, KAIROS tracks requests at agent granularity, adapts local control to context growth and agent progress, and routes agents across instances to jointly improve power efficiency and memory stability. Evaluated across diverse software and data engineering agentic tasks, KAIROS achieves an average of 27% (up to 39.8%) power reduction while meeting the performance targets.
+
 <!-- paper-id: https://openalex.org/W7220401992 -->
 ## EdgeAgent: Orchestrating On-Device LLM inference for End-User Multi-Agent Systems on CPU-GPU Unified Memory Architectures
 https://doi.org/10.1145/3845814.3850072
