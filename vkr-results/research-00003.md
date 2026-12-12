@@ -746,6 +746,74 @@ http://arxiv.org/abs/2611.23907v1
 
 Invariance training aims to make neural algorithmic reasoners robust to answer-preserving input changes and is judged by accuracy and by how rarely such edits change predictions. We ask whether this evaluation detects lost sensitivity to answer-changing edits on minimum spanning trees of synthetic graphs, where both directions can be certified. Attaching a subgraph through one bridge provably preserves every original label. Attaching it through two edges, oracle-selected to change a label, and lowering one weight inside the graph serve as answer-changing controls; a response is a changed prediction on an edge whose label changes. A reproduced graph transformer (GDT) within its published accuracy range changes a provably fixed label on 53.3-65.9% of the 64-vertex graphs it solves exactly after a 64-vertex bridge attachment; removing the connecting edge changes little. With 16-vertex graphs and attachments, three invariance objectives lower GDT violations from 2.91% to 0.52-2.02% of pairs at essentially unchanged accuracy. Training also lowers the response to two-edge attachments from 97.6% to 66.0-79.0%, while the response to in-base weight edits stays near 99.5%. At 64 vertices accuracy also falls, but on 16-vertex bases only the attachment control reveals the loss. A message-passing network loses some attachment response at small penalty weights but gains little invariance. Running the conventionally trained GDT on each biconnected block separately removes all observed violations and keeps accuracy and both responses, so the task does not force the trade-off. Sensitivity checks for trained invariance should include certified answer-changing edits that attach material as the training edits do.
 
+<!-- paper-id: arxiv:2610.07255 -->
+## Neural Algorithmic Reasoning for Graph Saddle Point Problems
+http://arxiv.org/abs/2610.07255v1
+
+### Проблема  
+Сложные задачи оптимизации на графах (сaddle‑point) требуют итерационных методов, которые трудно ускорить без потери точности. Традиционные GNN‑подходы не гарантируют корректную симуляцию алгоритма и плохо масштабируются по размеру графа.
+
+### Концепция  
+\textsc{GraphPDHG} – это слой‑обёртка, реализующая шаги алгоритма Chambolle–Pock Primal–Dual Hybrid Gradient (PDHG) через сообщение‑пассинг. Сеть обучается так, чтобы её обновления имитировали PDHG, а затем может «обучить» ускоренную версию алгоритма.
+
+### Как работает  
+1. **Инициализация** – входные признаки графа и начальные двойственные переменные.  
+2. **Прямой шаг** – обновление primal‑переменных через линейную комбинацию соседних признаков.  
+3. **Dual‑шаг** – обновление dual‑переменных с применением проекции (связано с ограничениями задачи).  
+4. **Синхронизация** – объединение результатов в новый графовый вектор.  
+Все операции реализованы как стандартные GNN‑операции (суммирование, линейные слои, нелинейности), что позволяет использовать существующие ускорители.
+
+### Результаты авторов  
+- Теорема о корректности симуляции PDHG.  
+- Демонстрация ускоренного PDHG как warm‑start для SSNAL (второй‑порядочный оптимизатор).  
+- Улучшенная генерализация по размеру графа по сравнению с обычными GNN‑базисами.  
+(Числовые показатели не приведены в аннотации.)
+
+### Ограничения  
+- Нет эмпирических данных на мобильных/embedded платформах.  
+- Требуется достаточный размер графа, чтобы обучение было устойчивым.  
+- Не доказана совместимость с конкретными NPU/CPU ускорителями без дополнительного тестирования.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Оптимизация сетевых маршрутов** | Слой GraphPDHG в существующем GNN‑pipeline | Заменить обычный message‑passing на PDHG‑шаги | Быстрее достижение глобального минимума, меньше итераций | Требует поддержки двойственных переменных, может увеличить память |
+| **Планирование задач в робототехнике** | Runtime‑компонент, вызываемый перед планированием | Предварительный warm‑start для второго‑порядочного оптимизатора | Сокращение времени планирования, более точные траектории | Необходимо наличие GPU/NPU для ускорения, ограничено размером графа |
+| **Анализ социальных сетей** | Оператор в pipeline анализа графов | Использовать GraphPDHG для расчёта устойчивых точек (saddle) | Улучшенная точность оценки влияния узлов | Потребует больших графов, может быть медленнее на CPU |
+
+### Применимость по направлениям  
+- Computer Vision – Нет (не связано с изображениями).  
+- LLM/NLP – Нет (не применимо к тексту).  
+- Embedded/MCU – Возможно (требует оптимизации памяти и вычислений).  
+- Mobile – Возможно (при наличии NPU, но без доказанных измерений).  
+- Robotics – Да (планирование задач).  
+- CPU inference – Да (можно реализовать на CPU, но медленнее).  
+- GPU/NPU inference – Да (подходит для ускорения).  
+- Training – Да (обучение сети).  
+- Memory – Возможно (дополнительные двойственные переменные).  
+- Energy efficiency – Возможно (меньше итераций, но больше памяти).  
+- Architectures – Да (новый слой для GNN).  
+- Audio/Speech – Нет (не связано).  
+- Time series – Нет (не применимо).  
+- Generative AI – Нет (не связано).  
+- Reinforcement learning – Возможно (можно использовать как компонент оптимизации).  
+- Scientific ML – Да (решения на графах в научных задачах).
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – классический GNN‑подход (GraphSAGE) на задаче минимизации энергии в графе.  
+- **Изменение** – замена message‑passing на GraphPDHG.  
+- **Датасет** – синтетический граф 10 000 узлов с известной оптимальной решением.  
+- **Метрика** – количество итераций до достижения 1 % от оптимального значения.  
+- **Критерий успеха** – GraphPDHG достигает 1 % быстрее, чем baseline, при сохранении точности.  
+- **Оценка** – измерить время выполнения и потребление памяти на CPU и GPU.  
+
+Если эксперимент покажет ускорение без потери точности, это подтвердит практическую ценность подхода.
+
+**Исходная аннотация (EN):**
+
+Neural algorithmic reasoning, or aligning a neural network with an algorithmic paradigm, has emerged as an approach to solving polynomial-time-solvable and computationally harder combinatorial optimization problems. We propose a new message-passing framework based on the Chambolle-Pock Primal--Dual Hybrid Gradient (PDHG) method called \textsc{GraphPDHG} for solving general graph saddle-point problems. Theoretically, we show that \textsc{GraphPDHG} can efficiently solve a family of graph saddle-point problems by simulating PDHG. We also show that our network can learn an accelerated PDHG algorithm. Experimentally, we support our results on accelerated PDHG by evaluating the performance of our model as a learned warm start for second-order optimization techniques (SSNAL). We also show that alignment with PDHG leads to stronger size generalization than non-aligned graph neural network (GNN) baselines. Overall, we propose a novel architecture for solving a general family of optimization problems on graphs.
+
 <!-- paper-id: arxiv:2609.31114 -->
 ## From Shortcut Learning to Discrete Neural Insertion Sort
 http://arxiv.org/abs/2609.31114v1
