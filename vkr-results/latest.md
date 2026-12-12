@@ -1,8 +1,68 @@
 # Neural Network Research Searcher
-2026-12-12T13:05:28
+2026-12-12T13:06:09
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 13), ('pending', 107)]
+[('analyzed', 14), ('pending', 106)]
+
+## Rethinking Search Agents Beyond Weights: Harness Evolution via Recursive Self-Improvement
+https://arxiv.org/abs/2612.15230
+
+### Проблема  
+Открытые поисковые агенты зависят не только от весов модели, но и от «харнесс» (системы управления). Текущие методы самосовершенствования (Self‑Improvement) не подходят из‑за проблем верификации, атрибуции и редактирования: неявные ошибки поиска, шумные оценки судей и сложные цепочки действий затрудняют диагностику и корректировку.
+
+### Концепция  
+Предлагается **SearchEvo** – рекурсивный механизм самосовершенствования, разделяющий систему на  
+1. **Locked Evaluation Layers** (sandbox, zero‑cache gateway, judge) – неизменяемые слои, обеспечивающие безопасность и оценку.  
+2. **Evolvable Execution Layers** (retrieval tools, evidence memory, loop control, research planning) – слои, которые можно модифицировать.  
+Механизм использует цикл эволюции, основанный на практических задачах, с bottom‑up диагностикой и односторонними правками, контролируемыми ledger‑путём.
+
+### Как работает  
+1. **Диагностика** – анализ сигналов выполнения без участия судьи.  
+2. **Редактирование** – односторонние правки одной из Evolvable Layers, руководимые ledger‑записями.  
+3. **Фильтрация** – три‑состояний gate (принять, отклонить, проверить) для кандидатов.  
+4. **Цикл** – повторяется на практике, пока не достигается стабильность.
+
+### Результаты авторов  
+- На DRACO: +10.1 пойнта по сравнению с лучшим внешним harness.  
+- Сокращение вызовов инструментов до 6.9×.  
+- Снижение стоимости до 57 %.  
+- DeepSeek‑V4.1‑Flash‑1017: 82.4 на ResearchRubrics, 88.3 % на BrowseComp.  
+- Zero‑shot прирост до 15.9 пойнта на ResearchRubrics при использовании harness, обученного только на DRACO.
+
+### Ограничения  
+- Тесты проводились только на трёх больших языковых моделях (DeepSeek‑V4.1‑Flash‑1017, Qwen3.8‑27B, Qwen3.5‑9B).  
+- Нет данных о применимости к более мелким моделям или к задачам с ограниченными ресурсами.  
+- Эволюция ограничена практическими задачами; неизвестно, как она будет вести себя на полностью новых доменах.
+
+### Практическое применение  
+Может использоваться в системах, где требуется автономное улучшение поисковых агентов без изменения весов модели, например, в корпоративных поисковых сервисах, интеллектуальных ассистентах и исследовательских платформах.
+
+### Применимость по направлениям  
+| Направление | Применимость | Почему |
+|-------------|--------------|--------|
+| Computer Vision | Нет | В статье нет упоминаний о CV‑задачах. |
+| LLM/NLP | Да | Исследование основано на больших языковых моделях. |
+| Embedded/MCU | Нет | Требуются большие модели и сложные вычисления. |
+| Mobile | Нет | Потребность в больших ресурсах. |
+| Robotics | Нет | Нет данных о робототехнике. |
+| CPU inference | Возможно | Модели могут работать на CPU, но не доказано. |
+| GPU/NPU inference | Да | Используются GPU‑инференсные модели. |
+| Training | Нет | Эволюция не включает обучение весов. |
+| Memory | Нет | Не рассматривается ограничение памяти. |
+| Energy efficiency | Нет | Нет измерений энергопотребления. |
+| Architectures | Да | Предлагается новая архитектура хранилища и исполнения. |
+| Audio/Speech | Нет | Нет упоминаний о звуковых данных. |
+| Time series | Нет | Нет данных о временных рядах. |
+| Generative AI | Да | Модели генерируют ответы, но не основная цель. |
+| Reinforcement learning | Нет | Нет RL‑компонентов. |
+| Scientific ML | Нет | Нет упоминаний о научных задачах. |
+
+### Эксперимент  
+Проведённый набор экспериментов включал четыре benchmark‑сета (DRACO, ResearchRubrics, BrowseComp, WideSearch) на трёх больших языковых моделях. SearchEvo обучался только на практике DRACO, а затем оценивался на остальных наборах, демонстрируя переносимость и улучшения по сравнению с шестью внешними harness‑ами.
+**Исходная аннотация (EN):**
+
+A search agent's open-web capabilities depend not only on model weights but also on its harness, motivating test-time Harness Recursive Self-Improvement (Harness RSI). However, applying existing methods to open-web search presents challenges in verification, attribution, and editing: silent retrieval failures and noisy judge scores undermine verification, coupled layers without a causal ordering complicate failure attribution, and long, noisy execution trajectories make edit effects difficult to predict. We introduce SearchEvo, comprising two components: (1) a seven-layer decomposition that separates three Locked Evaluation Layers (sandbox, zero-cache gateway, and judge) from four causally ordered Evolvable Execution Layers (retrieval tools, evidence memory, loop control, and research planning); and (2) an evolution loop restricted to practice tasks that performs bottom-up diagnosis from judge-independent execution signals, applies ledger-guided single-layer edits, and filters candidates via a three-state acceptance gate. We evaluate SearchEvo on DRACO, ResearchRubrics, BrowseComp, and WideSearch using frozen DeepSeek-V4.1-Flash-1017, Qwen3.8-27B, and Qwen3.5-9B backbones. SearchEvo outperforms six external harnesses across model scales, improving DRACO scores by up to 10.1 points over the strongest external baseline, reducing tool calls by a factor of up to 6.9, and lowering end-to-end cost by up to 57%. Under uncapped evolution, DeepSeek-V4.1-Flash-1017 reaches 82.4 on ResearchRubrics and 88.3% accuracy on the full BrowseComp benchmark. These gains also generalize to unseen tasks. Harnesses evolved solely on the DRACO practice set transfer unchanged to ResearchRubrics, yielding zero-shot gains of up to 15.9 points.
+
 
 ## KTransformers-FineTune: Beyond Offload with Layout-Aware and Schedule-Optimized Heterogeneous MoE Fine-Tuning
 https://arxiv.org/abs/2612.13730
