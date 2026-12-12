@@ -1,8 +1,67 @@
 # Neural Network Research Searcher
-2026-12-12T13:08:39
+2026-12-12T13:09:19
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 18), ('pending', 102)]
+[('analyzed', 19), ('pending', 101)]
+
+## Unlocking Compositional Visual Generation via Reinforcement Learning
+https://arxiv.org/abs/2612.16496
+
+### Проблема  
+Композиционная генерация изображений из текста (T2I) ограничена способностью предварительно обученных моделей к управлению сложными сценами. Существующие методы RL‑обучения фокусируются на выборе политики, но не исследуют, как формулировать награды, подбирать корпус запросов и оптимизировать сэмплинг.
+
+### Концепция  
+Imago — это «рецепт» пост‑тренировки на основе онлайн‑RL, который применяет:
+- **ProbScore** – оценка вероятностей из компактного мультимодального LLM (MLLM) вместо предпочтительных наград;
+- **Куррикулум** – двухступенчатое обучение от коротких к длинным запросам;
+- **Prefix‑sharing tree sampling** + **feature modulation** + **velocity‑norm regularization** – улучшение эффективности и разнообразия rollout‑ов.
+
+### Как работает  
+1. **Оценка**: каждый сгенерированный образ оценивается ProbScore, основанной на вероятностях MLLM.  
+2. **Обучение**: RL‑политика обновляется по этой оценке, используя корпус запросов как среду.  
+3. **Куррикулум**: сначала обучаем на коротких запросах, затем переходим к длинным.  
+4. **Сэмплинг**: при генерации используют prefix‑sharing дерево, а также модификацию признаков и регуляризацию нормы скорости, чтобы снизить вычислительную нагрузку и вариацию градиентов.
+
+### Результаты авторов  
+- Получены модели Imago‑2B, ‑4B, ‑6B, ‑8B без потери визуальной привлекательности.  
+- На 6B и 8B достигается открытое state‑of‑the‑art, почти сопоставимое с Nano‑Banana 2.  
+- Улучшена эффективность rollout‑ов и разнообразие сгенерированных сцен.
+
+### Ограничения  
+- Требуется предварительно обученный MLLM для ProbScore, что добавляет зависимость от внешней модели.  
+- Оценка основана на вероятностях, а не на человеческих предпочтениях, что может не полностью отражать эстетическую ценность.  
+- Не указаны точные требования к памяти и вычислительным ресурсам для мобильных/embedded платформ.
+
+### Практическое применение  
+- Улучшение генерации сложных сцен в приложениях, где важна композиционная точность (графический дизайн, игровые ассеты).  
+- Возможность дообучать существующие T2I модели без больших затрат на переобучение.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Улучшает композиционную генерацию изображений. |
+| LLM/NLP | Да | Использует мультимодальный LLM для оценки. |
+| Embedded/MCU | Нет | Требует больших моделей и вычислений, не подходит для ограниченных ресурсов. |
+| Mobile | Нет | Аналогично embedded, высокая память и вычислительная нагрузка. |
+| Robotics | Возможно | Может использоваться для генерации сцен, но требует интеграции с системами восприятия. |
+| CPU inference | Да | RL‑обучение и оценка можно выполнять на CPU, но с умеренной скоростью. |
+| GPU/NPU inference | Да | Основная часть генерации и обучения эффективно работает на GPU/NPU. |
+| Training | Да | Предлагает методику пост‑тренировки, но требует ресурсов. |
+| Memory | Нет | Модели 6B‑8B требуют значительной памяти. |
+| Energy efficiency | Нет | Высокая вычислительная нагрузка приводит к большому энергопотреблению. |
+| Architectures | Да | Методика применима к различным архитектурам T2I. |
+| Audio/Speech | Нет | Не относится к аудио‑обработке. |
+| Time series | Нет | Не предназначен для временных рядов. |
+| Generative AI | Да | Улучшает генерацию изображений, часть генеративного ИИ. |
+| Reinforcement learning | Да | Основной метод обучения. |
+| Scientific ML | Нет | Нет прямого применения к научным задачам. |
+
+### Эксперимент  
+Авторы провели оценку на наборе длино‑стратифицированных тестов с независимой метрикой визуальной привлекательности. Сравнивали ProbScore с предпочтительными и prompt‑likelihood наградами, а также исследовали влияние двухступенчатого куррикулума и prefix‑sharing tree sampling. Результаты показали, что ProbScore превосходит остальные методы, а комбинированные техники снижают вычислительные затраты и повышают точность.
+**Исходная аннотация (EN):**
+
+We introduce Imago, an online reinforcement learning (RL) post-training recipe for compositional text-to-image (T2I) generation. While online RL can unlock latent compositional capability in pretrained T2I models, prior work centers on policy objectives and leaves evaluation, rewards, prompt corpora, and rollout sampling insufficiently explored. We first audit existing benchmarks and aesthetic metrics to build a length-stratified evaluation suite with an independent visual-appeal metric. Under this controlled protocol, preference-trained rewards may induce reward hacking; what works instead is zero-shot probability-weighted scoring (ProbScore) from a compact multimodal LLM (MLLM), which outperforms preference-trained and prompt-likelihood rewards without requiring larger backbones. Treating the prompt corpus as the RL environment, we construct scene-graph-controlled corpora and show that a two-stage short-to-long curriculum outperforms single-stage training and naive mixing. To improve rollout efficiency and diversity, we combine prefix-sharing tree sampling with training-free feature modulation and velocity norm regularization, cutting compute and gradient variance while raising accuracy. Collectively, applying this recipe yields Imago-2B, -4B, -6B, and -8B without sacrificing visual appeal, establishing open-source state-of-the-art results at 6B and 8B while closely approaching Nano-Banana~2. We release our code, prompt corpora, evaluation infrastructure, and model weights as an open recipe for T2I RL post-training.
+
 
 ## 3D Coding: Foundations, Representations, Methods, Benchmarks, and Applications
 https://arxiv.org/abs/2612.17181
