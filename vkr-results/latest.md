@@ -1,8 +1,66 @@
 # Neural Network Research Searcher
-2026-12-12T13:17:45
+2026-12-12T13:18:23
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 32), ('pending', 97)]
+[('analyzed', 33), ('pending', 96)]
+
+## PyRUA-Coder 1.0: Towards a Real-Time Open-World Robot-Use Agent
+https://arxiv.org/abs/2612.17172
+
+### Проблема  
+Робот‑использовательские агенты сталкиваются с конфликтом между необходимостью реального времени и способностью обобщать в открытом мире. Текстовое представление действий требует явного рассуждения, что замедляет выполнение.
+
+### Концепция  
+Residual Contextual Reasoning (RCR) заменяет отдельные цепочки рассуждений на строковые семантические аннотации, которые сохраняют контекст, не выраженный в исполняемом коде. Код становится единой репрезентацией действий, рассуждений и памяти.
+
+### Как работает  
+1. **Код‑базированное действие**: вместо отдельных команд EEF используется исполняемый код, включающий пространственные и временные зависимости.  
+2. **Residual Context**: к каждой строке кода добавляются семантические метки, отражающие контекст задачи.  
+3. **Обучение**: агент PyRUA‑Coder 1.0 обучается в симуляции с Residual Context Distillation и RL, без внешнего текста.  
+4. **Inference**: при каждом шаге агент генерирует код + контекст, который сразу исполняется, обеспечивая ~1 с на инференс.
+
+### Результаты авторов  
+- 27 B‑параметрический агент, обученный только в симуляции.  
+- 18‑45× меньше токенов, чем у агента с явным рассуждением.  
+- Время инференса ≈ 1 с.  
+- Улучшение zero‑shot успеха на 6.6–12.1 pp по сравнению с код‑только.  
+- На RoboTwin 2.0: 57.1 % успеха, 3.8× сильнейший сравниваемый модель.  
+- Работает в реальном времени на физическом двойном‑рукообразном роботе без дообучения.
+
+### Ограничения  
+- Данные только из симуляции; перенос на реальный мир требует дополнительной проверки.  
+- Нет информации о потреблении памяти и энергопотреблении.  
+- Не указаны точные требования к вычислительным ресурсам (CPU/GPU).  
+
+### Практическое применение  
+Агент подходит для задач, где важна быстрая реакция и гибкое взаимодействие с неизвестными объектами, например, в сервисной робототехнике и автоматизации складов.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Использует визуальные данные для планирования действий. |
+| LLM/NLP | Нет | Не использует большие языковые модели, а код‑базированный подход. |
+| Embedded/MCU | Неясно | Требуется оценка памяти/вычислений; данные отсутствуют. |
+| Mobile | Неясно | Не указаны требования к ресурсам; возможно, потребуются мощные процессоры. |
+| Robotics | Да | Прямое применение в робототехнике. |
+| CPU inference | Возможно | Инференс ~1 с, но не указана точная нагрузка. |
+| GPU/NPU inference | Да | Для генерации кода и аннотаций вероятно нужны ускорители. |
+| Training | Нет | Обучение проводится только в симуляции; не требуется обучение на реальном устройстве. |
+| Memory | Неясно | Нет данных о потреблении памяти. |
+| Energy efficiency | Неясно | Нет измерений энергопотребления. |
+| Architectures | Да | Предлагает новую архитектуру RCR. |
+| Audio/Speech | Нет | Не рассматривается аудио. |
+| Time series | Нет | Не упоминается работа с временными рядами. |
+| Generative AI | Да | Генерация исполняемого кода. |
+| Reinforcement learning | Да | Используется RL в обучении. |
+| Scientific ML | Нет | Не ориентирован на научные задачи. |
+
+### Эксперимент  
+Проведено обучение в пяти симуляционных benchmark‑ах, включая RoboTwin 2.0. Оценка включала сравнение с агентом того же размера, использующим явное рассуждение, и с моделями vision‑language‑action. В реальном времени агент успешно выполнял задачи на физическом двойном‑рукообразном роботе без дообучения.
+**Исходная аннотация (EN):**
+
+Robot-use agents must reconcile two seemingly competing objectives: real-time execution and open-world generalization. We observe that the need for explicit reasoning is intrinsically tied to text-based action representation. Things become different when it comes to code-based action representation. While conventional end-effector (EEF) actions encode isolated motions, executable code inherently captures spatial relationships, temporal dependencies, and compositional logic, making much of the explicit chain-of-thought redundant. This motivates Residual Contextual Reasoning (RCR), which replaces standalone reasoning with line-level semantic annotations that preserve task-relevant context beyond what executable code expresses. By unifying direct EEF control and high-level function calls with residual contextual semantics, code becomes a shared representation for action, reasoning, and memory. Building on this principle, we introduce PyRUA-Coder 1.0, an open 27B robot-use agent trained exclusively in simulation through Residual Context Distillation and reinforcement learning. Across five simulation benchmarks, PyRUA-Coder outperforms an equally sized reasoning agent with 18-45x lower token consumption and achieves approximately 1 s per inference turn. RCR further improves zero-shot task success over code-only generation by 6.6 and 12.1 percentage points on two unseen benchmarks. On RoboTwin 2.0, involving an unseen robot and physics engine, PyRUA-Coder achieves 57.1% success, 3.8x that of the strongest evaluated vision-language-action or world action model. The same policy operates zero-shot and in real time on an unseen physical dual-arm robot. These results suggest that effective open-world robot use requires not more explicit reasoning, but a more expressive action representation complemented by task-relevant residual context.
+
 
 ## C^{3}-Edit: Rethinking Complex Instruction-Guided Image Editing across Scenes, Constraints, and Compositions
 https://arxiv.org/abs/2612.16893
