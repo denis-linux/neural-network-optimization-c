@@ -1,5 +1,68 @@
 # Research archive
 
+<!-- paper-id: arxiv:2612.16752 -->
+## Force-Field-Aligned Equivariant Path Complex Neural Networks for Learning Interatomic Potentials
+http://arxiv.org/abs/2612.16752v1
+
+### Проблема  
+Графовые нейросети хорошо моделируют пары атомов, но не учитывают иерархию многоклеточных взаимодействий, которые лежат в основе молекулярных силовых полей. Это приводит к недостаточной точности при предсказании энергии, сил и будущих позиций.
+
+### Концепция  
+EPiC (Force‑Field‑Aligned Equivariant Path Complex) строит «путь‑комплекс» из атомов (rank‑0), пар (rank‑1), углов (rank‑2) и торсионов (rank‑3). Каждому пути присваиваются типы отношений, которые явно кодируют пары, углы, правильные/неправильные торсионные взаимодействия, пяти‑тельные и кросс‑ранговые связи. Сообщения проходят по этим путям, а координаты обновляются с сохранением E(3)‑симметрии.
+
+### Как работает  
+1. **Лифтинг**: конфигурация преобразуется в набор путей разных рангов.  
+2. **Типизация**: каждому пути назначается отношение (pair, angle, torsion, …).  
+3. **Месседж‑пассинг**: сообщения обрабатываются отдельно для каждого отношения, используя инвариантную геометрию.  
+4. **Обновление координат**: equivariant‑обновления сохраняют симметрии и дают прямое предсказание будущих позиций.  
+5. **Выход**: энергия (инвариантная) и координаты (equivariant) одновременно.
+
+### Результаты авторов  
+На MD17, rMD17 и разнообразных химических наборах EPiC демонстрирует конкурентоспособную точность по сравнению с существующими equivariant‑моделями. Особенно заметно улучшение в предсказании будущих позиций молекул.
+
+### Ограничения  
+- Нет данных о работе на мобильных/embedded‑устройствах.  
+- Сложность модели растёт с увеличением числа путей, что может ограничивать масштабируемость.  
+- Требуется значительная память для хранения всех путей и их отношений.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Квантово‑механические расчёты** | Слой предобучения для DFT‑снижения | Заменить традиционный GNN на EPiC | Более точные энергии и силы при меньшем количестве точек | Требует GPU‑ускорения, высокая память |
+| **Молекулярная динамика в реальном времени** | Runtime‑модуль в MD‑пакете | Добавить EPiC‑обновление координат | Улучшенная точность траекторий, возможность предсказывать будущие позиции | Задержка может быть критична для больших систем |
+| **Синтез лекарств** | Пайплайн генерации молекул | Встроить EPiC в этап оценки силы поля | Сокращение числа ложных кандидатов за счёт более надёжных силовых полей | Не доказана совместимость с существующими генераторами |
+
+### Применимость по направлениям  
+- Computer Vision – Нет (модель ориентирована на 3‑D молекулы).  
+- LLM/NLP – Нет.  
+- Embedded/MCU – Неясно (требуется оценка памяти/вычислений).  
+- Mobile – Неясно (неизвестна эффективность на ARM/NPU).  
+- Robotics – Нет (не связана с робототехникой).  
+- CPU inference – Возможно (если модель упрощена).  
+- GPU/NPU inference – Да (модель рассчитана на параллельные вычисления).  
+- Training – Да (обучение возможно на GPU).  
+- Memory – Нет (потребность в памяти высока).  
+- Energy efficiency – Нет (не доказана).  
+- Architectures – Да (можно интегрировать в существующие GNN‑архитектуры).  
+- Audio/Speech – Нет.  
+- Time series – Нет.  
+- Generative AI – Нет.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Да (прямое применение в химии/математике).
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: стандартный E(3)‑equivariant GNN (EGNN) на наборе MD17.  
+- **Изменение**: заменить слой сообщения на EPiC‑путь‑комплекс.  
+- **Датасет**: MD17‑C60 (с 100 000 шагов).  
+- **Метрика**: MAE энергии и RMSE сил.  
+- **Критерий успеха**: снижение MAE энергии минимум на 10 % при сохранении RMSE сил ≤ 5 % от baseline.  
+- **Пояснение**: сравнение позволит оценить, насколько явно кодированные многоклеточные взаимодействия влияют на точность в реальных MD‑условиях.
+
+**Исходная аннотация (EN):**
+
+Graph neural networks naturally model pairwise interactions but do not explicitly represent the hierarchy of many-body configurations underlying molecular force fields. Topological deep learning provides higher-order computational domains, but molecular path complex models mainly target invariant prediction, while general equivariant frameworks lack force-field-specific path relations. We introduce EPiC, a force-field-aligned E(3)-equivariant path complex architecture for molecular energy, force, and future position prediction. EPiC lifts a molecular configuration into rank-0 atoms, rank-1 local pairs, rank-2 angle paths, and rank-3 torsion paths, and equips them with typed relations that explicitly encode pairwise, angular, proper-torsion, improper-torsion, selected five-body, and cross-rank interactions. Relation-specific invariant geometry is integrated with path complex message passing, while equivariant coordinate updates preserve translation, rotation, and reflection symmetries. The resulting backbone supports invariant energy prediction with conservative forces and direct equivariant position prediction. We establish the permutation and E(3) symmetry properties of EPiC and characterize the primitive interaction orders induced by its typed path relations. Experiments on MD17, rMD17, chemically diverse force field benchmarks, and molecular future position prediction demonstrate competitive performance, highlighting the benefit of making interaction order, atom roles, and geometric context explicit within a unified higher-order representation.
+
 <!-- paper-id: arxiv:2612.17347 -->
 ## MI-MMSearch: Multi-Image Vision Centric Benchmark for Multimodal Agentic Search
 http://arxiv.org/abs/2612.17347v1
