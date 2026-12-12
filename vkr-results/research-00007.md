@@ -236,6 +236,80 @@ http://arxiv.org/abs/2609.15527v1
 
 The energy efficiency of analog computing makes it one of the most promising candidates for deploying resource-intensive machine learning workloads on constrained platforms such as mobile and embedded devices. However, analog accelerators are inherently susceptible to noise and non-idealities arising from physical component variations, whose behavior is further sensitive to environmental factors. These effects can significantly degrade inference accuracy. In this work, we conduct a comprehensive experimental study on a representative example of analog hardware to investigate the impact of temperature. We first characterize the behavior of stochastic and systematic non-idealities across a range of operating temperatures. Following this, we compare a set of simulation-based and hardware-based mitigation strategies aimed at improving robustness against temperature-induced performance degradation. Our results suggest that temperature-induced degradation is driven primarily by systematic non-idealities rather than stochastic noise alone. Noise-aware training improves robustness, while hardware-in-the-loop training and temperature-aware calibration provide the strongest accuracy retention across varying thermal conditions.
 
+<!-- paper-id: arxiv:2608.19672 -->
+## SAGE-XGBoost: Spatially Augmented Graph Embeddings--Machine Learning Framework for Natural Hazards Susceptibility Mapping under Data Scarcity
+http://arxiv.org/abs/2608.19672v1
+
+### Проблема  
+Картирование восприимчивости к природным бедствиям страдает от нехватки размеченных данных, из‑за чего традиционные ML‑модели теряют обобщающую способность, а глубокие сети становятся непрактичными.
+
+### Концепция  
+SAGE (Spatially Augmented Graph Embeddings) – это фреймворк, объединяющий:
+1. **Контролируемое шумовое аугментирование** для расширения обучающего набора.  
+2. **Графовые эмбеддинги** на основе K‑NN графа, отражающие локальную пространственную структуру.  
+3. **Сокращение размерности** графовых признаков через PCA.  
+Полученные признаки объединяются с традиционными экологическими ковариантами и координатами, после чего обучается XGBoost.
+
+### Как работает  
+1. **Построение графа**: каждый пиксель/объект соединяется с k ближайшими соседями.  
+2. **Вычисление локальных статистик** (среднее, дисперсия и т.д.) по окрестности.  
+3. **PCA**: уменьшение размерности графовых признаков до фиксированного числа компонент.  
+4. **Аугментирование**: добавление контролируемого шума к признакам для генерации дополнительных примеров.  
+5. **Объединение**: графовые признаки + экологические переменные + координаты → вход XGBoost.  
+6. **Обучение**: стандартный XGBoost с настройкой гиперпараметров.
+
+### Результаты авторов  
+- **Landslide**: AUC ≈ 0.97.  
+- **Wildfire**: AUC ≈ 0.95.  
+- Улучшение по сравнению с Spatial XGBoost: > 33 % точности.  
+- Анализ важности признаков показал значительный вклад графовых эмбеддингов.
+
+### Ограничения  
+- Не приведены измерения времени обучения/инференса.  
+- Требуется построение графа, что может быть дорогим для больших rasters.  
+- Аугментирование основано на шуме; эффективность может зависеть от выбранной модели шума.  
+- Нет оценки устойчивости к разным географическим регионам.
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Картирование склонов к оползням** | Слой предобработки данных перед XGBoost | Добавить графовые признаки и шумовое аугментирование | Увеличение AUC, более гладкая пространственная карта | Нужно построить граф, может потребовать GPU для больших rasters | Desktop CPU + RAM 16 GB |
+| **Предсказание риска лесных пожаров** | Runtime‑pipeline в GIS‑пакете | Интегрировать SAGE‑XGBoost как модуль в ArcGIS/GRASS | Сокращение ложных срабатываний, повышение точности | Требует доступа к геопространственным данным и их индексации | Серверный CPU, 32 GB RAM |
+| **Мобильный мониторинг уязвимых районов** | Встроенный модуль на ARM‑CPU | Уменьшить размер графа (k=5) и использовать 8‑битные PCA‑компоненты | Возможность работы офлайн, низкая задержка | Ограниченная память, возможна потеря точности | ARM Cortex‑A55, 2 GB RAM |
+
+### Применимость по направлениям  
+- Computer Vision – Нет – метод ориентирован на растровые данные, не на изображения.  
+- LLM/NLP – Нет – не применимо.  
+- Embedded/MCU – Возможно – при небольшом графе и упрощённом PCA.  
+- Mobile – Возможно – при ограниченных ресурсах и предварительной предобработке.  
+- Robotics – Нет – не связано с навигацией/обнаружением.  
+- CPU inference – Да – XGBoost легко запускается на CPU.  
+- GPU/NPU inference – Нет – XGBoost не использует GPU/ NPU.  
+- Training – Да – обучение на CPU/ GPU возможно.  
+- Memory – Да – требует памяти для графа и признаков.  
+- Energy efficiency – Нет – неизвестно.  
+- Architectures – Да – можно интегрировать в существующие пайплайны.  
+- Audio/Speech – Нет – не применимо.  
+- Time series – Нет – не учитывает временную зависимость.  
+- Generative AI – Нет – не генерирует данные.  
+- Reinforcement learning – Нет – не связано с RL.  
+- Scientific ML – Да – подходит для геоинформационных задач.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: Spatial XGBoost без графовых признаков.  
+- **Изменение**: добавить SAGE‑графовые признаки и шумовое аугментирование.  
+- **Датасет**: набор 10 000 точек с известной восприимчивостью к оползням (50 % меток).  
+- **Метрика**: AUC и F1‑score.  
+- **Критерий успеха**: ≥ 5 % прирост AUC и ≥ 3 % прирост F1 по сравнению с baseline.  
+- **Оценка**: провести 5‑кратную кросс‑валидацию, измерить время обучения и инференса.  
+
+Если эксперимент покажет улучшение, это подтвердит переносимость метода в более широкие сценарии. Если нет – возможно, требуется более глубокая настройка графа или аугментирования.
+
+**Исходная аннотация (EN):**
+
+Natural hazard susceptibility mapping is often constrained by limited labeled data, reducing the generalizability of conventional machine learning and limiting the applicability of complex deep learning models. This study proposes SAGE (Spatially Augmented Graph Embeddings), a structurally informed feature-engineering framework that combines controlled noise-based data augmentation with neighborhood-based graph embeddings to improve prediction under data-scarce conditions. A K-nearest neighbor graph is constructed to derive local spatial statistics, which are reduced using principal component analysis and integrated with environmental covariates and spatial coordinates. The resulting features are used with XGBoost to develop the SAGE-XGBoost model. The framework was evaluated for landslide and wildfire susceptibility mapping. SAGE-XGBoost consistently outperformed conventional and spatially explicit machine learning models. Compared with Spatial XGBoost, it achieved an absolute improvement of above 33 percentage points across the two case studies. The model reached AUC values of approximately 0.97 for landslide susceptibility and 0.95 for wildfire susceptibility. Feature importance analysis confirmed the contribution of graph embeddings to prediction, while their integration improved spatial coherence and reduced local noise amplification. Overall, SAGE-XGBoost provides an efficient and transferable alternative to deep representation learning for environmental hazard assessment and other geospatial prediction tasks under limited supervision.
+
 <!-- paper-id: arxiv:2610.30148 -->
 ## Do Machine Learning-Guided Proactive Full Capacity Protocols Mitigate Emergency Department Overcrowding? A Simulation-Based Evaluation
 http://arxiv.org/abs/2610.30148v1
