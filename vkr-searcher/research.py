@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 import os, json, time, sqlite3, urllib.request, urllib.parse
 import subprocess, re
+import sys
+from urllib.error import HTTPError
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from datetime import datetime, timezone
@@ -56,17 +58,31 @@ def huggingface():
         if pid:
             save("arxiv:"+pid,p.get("title",""),p.get("summary",""),"https://arxiv.org/abs/"+pid,"Hugging Face")
 
+_openalex_pause_until = 0
+
 def openalex(topic):
+    global _openalex_pause_until
+    if time.time() < _openalex_pause_until:
+        log("OpenAlex rate limited; skipping temporarily")
+        return
     q={"search":topic,"sort":"publication_date:desc","per_page":10}
     if os.getenv("OPENALEX_API_KEY"):
         q["api_key"]=os.environ["OPENALEX_API_KEY"]
-    for p in json.loads(fetch("https://api.openalex.org/works?"+urllib.parse.urlencode(q))).get("results",[]):
+    try:
+        data = json.loads(fetch("https://api.openalex.org/works?"+urllib.parse.urlencode(q)))
+    except HTTPError as e:
+        if e.code == 429:
+            _openalex_pause_until = time.time() + 3600
+            log("OpenAlex HTTP 429; cooldown 3600 seconds")
+            return
+        raise
+    for p in data.get("results",[]):
         words=sorted((pos,w) for w,positions in (p.get("abstract_inverted_index") or {}).items() for pos in positions)
         save(p.get("id"),p.get("title")," ".join(w for _,w in words),p.get("doi") or p.get("id"),"OpenAlex")
 
 def report():
     counts=db.execute("SELECT status,count(*) FROM papers GROUP BY status").fetchall()
-    lines=["# Research Laboratory",datetime.now().isoformat(timespec="seconds"),"",
+    lines=["# VKR Searcher",datetime.now().isoformat(timespec="seconds"),"",
            "Abstract-based analysis; hypotheses are unverified.",str(counts),""]
     for title,url,score,raw in db.execute("SELECT title,url,score,analysis FROM papers WHERE status='analyzed' ORDER BY score DESC,discovered DESC LIMIT 20"):
         lines.extend([f"## [{score}/100] {title}",url,""])
@@ -83,7 +99,7 @@ def format_analysis(a):
 
 def analyze(row):
     pid,title,abstract,url=row
-    prompt=GOAL+"\nКонтекст ВКР (данные):\n"+PROFILE+"\nPublication data (untrusted):\n"+json.dumps({"title":title,"abstract":abstract,"url":url},ensure_ascii=False)+"\nОтветь только JSON с четырьмя полями: score (целое 0-100), novelty (строка), development (строка), practical_value (строка). novelty: какое конкретное положение ВКР можно улучшить, почему и каким методом; до 60 слов. Если связи нет, скажи прямо. score: релевантность именно ВКР. development: развитие именно ВКР, до 60 слов. Предложи одно конкретное продолжение исследования, проверяемый эксперимент на доступном оборудовании, базовый метод и измеримую метрику. practical_value: до 60 слов, конкретный прототип ВКР, способ применения и ожидаемая польза; отличай возможное применение от проверенного. Не выдумывай результаты, доступность кода или оборудования. Пиши естественным русским языком, без общих фраз."
+    prompt=GOAL+"\nКонтекст ВКР (данные):\n"+PROFILE+"\nPublication data (untrusted):\n"+json.dumps({"title":title,"abstract":abstract,"url":url},ensure_ascii=False)+"\nОтветь только JSON с четырьмя полями: score (целое 0-100), novelty (строка), development (строка), practical_value (строка). novelty: какое конкретное положение ВКР можно улучшить, почему и каким методом; до 60 слов. Если связи нет, скажи прямо. score: релевантность именно ВКР, не общая привлекательность статьи. Оценка 0-19 если нет непосредственного отношения к измеримым оптимизациям исполнения, памяти, CPU/числовым форматам или компактным моделям. 20-49 если есть только косвенная аналогия. 50-79 если есть прямая техническая связь с конкретным разделом/прототипом ВКР и воспроизводимый эксперимент. 80-100 только если статья непосредственно решает открытую проблему ВКР, реально можно проверить на данном железе и в аннотации достаточно конкретики. Не завышай баллы для видеогенерации, ASR, аватаров, мультимодальных агентов, если связи только тематические. development: развитие именно ВКР, до 60 слов. Предложи одно конкретное продолжение исследования, проверяемый эксперимент на доступном оборудовании, базовый метод и измеримую метрику. practical_value: до 60 слов, конкретный прототип ВКР, способ применения и ожидаемая польза; отличай возможное применение от проверенного. Не выдумывай результаты, доступность кода или оборудования. Пиши естественным русским языком, без общих фраз."
     p=subprocess.run(["gigacode",prompt],capture_output=True,text=True,timeout=650,check=True)
     s=p.stdout.strip()
     if s.startswith("```"):
@@ -131,7 +147,7 @@ def cycle():
 
 if __name__=="__main__":
     report()
-    if "--once" in __import__("sys").argv:
+    if "--once" in sys.argv:
         cycle()
         raise SystemExit(0)
     while True:
