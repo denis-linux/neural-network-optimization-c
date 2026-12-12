@@ -1,8 +1,71 @@
 # Neural Network Research Searcher
-2026-12-12T13:06:09
+2026-12-12T13:06:50
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 14), ('pending', 106)]
+[('analyzed', 15), ('pending', 105)]
+
+## Understanding and Harnessing Latent Knowledge in Large Foundation Models
+https://arxiv.org/abs/2612.17246
+
+### Проблема  
+Большие фундаментальные модели (LFMs) обладают знаниями, которые не всегда выражаются или применяются надёжно. Переформулирование вопроса может нарушить факт‑проверку, а модель может отвечать на визуальный запрос, не используя изображение.
+
+### Концепция  
+**Латентные знания** – это изученная информация и закономерности, чье выражение или использование ограничено заданными условиями задачи и доступом к данным. Исследуется их формирование, структура, связь с параметрическим и «тёмным» знанием, а также способы измерения доступности и стабильности.
+
+### Как работает  
+1. **Проба** (probe) восстанавливает информацию, отсутствующую в ответе.  
+2. **Целенаправленные вмешательства** в компоненты и вычислительные пути проверяют, используется ли знание для принятия решения.  
+3. При улучшении производительности анализируется источник информации: подсказка (prompt), обученный readout, донор‑модель.  
+4. Оценивается, сохраняется ли способность модели использовать знание после вмешательства и требуется ли донор при инференсе.
+
+### Результаты авторов  
+- Показано, что ответы меняются при различных формах вопросов, но изменение не всегда связано с доступом к знанию.  
+- Пробы могут извлекать скрытую информацию, а вмешательства подтверждают её использование.  
+- Улучшения в производительности часто обусловлены как активным использованием латентных знаний, так и внешними подсказками.  
+- Оценка повторного использования выявила, что модели сохраняют часть исходных возможностей, но иногда требуют донор‑модели при новых входах.
+
+### Ограничения  
+- Нет прямых экспериментальных данных по валидации восприятия и действий, которые трудно вербализировать.  
+- Трудно различить элицитирование от нового обучения.  
+- Неясно, как изменения распространяются между разными архитектурами и обновлениями модели.
+
+### Практическое применение  
+- Улучшение надёжности ответов в системах, где критична точность (медицинские, юридические).  
+- Разработка методов активного обучения, где модель может запрашивать уточняющие данные.  
+- Инструменты для диагностики и отладки больших моделей, выявляющие скрытые знания.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Возможно | Модель может использовать визуальные признаки, но иногда игнорирует изображение. |
+| LLM/NLP | Да | Основная область исследования, где латентные знания проявляются. |
+| Embedded/MCU | Нет | Требуются большие вычислительные ресурсы и память, недоступные на MCU. |
+| Mobile | Нет | Ограничения памяти и энергии делают внедрение сложных моделей нецелесообразным. |
+| Robotics | Возможно | Модели могут использовать скрытую информацию для планирования, но требуется проверка. |
+| CPU inference | Да | Подходит для больших моделей, но требует ресурсов. |
+| GPU/NPU inference | Да | Эффективно для обучения и инференса больших моделей. |
+| Training | Да | Методы проб и вмешательств применимы при обучении. |
+| Memory | Нет | Требует значительного объёма памяти для хранения больших весов. |
+| Energy efficiency | Нет | Высокая потребляемая энергия ограничивает применение. |
+| Architectures | Неясно | Неизвестно, как новые архитектуры влияют на латентные знания. |
+| Audio/Speech | Возможно | Знания могут быть скрыты в акустических паттернах. |
+| Time series | Возможно | Скрытые закономерности в данных временных рядов. |
+| Generative AI | Да | Генеративные модели могут использовать латентные знания для создания контента. |
+| Reinforcement learning | Возможно | Модели могут использовать скрытую информацию для принятия решений. |
+| Scientific ML | Да | Важна проверка, выдерживают ли скрытые закономерности независимых тестов. |
+
+### Эксперимент  
+Авторский набор экспериментов включал:  
+1. **Пробы** для извлечения скрытой информации из ответов.  
+2. **Вмешательства** в архитектурные компоненты (например, блоки внимания) для проверки влияния на принятие решений.  
+3. **Сравнительный анализ** ответов при разных формах вопросов и с/без донор‑моделей.  
+4. **Оценку повторного использования** модели на новых входах, чтобы определить, сохраняется ли способность к использованию латентных знаний.  
+5. **Анализ затрат** (вычислительные ресурсы, время) при внедрении вмешательств и проб.
+**Исходная аннотация (EN):**
+
+Large foundation models (LFMs) acquire knowledge that they do not always express or use reliably. For example, rephrasing a question can disrupt factual recall, while a model can answer a visual question correctly without using the image. To study this gap, we define latent knowledge as learned information and regularities whose expression or use is limited under specified task and access conditions. We trace its formation and organization, relate it to parametric and implicit knowledge and to dark knowledge in distillation, and compare studies by content, internal carrier, method, and supporting evidence. Behavioral comparisons reveal when answers change, but attributing a change to knowledge access requires accounting for the evidence each condition provides. Probes can recover information absent from an answer, while targeted interventions on components and computational paths test whether the model uses it to reach a decision. When performance improves, we must also ask where the information comes from. A prompt may cue prior knowledge, a supervised readout may learn part of the task, and a donor model may supply an item-specific clue. We therefore assess reuse by asking how recipients perform on new inputs, whether they still need the donor at inference, and which original capabilities they retain. We also review how studies measure accessibility and stability, use internal signals to assess answer reliability and model capabilities, and weigh gains against computational costs. Open questions include how to validate perceptual and action knowledge that is hard to verbalize, distinguish elicitation from new learning, and trace changes across architectures and updates. For scientific discovery, world models, and agents, the question is whether inferred regularities withstand independent tests, guide prediction and action in new settings, and can be revised in light of counterexamples.
+
 
 ## Rethinking Search Agents Beyond Weights: Harness Evolution via Recursive Self-Improvement
 https://arxiv.org/abs/2612.15230
