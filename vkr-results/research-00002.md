@@ -602,6 +602,77 @@ https://arxiv.org/abs/2612.15170
 
 Adding visual supervision reshapes the gradients of a gated language model, and we ask where. Shrinking one visual input toward zero raises its answer-loss gradient by up to twenty-three orders of magnitude, yet thirteen released multimodal checkpoints respond very differently. Some recover residual scale in the first block, while others stay near the normalization floor until a later context-mixing block. The value of the current-token gate organizes this split. A SiLU or linear gate closes as the input shrinks, blocks the historical context and amplifies the gradient, whereas a sigmoid gate stays half open and recovers at once, a pattern that holds across all four readout operators we test. Restoring the forward gate value removes up to twenty orders of magnitude of the amplification, against at most five for cutting its derivative. Because a visual feature enters the shared decoder at an image-dependent position, the same collapse also decides how the gradient returns to the visual connector and to the language decoder that reads it.
 
+<!-- paper-id: arxiv:2612.17346 -->
+## Code as Pixels: Language Model Programs for Better Image Diffusion
+https://arxiv.org/abs/2612.17346
+
+### Проблема  
+Текущие модели диффузии генерируют изображения в латентном пространстве, что затрудняет точный контроль над текстом, расположением объектов и структурой сцены. Инструменты редактирования (инверсия, velocity‑editing, attention‑manipulation) работают в латентном слое и остаются «загрязненными» взаимосвязанными представлениями, поэтому добиться конкретных изменений (количества объектов, точных координат) сложно.
+
+### Концепция  
+**Code as Pixels** использует язык программирования как «код пикселей»: после одного шага диффузии модель получает чистый латентный код, который декодируется в изображение. Затем кода‑агент (LLM) генерирует программу, описывающую желаемые изменения (например, добавить 3 квадрата в левый верхний угол). Программа применяется к декодированному изображению, а изменённая область перекодируется обратно в латентный код и проходит последующие шаги диффузии только в этой области. Таким образом, точный контроль реализуется в явном пространстве пикселей, а генеративная часть остаётся в латентном пространстве.
+
+### Как работает  
+1. **Декодирование**: один шаг диффузии → чистый латент → изображение.  
+2. **Кодирование**: LLM читает изображение и генерирует программу (Python‑подобный код) для редактирования.  
+3. **Редактирование**: программа исполняется, меняя пиксели.  
+4. **Перекодирование**: изменённая область перекодируется в латент → диффузия только в этой области.  
+5. **Повторение**: при необходимости несколько итераций до желаемого результата.
+
+### Результаты авторов  
+- На 6 из 7 открытых benchmark‑ов Code as Pixels превзошёл существующие модели (Qwen‑Image, Nano‑Banana‑Pro).  
+- В 3‑х раундах редактирования без дообучения модели достигали качества, сравнимого с Nano‑Banana‑2 и GPT‑Image‑2.  
+- При увеличении вычислительных ресурсов Frozen MiniMax‑H3‑Image превзошёл Nano‑Banana‑3.  
+(Точные метрики не указаны в аннотации.)
+
+### Ограничения  
+- Требуется декодирование/перекодирование, что добавляет вычислительную нагрузку.  
+- Поскольку LLM генерирует код, возможны ошибки синтаксиса/логики, требующие ручной проверки.  
+- Нет доказанных результатов на мобильных/NPU‑платформах; масштабирование может быть ограничено.  
+- Поскольку метод не обучается, его эффективность зависит от качества LLM и диффузионной модели.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Редактирование UI‑элементов** | Слой редактирования после генерации | Добавить/удалить кнопки, изменить их расположение | Точная позиция и количество объектов без дообучения | Нужно достаточное разрешение для декодирования | ARM CPU + NPU (модульный) |
+| **Автоматическое создание иллюстраций** | Runtime‑pipeline перед финальной генерацией | Вставить текстовые подписи, изменить фон | Быстрое добавление текста/логотипов | Ограничения памяти при декодировании | GPU (mid‑range) |
+| **Персонализированное создание аватаров** | Слой генерации | Изменить цвет глаз/волос, добавить аксессуары | Высокая точность в деталях | Требуется быстрый LLM | Mobile CPU + NPU |
+
+### Применимость по направлениям  
+- Computer Vision – Да: прямое редактирование изображений.  
+- LLM/NLP – Да: генерация кода из текста.  
+- Embedded/MCU – Нет: декодирование/перекодирование слишком ресурсоёмко.  
+- Mobile – Возможно: при оптимизации декодирования и использовании NPU.  
+- Robotics – Неясно: требуется интеграция с сенсорами и реальным временем.  
+- CPU inference – Да: можно использовать CPU для LLM и диффузии.  
+- GPU/NPU inference – Да: основная часть генерации.  
+- Training – Нет: метод без обучения.  
+- Memory – Возможно: хранение промежуточных изображений.  
+- Energy efficiency – Нет: дополнительный декод/encode увеличивает энергопотребление.  
+- Architectures – Да: подходит для гибридных архитектур.  
+- Audio/Speech – Нет: не относится к аудио.  
+- Time series – Нет: не применимо к временным рядам.  
+- Generative AI – Да: улучшает контроль над генерацией.  
+- Reinforcement learning – Нет: не использует RL.  
+- Scientific ML – Нет: не ориентирован на научные задачи.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: стандартный текст‑к‑изображению Diffusion (Stable Diffusion).  
+- **Изменение**: применить Code as Pixels с LLM‑генерируемой программой, добавляющей 5 прямоугольников в левый верхний угол.  
+- **Датасет**: 100 изображений из COCO, где требуется добавить объекты.  
+- **Метрика**:  
+  - *Precision of placement* – среднее расстояние между целевыми координатами и фактическими.  
+  - *FID* – качество итогового изображения.  
+- **Критерий успеха**: Precision ≤ 5 px и FID не хуже baseline на 10 %.  
+- **Оценка**: сравнить время инференса и потребление памяти.  
+
+Если Code as Pixels не достигает критериев, это укажет на необходимость улучшения декодирования или LLM‑интерпретации.
+
+**Исходная аннотация (EN):**
+
+Traditional computer graphics separates building a scene's layout and geometry from rendering it into pixels. By contrast, diffusion and flow-matching models dominate image generation and editing, yet struggle with text, layout, and structure. Natural language prompts cannot specify exact glyphs, counts, or spatial coordinates. Prior work steers generation in latent space via inversion, velocity editing, or attention manipulation, yet entangled latent representations remain hard to control. We argue that precise control belongs instead in explicit pixel space, and introduce Code as Pixels, a training-free framework that guides image diffusion with language model programs. At an intermediate step, we decode the one-step clean latent estimate for a coding agent to inspect and edit pixels, then re-encode and denoise only the modified region. In single-round text-to-image generation, Code as Pixels sets open-source state of the art on six of seven benchmarks, surpassing Qwen-Image and Nano-Banana-Pro overall. Within three refinement rounds, it enables frozen text-to-image models to perform single-turn and drift-free multi-turn editing without fine-tuning, surpassing Nano-Banana-2 and GPT-Image-2. Scaling test-time compute further lifts frozen MiniMax-H3-Image past proprietary Nano-Banana-3. Code as Pixels thus pairs deterministic code for precise control with diffusion for realistic generation and editing.
+
 <!-- paper-id: arxiv:2612.17172 -->
 ## PyRUA-Coder 1.0: Towards a Real-Time Open-World Robot-Use Agent
 https://arxiv.org/abs/2612.17172
