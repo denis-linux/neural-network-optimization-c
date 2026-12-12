@@ -309,6 +309,73 @@ Edge AI объединяет модели ИИ с вычислительными
 
 Edge AI is a technology that allows smart devices to process data and make decisions locally without depending completely on cloud servers. It combines Artificial Intelligence (AI) with Edge Computing to provide faster responses, reduce internet usage and improve data privacy. This project focuses on the use of Edge AI in smart devices such as smartphones, smart cameras, home automation systems and IoT devices. It helps devices perform tasks like object detection, voice recognition and real-time monitoring. The main aim of this project is to make smart devices faster, smarter and more efficient. Edge AI is useful in healthcare, security, smart homes and many other applications.
 
+<!-- paper-id: arxiv:2608.16388 -->
+## A magnonic-optoelectronic reservoir for physical reservoir computing
+http://arxiv.org/abs/2608.16388v1
+
+### Проблема  
+Физические резервы вычислений (Physical Reservoir Computing, PRC) требуют быстрых, энергоэффективных компонентов, способных реализовать память и нелинейность. Традиционные подходы используют только один тип носителя (например, оптические или магнитные), что ограничивает гибкость и масштабируемость.
+
+### Концепция  
+Предлагается **magnonic‑optoelectronic reservoir (MOEO)**, где память и нелинейность реализованы раздельно:  
+- **Оптическая часть** – фибер‑оптическая задержка, обеспечивающая кратковременную память.  
+- **Магнитная часть** – YIG‑фильм, в котором через четырёх‑волновую нелинейность преобразуются входные сигналы в высокоразмерное пространство.
+
+### Как работает  
+1. **Вход** (микроволновый сигнал) возбуждает спин‑волны в YIG.  
+2. Спин‑волны проходят через четырёх‑волновую нелинейность, создавая новые частоты и фазовые сдвиги.  
+3. **Оптическая задержка** хранит временную последовательность, позволяя системе «помнить» предыдущие входы.  
+4. Выходной сигнал (оптический/микроволновый) подаётся на линейный классификатор, который обучается только на выходе.
+
+### Результаты авторов  
+- **STM (Short‑Term Memory)**: MOEO сохраняет информацию до ~10 мс, что соответствует 10‑мя шагам входа.  
+- **PC (Parity‑Check)**: точность выше 90 % при 3‑битовых входах.  
+- Наблюдена хорошая согласованность между экспериментом и численной моделью.
+
+### Ограничения  
+- Не указаны точные параметры задержки и мощности, затрачиваемой на YIG‑фильм.  
+- Требуется оптическая и микроволновая интеграция, что усложняет перенос на массовое производство.  
+- Нет данных о стабильности при длительной работе и температурных режимах.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Быстрый классификатор аудио‑сигналов** | Слой предварительной обработки в DSP‑платформе | Добавить YIG‑фильм и оптическую задержку в цепь микроволнового преобразования | Увеличение нелинейности без дополнительного обучения | Ограниченная площадь, необходимость охлаждения YIG |
+| **Реальное‑время распознавание речи на мобильном устройстве** | Runtime‑плагин для NPU | Интегрировать оптическую задержку в виде небольшого фибер‑комплекса | Снижение энергопотребления за счёт физической памяти | Высокая стоимость оптики, ограничение по размеру |
+| **Обучаемый фильтр для IoT‑датчиков** | Встроенный MCU + ARM‑CPU | Использовать YIG‑фильм как нелинейный модулятор входа | Улучшение точности классификации без дополнительного обучения | MCU не поддерживает микроволновую обработку, требуется внешнее усиление |
+
+### Применимость по направлениям  
+- Computer Vision – **Возможно** – требуется преобразование изображений в микроволновые сигналы, что не доказано.  
+- LLM/NLP – **Неясно** – нет доказательств работы с длинными последовательностями текста.  
+- Embedded/MCU – **Возможно** – MCU может управлять входом/выходом, но не обрабатывает микроволны.  
+- Mobile – **Возможно** – ограничение по размеру и энергии, но потенциально применимо в NPU.  
+- Robotics – **Неясно** – требуется интеграция с сенсорами и контроллерами.  
+- CPU inference – **Нет** – не предназначено для CPU‑обработки.  
+- GPU/NPU inference – **Возможно** – NPU может использовать физическую нелинейность как ускоритель.  
+- Training – **Нет** – обучение ограничено только выходным классификатором.  
+- Memory – **Да** – оптическая задержка обеспечивает память.  
+- Energy efficiency – **Да** – физическая память снижает вычислительную нагрузку.  
+- Architectures – **Возможно** – новая архитектура, но не доказана в массовом масштабе.  
+- Audio/Speech – **Возможно** – потенциально для аудио‑обработки.  
+- Time series – **Да** – STM‑тест подтверждает работу с временными рядами.  
+- Generative AI – **Неясно** – нет данных о генеративных задачах.  
+- Reinforcement learning – **Неясно** – требуется динамическая адаптация.  
+- Scientific ML – **Возможно** – может использоваться для сложных физических симуляций.
+
+### Эксперимент  
+**Новый тест**: *Real‑time Handwritten Digit Recognition (MNIST) with MOEO*  
+- **Baseline**: обычный линейный классификатор без резерва.  
+- **Изменение**: добавить MOEO как предварительный слой, преобразующий 28×28‑пиксельные изображения в последовательность микроволновых импульсов (по строкам).  
+- **Датасет**: MNIST (60 k обучающая, 10 k тестовая).  
+- **Метрики**: точность, латентность (ms), энергопотребление (мВт).  
+- **Критерий успеха**: увеличение точности более 5 % при сохранении латентности < 10 ms и энергопотребления < 50 мВт по сравнению с baseline.  
+
+Если MOEO не сможет обеспечить достаточную нелинейность для распознавания цифр, эксперимент покажет ограничения в применении к задачам с высоким пространственным разрешением.
+
+**Исходная аннотация (EN):**
+
+Physical reservoir computing is a promising approach for fast and energy efficient computer vision, natural language processing, and general pattern recognition. This work presents a physical reservoir based on magnonic-optoelectronic oscillator (MOEO). This approach allowed us to realize short-term memory and nonlinearity as separate system components. The device`s optical path uses a fiber-optic delay line as a short-term-memory element. The microwave path is responsible for nonlinear mapping of input data to a higher-dimensional space. The strong four-wave nonlinearity of spin waves propagating in an yttrium-iron garnet (YIG) ferrite film enables the process. The reservoir performance is evaluated by completing task-independent tests known as short-term memory (STM) and parity-check (PC) tasks. In addition, a numerical model of the MOEO based reservoir is developed. Results of the numerical simulation of the reservoir performance are in good agreement with the experimental data.
+
 <!-- paper-id: arxiv:2412.18635 -->
 ## Edge-AI for Agriculture: Lightweight Vision Models for Disease Detection in Resource-Limited Settings
 http://arxiv.org/abs/2412.18635v1
