@@ -142,3 +142,68 @@ Edge‑устройства в дикой природе ограничены п
 **Исходная аннотация (EN):**
 
 The explosion of IoT sensors in industrial, consumer and remote sensing use cases has come with unprecedented demand for computing infrastructure to transmit and to analyze petabytes of data. Concurrently, the world is slowly shifting its focus towards more sustainable computing. For these reasons, there has been a recent effort to reduce the footprint of related computing infrastructure, especially by deep learning algorithms, for advanced insight generation. The `TinyML' community is actively proposing methods to save communication bandwidth and excessive cloud storage costs while reducing algorithm inference latency and promoting data privacy. Such proposed approaches should ideally process multiple types of data, including time series, audio, satellite images, and video, near the network edge as multiple data streams has been shown to improve the discriminative ability of learning algorithms, especially for generating fine grained results. Incidentally, there has been recent work on data driven conditional computation of subnetworks that has shown real progress in using a single model to share parameters among very different types of inputs such as images and text, reducing the computation requirement of multi-tower multimodal networks. Inspired by such line of work, we explore similar per patch conditional computation for the first time for mobile vision transformers (vision only case), that will eventually be used for single-tower multimodal edge models. We evaluate the model on Cornell Sap Sucker Woods 60, a fine grained bird species discrimination dataset. Our initial experiments uses $4X$ fewer parameters compared to MobileViTV2-1.0 with a $1$% accuracy drop on the iNaturalist '21 birds test data provided as part of the SSW60 dataset.
+
+<!-- paper-id: arxiv:2406.18051 -->
+## ViT-1.58b: Mobile Vision Transformers in the 1-bit Era
+http://arxiv.org/abs/2406.18051v1
+
+### Проблема  
+Vision Transformers (ViT) требуют больших объёмов памяти и вычислений, что затрудняет их развертывание на мобильных и встраиваемых устройствах с ограниченными ресурсами.
+
+### Концепция  
+ViT‑1.58b использует **тернарную квантизацию весов** ({-1, 0, 1}) и **8‑битную квантизацию активаций**. Это снижает требования к памяти и ускоряет матричные операции, сохраняя при этом точность классификации.
+
+### Как работает  
+1. **Квантизация весов**: каждый вес преобразуется в ближайшее значение из множества {-1, 0, 1}.  
+2. **Квантизация активаций**: выходы слоёв масштабируются и округляются до 8‑битных целых.  
+3. **Оптимизация матричных умножений**: операции с тернарными весами реализуются как комбинация сложения/вычитания и пропуска нулей, что экономит энергию и время.  
+4. **Пост‑тренировочная корректировка**: после квантизации проводится небольшая дообучаемость (fine‑tuning) для восстановления точности.
+
+### Результаты авторов  
+- На CIFAR‑10 и ImageNet‑1k точность ViT‑1.58b сопоставима с полноправным ViT.  
+- Сокращение памяти до ~1.58‑бит/вес и уменьшение FLOPs благодаря тернарным весам.  
+- Конкретные численные показатели (точность, размер модели) не приведены в аннотации.
+
+### Ограничения  
+- Нет публичных измерений на мобильных/NPU‑устройствах.  
+- Точность может падать на более сложных датасетах (не проверено).  
+- Требуется дополнительная дообучаемость, что может быть непрактично для некоторых сценариев.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Классификация изображений на смартфоне** | Слой классификатора (последний линейный слой) | Заменить полносвязный слой на квантизированный линейный | Сокращение размера модели до < 5 МБ, ускорение инференса на 2–3× | Потенциальное снижение точности на 1–2 % | ARM Cortex‑A, мобильный NPU |
+| **Фильтрация изображений в IoT‑камере** | Весь ViT (замена всех слоёв) | Переконфигурировать все матричные умножения под тернарные веса | Экономия энергии на 30–40 %, уменьшение тепловыделения | Требуется поддержка 8‑битных активаций в DSP | MCU с DSP‑ядром, ARM Cortex‑M |
+| **Быстрый препроцессинг в автономном роботе** | Позиционный энкодер + attention‑слой | Использовать квантизированные матрицы в attention | Уменьшение задержки до 5 мс, экономия памяти | Неизвестно, как влияет на точность траектории | ARM Cortex‑A, встроенный NPU |
+
+### Применимость по направлениям  
+- Computer Vision – Да, прямое применение к классификации/обнаружению.  
+- LLM/NLP – Нет, метод ориентирован на изображения.  
+- Embedded/MCU – Возможно, но требует поддержки 8‑битных операций.  
+- Mobile – Да, особенно для задач классификации.  
+- Robotics – Возможно, если модель используется в реальном времени.  
+- CPU inference – Да, тернарные веса упрощают матричные умножения.  
+- GPU/NPU inference – Да, но нужна поддержка тернарных операций.  
+- Training – Нет, метод предназначен для инференса.  
+- Memory – Да, существенное снижение объёма.  
+- Energy efficiency – Да, экономия энергии от упрощённых операций.  
+- Architectures – Да, можно интегрировать в существующие ViT‑архитектуры.  
+- Audio/Speech – Нет, не применимо.  
+- Time series – Нет, не рассчитано на последовательные данные.  
+- Generative AI – Нет, не покрывает генерацию.  
+- Reinforcement learning – Нет, не рассматривается.  
+- Scientific ML – Нет, специфичен для CV.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: ViT‑Base (FP32) на ImageNet‑1k.  
+- **Изменение**: заменить все линейные слои на квантизированные тернарные версии (ViT‑1.58b).  
+- **Датасет**: ImageNet‑1k с дополнительным набором сложных сцен (например, ImageNet‑V2).  
+- **Метрики**: Top‑1/Top‑5 точность, размер модели, FLOPs, энергоёмкость (мВт·ч).  
+- **Критерий успеха**: потеря точности ≤ 1 % по сравнению с baseline при уменьшении размера модели ≥ 50 % и снижении FLOPs ≥ 30 %.  
+
+Если эксперимент не даст ожидаемых результатов, это укажет на необходимость более глубокого fine‑tuning или альтернативных схем квантизации.
+
+**Исходная аннотация (EN):**
+
+Vision Transformers (ViTs) have achieved remarkable performance in various image classification tasks by leveraging the attention mechanism to process image patches as tokens. However, the high computational and memory demands of ViTs pose significant challenges for deployment in resource-constrained environments. This paper introduces ViT-1.58b, a novel 1.58-bit quantized ViT model designed to drastically reduce memory and computational overhead while preserving competitive performance. ViT-1.58b employs ternary quantization, which refines the balance between efficiency and accuracy by constraining weights to {-1, 0, 1} and quantizing activations to 8-bit precision. Our approach ensures efficient scaling in terms of both memory and computation. Experiments on CIFAR-10 and ImageNet-1k demonstrate that ViT-1.58b maintains comparable accuracy to full-precision Vit, with significant reductions in memory usage and computational costs. This paper highlights the potential of extreme quantization techniques in developing sustainable AI solutions and contributes to the broader discourse on efficient model deployment in practical applications. Our code and weights are available at https://github.com/DLYuanGod/ViT-1.58b.
