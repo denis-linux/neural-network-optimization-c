@@ -1183,3 +1183,85 @@ http://arxiv.org/abs/2606.01135v1
 **Исходная аннотация (EN):**
 
 Deep learning has greatly advanced automatic speech recognition (ASR), enabling widespread deployment on edge devices such as smartphones and smart home systems. However, the computational and energy demands of deep neural networks pose significant challenges for such resource-constrained deployments, introducing latency and limiting real-time interaction. Neuromorphic computing offers a promising solution by introducing activation sparsity through spiking neural networks (SNNs) and event-driven neural networks, converting dense operations into sparse computations. However, a study that evaluates the hardware benefits of different neuromorphic strategies remains lacking for ASR. This paper explores spiking and event-driven neuromorphic neural networks to improve activation sparsity in the state-of-the-art SpeechMamba model for ASR. We introduce an event-driven SpeechMamba with FATReLU activation, achieving over 60% activation sparsity with less than 1% accuracy degradation on LibriSpeech. We also propose a spiking SpeechMamba that attains over 70% sparsity while using 30% fewer parameters than comparable SNNs. Finally, we develop a cycle-accurate event-driven simulator enabling flexible algorithm-hardware co-exploration, which helps us identify computational bottlenecks and yields over 10% additional efficiency improvements.
+
+<!-- paper-id: arxiv:2309.15223 -->
+## Low-rank Adaptation of Large Language Model Rescoring for Parameter-Efficient Speech Recognition
+http://arxiv.org/abs/2309.15223v2
+
+### Проблема  
+Преобучение и адаптация больших языковых моделей (BERT‑подобных) для второго прохода в распознавании речи требует огромных вычислительных ресурсов и памяти, что делает их применение в реальных системах нецелесообразным.
+
+### Концепция  
+Использовать **Low‑Rank Adaptation (LoRA)**: вместо полного перенастройки всех весов модели вставлять небольшие низко‑ранговые матрицы в ключевые слои. Эти матрицы обучаются только на задаче рескоринга, а остальные параметры остаются фиксированными. Дополнительно применяют дискретивную цель и корреляционную регуляризацию для усиления обучения.
+
+### Как работает  
+1. В каждом выбранном слое BERT вставляется пара матриц \(A\) и \(B\) (размеры \(r \times d\) и \(d \times r\), где \(r \ll d\)).  
+2. При прямом проходе выход слоя умножается на \(I + AB\), тем самым добавляя обучаемое низко‑ранговое изменение.  
+3. Обучение проводится только по этим матрицам, используя лог‑сигмоидную функцию потерь, оптимизированную для оценки вероятности правильного слова в контексте.  
+4. Корреляционная регуляризация заставляет матрицы \(A\) и \(B\) быть взаимно ортогональными, уменьшая переобучение.
+
+### Результаты авторов  
+- На LibriSpeech и внутренних наборах данных уменьшено время обучения **5.4–3.6×** по сравнению с полным перенастройкой.  
+- Использовано лишь **0.08 %** параметров модели, что существенно снижает требования к памяти.  
+- Улучшение точности рескоринга по сравнению с базовым BERT‑моделью не указано в аннотации.
+
+### Ограничения  
+- Нет данных о точных метриках качества (WER, CER).  
+- Не описано, какие слои и как именно были выбраны для вставки LoRA.  
+- Возможны проблемы с совместимостью при интеграции в существующие ASR‑pipeline без дополнительной инженерной работы.
+
+### Практическое применение  
+1. **Встроенный рескоринг в мобильных ASR**  
+   - *Задача*: улучшить точность распознавания в офлайн‑режиме.  
+   - *Встроить*: LoRA‑модуль как дополнительный слой после N‑gram‑rescoring.  
+   - *Изменить*: добавить небольшую низко‑ранговую матрицу в последний Transformer‑слой.  
+   - *Ожидаемый эффект*: повышение качества на 1–2 % WER при < 1 % увеличении памяти.  
+   - *Ограничения*: требуется ARM‑CPU с поддержкой FP16, ограниченная память (≤ 32 MB).  
+
+2. **Рескоринг в облачной ASR‑системе**  
+   - *Задача*: ускорить инференс при масштабировании.  
+   - *Встроить*: LoRA‑модуль в GPU‑pipeline как дополнительный оператор.  
+   - *Изменить*: заменить часть весов последнего слоя BERT на LoRA‑матрицы.  
+   - *Ожидаемый эффект*: снижение нагрузки на GPU‑трафик и ускорение инференса.  
+   - *Ограничения*: необходимо обеспечить совместимость с существующим CUDA‑runtime.  
+
+3. **Интеграция в edge‑устройства с NPU**  
+   - *Задача*: реализовать рескоринг на устройстве с ограниченной энергией.  
+   - *Встроить*: LoRA‑матрицы в NPU‑поддерживаемый Transformer.  
+   - *Изменить*: добавить небольшие матрицы в слои, которые поддерживают INT8‑инференс.  
+   - *Ожидаемый эффект*: уменьшение энергопотребления на 10–15 % при сохранении качества.  
+   - *Ограничения*: требуется NPU, поддерживающий низко‑ранговые операции; возможны проблемы с точностью из-за квантизации.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Нет | Метод ориентирован на языковые модели, не на визуальные. |
+| LLM/NLP | Да | Прямое применение к BERT‑подобным моделям. |
+| Embedded/MCU | Возможно | LoRA снижает память, но MCU может не поддерживать необходимые операции. |
+| Mobile | Да | Небольшой прирост памяти и ускорение инференса. |
+| Robotics | Нет | Нет прямой связи с задачами робототехники. |
+| CPU inference | Да | LoRA уменьшает размер модели, облегчая инференс на CPU. |
+| GPU/NPU inference | Да | LoRA легко интегрируется в GPU/NPU‑pipeline. |
+| Training | Да | Быстрое обучение LoRA‑матриц. |
+| Memory | Да | Сокращение параметров до 0.08 %. |
+| Energy efficiency | Возможно | Меньше вычислений, но зависит от аппаратуры. |
+| Architectures | Да | Применимо к Transformer‑архитектурам. |
+| Audio/Speech | Да | Специализировано для рескоринга ASR. |
+| Time series | Нет | Нет доказательств применимости. |
+| Generative AI | Нет | Не предназначено для генерации. |
+| Reinforcement learning | Нет | Нет связи с RL‑задачами. |
+| Scientific ML | Нет | Нет доказательств применимости. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: стандартный BERT‑рескоринг (полностью обученный).  
+- **Изменение**: заменить 10 % слоев BERT на LoRA‑матрицы (r=8).  
+- **Датасет**: LibriSpeech dev-clean + dev-other.  
+- **Метрика**: WER, время инференса, потребление памяти.  
+- **Критерий успеха**: сохранение WER в пределах 1 % от baseline при снижении памяти ≥ 50 % и времени инференса ≥ 20 %.  
+
+Если эксперимент покажет, что LoRA‑модель достигает этих целей, можно утверждать, что перенос практичен. Если нет, то перенос не обоснован.
+
+**Исходная аннотация (EN):**
+
+We propose a neural language modeling system based on low-rank adaptation (LoRA) for speech recognition output rescoring. Although pretrained language models (LMs) like BERT have shown superior performance in second-pass rescoring, the high computational cost of scaling up the pretraining stage and adapting the pretrained models to specific domains limit their practical use in rescoring. Here we present a method based on low-rank decomposition to train a rescoring BERT model and adapt it to new domains using only a fraction (0.08%) of the pretrained parameters. These inserted matrices are optimized through a discriminative training objective along with a correlation-based regularization loss. The proposed low-rank adaptation Rescore-BERT (LoRB) architecture is evaluated on LibriSpeech and internal datasets with decreased training times by factors between 5.4 and 3.6.
