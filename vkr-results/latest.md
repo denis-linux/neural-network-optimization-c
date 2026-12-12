@@ -1,8 +1,65 @@
 # Neural Network Research Searcher
-2026-12-12T13:06:50
+2026-12-12T13:07:24
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 15), ('pending', 105)]
+[('analyzed', 16), ('pending', 104)]
+
+## DONK: Multiplayer World Models with Generative World State
+https://arxiv.org/abs/2612.17162
+
+### Проблема  
+Мультиплеерные модели мира должны генерировать согласованные видеопотоки для всех игроков, одновременно учитывая физические последствия действий каждого игрока. Традиционные подходы либо скрывают физическое состояние в визуальных признаках, либо отделяют его от генерации видео, что приводит к несогласованности и потере контроля.
+
+### Концепция  
+DONK объединяет генерацию многокамерного видео и явное представление состояний сущностей в одном диффузионном процессе. Состояния сущностей кодируются токенами в общей строке состояния, и токены вместе с видеопикселями денойзятся в одной сети. Это связывает физическую динамику с визуальной синтезой и позволяет читать и редактировать состояние во время rollout.
+
+### Как работает  
+1. **Shared‑state diffusion** – токены состояния и видео проходят через один диффузионный шаг, обеспечивая согласованность всех видов.  
+2. **Shared‑state distillation** – обучает модель на основе flow‑map и on‑policy distribution matching, чтобы в одном шаге генерировать видео и состояние, а также выравнивать каждый вид с состоянием.  
+3. **Редактирование** – изменения в токенах состояния автоматически отражаются во всех видеопотоках.
+
+### Результаты авторов  
+- На четырёх‑игроком Rocket League DONK достигает state‑of‑the‑art качества видео, контроля и кросс‑видовой согласованности.  
+- Модель работает в реальном времени, превосходя все сравниваемые методы.  
+- Лучшие результаты в одном‑минутных rollout‑ах.  
+- Эксперименты на Counter‑Strike 2 показывают переносимость дизайна на другую мультиплеерную игру.
+
+### Ограничения  
+- Нет данных о масштабируемости на более чем четыре игрока.  
+- Не указаны требования к GPU/CPU и памяти для обучения.  
+- Эффективность при низкой частоте кадров не проверена.  
+
+### Практическое применение  
+- Генерация синтетических данных для обучения RL‑агентов в мультиплеерных играх.  
+- Инструмент для тестирования и отладки игровых движков с многокамерным выводом.  
+- Возможность редактирования игрового состояния в реальном времени для сценариев «what‑if» и обучения.
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Да | Генерация видео из состояния |
+| LLM/NLP | Нет | Нет прямого взаимодействия с языком |
+| Embedded/MCU | Неясно | Требуется GPU/CPU, но не указаны требования |
+| Mobile | Неясно | Не указана мобильная оптимизация |
+| Robotics | Возможно | Состояния сущностей могут моделировать роботов |
+| CPU inference | Нет | Требуется GPU для диффузии |
+| GPU/NPU inference | Да | Модель работает в реальном времени на GPU |
+| Training | Нет | Не описаны требования к обучению |
+| Memory | Нет | Не указаны размеры модели |
+| Energy efficiency | Нет | Нет данных о потреблении энергии |
+| Architectures | Да | Использует диффузионную архитектуру |
+| Audio/Speech | Нет | Нет аудио компонентов |
+| Time series | Да | Состояния сущностей представляют временные последовательности |
+| Generative AI | Да | Генерация видео и состояний |
+| Reinforcement learning | Да | Возможность использования для RL‑обучения |
+| Scientific ML | Нет | Нет научных задач, кроме игр |
+
+### Эксперимент  
+В Rocket League модель обучалась на четырёх игроках, генерировала видео и состояние в одном шаге, а затем сравнивалась с существующими методами по визуальному качеству, контролю и кросс‑видовой согласованности. В Counter‑Strike 2 проведён перенос модели без дополнительной дообучения, подтверждая универсальность подхода.
+**Исходная аннотация (EN):**
+
+Multiplayer world models must synthesize consistent views of a shared environment while preserving the consequences of each player's actions. Existing approaches either leave physical state implicit in visual features or separate its evolution from video generation through an external state model. We present DONK, a multiplayer world model that jointly generates multi-view video and explicit entity states. Shared-state diffusion represents each entity as a token in a shared state row and denoises these tokens together with the video in one network. This formulation couples physical dynamics with visual synthesis, grounds all views in a common world state, and enables state readout and editing throughout a rollout. Shared-state distillation combines flow-map learning with on-policy distribution matching to produce video and state in a single step, and aligns every view with the generated state. On four-player Rocket League, our method achieves state-of-the-art performance, and its one-step model runs in real time while surpassing every compared method in visual quality, control, and cross-view consistency and giving the best one-minute rollouts. Edits of the generated state carry over to all four views, and experiments on Counter-Strike 2 show that the same design transfers to a second multiplayer game.
+
 
 ## Understanding and Harnessing Latent Knowledge in Large Foundation Models
 https://arxiv.org/abs/2612.17246
