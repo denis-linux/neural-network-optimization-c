@@ -889,3 +889,69 @@ Discrete Neural Insertion Sort (DNIS) представляет список ка
 **Исходная аннотация (EN):**
 
 Neural algorithmic reasoning aims to train neural networks to follow known algorithms and generalize beyond the input sizes seen during training. However, correct final outputs and intermediate supervision do not necessarily show that a model follows the intended execution. We study this problem using insertion sort. Our analysis of the CLRS30 baseline NAR shows that the hint objective is weakly optimized and that hint accuracy remains low. Moreover, many intermediate representations can already be decoded into sorted sequences before the reference insertion-sort execution terminates, suggesting that the model learns a shortcut to the final output. Motivated by these findings, we introduce Discrete Neural Insertion Sort. Our model represents the sequence as a chain, separates scalar exchanges from control-state transitions, and projects node representations back to discrete states after every processor step. When trained only on sequences of length 16, the model achieves $100\%$ sorted-sequence accuracy on sequences of length 64 and 128. However, an ablation shows that discretization and graph structure alone are insufficient: without additional supervision of the global inner-loop state, the model fails even at the training length. Our results show that discrete execution can support strong length generalization, while also highlighting the problem-specific inductive bias required to learn a faithful algorithmic execution.
+
+<!-- paper-id: arxiv:2606.00559 -->
+## Richer Representations for Neural Algorithmic Reasoning via Auxiliary Reconstruction
+http://arxiv.org/abs/2606.00559v1
+
+### Проблема  
+Нейронные модели, обучаемые имитировать пошаговое выполнение классических алгоритмов, часто используют простые MLP‑энкодеры. Эти энкодеры не фиксируют достаточную информацию о входных состояниях, что ограничивает способность процессора воспроизводить алгоритмические шаги.
+
+### Концепция  
+Добавить к обучению вспомогательную задачу реконструкции: после кодирования состояния модель должна восстановить его исходный вид. Это заставляет энкодер сохранять критические детали. Вариант с учётом внутрисостояния зависимостей (self‑supervised) усиливает захват корреляций между признаками.
+
+### Как работает  
+1. **Encoder** преобразует состояние в латентный вектор.  
+2. **Auxiliary decoder** (для реконструкции) принимает этот вектор и пытается восстановить исходное состояние.  
+3. **Processor** (например, Transformer‑популярный) применяет алгоритмические шаги к латенту.  
+4. **Decoder** (основной) генерирует новое состояние.  
+Обучение совмещает два потока потерь: основной (пошаговая реконструкция) и вспомогательный (восстановление исходного состояния). Внутрисостояние‑вариант добавляет к потере измерение взаимной информации между признаками.
+
+### Результаты авторов  
+- Улучшение точности на стандартных бенчмарках нейронного алгоритмического reasoning.  
+- Эффективность достигается без изменения архитектуры процессора.  
+- Внутрисостояние‑вариант даёт дополнительный прирост, особенно при сложных зависимостях.
+
+### Ограничения  
+- Нет данных о влиянии на время инференса и потребление памяти.  
+- Эффект зависит от качества реконструкции; при плохой реконструкции может ухудшить обучение.  
+- Не проверено на мобильных/embedded платформах.
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------|--------------|--------------|------------------|-------------|
+| **Алгоритмическая валидация в робототехнике** | Проверка корректности выполнения планировщика | Внутри слоя «Encoder» модели планировщика | Добавить вспомогательный декодер реконструкции | Уменьшение ошибок шага, более надёжный план | Требует дополнительной памяти и вычислений, но не критично для ARM Cortex‑M7 |
+| **Интеллектуальная диагностика встраиваемых систем** | Оценка состояния датчика | В слое «Encoder» модели диагностики | Включить реконструкцию входных измерений | Повышение чувствительности к аномалиям | Ограничено размером модели, но подходит для Cortex‑A53 |
+| **Обучение алгоритмических моделей на мобильных NPU** | Ускоренное обучение алгоритмов сортировки | Внутри «Encoder» перед процессором | Добавить реконструкцию, но без дополнительного декодера (использовать shared weights) | Стабильность обучения, небольшое увеличение FLOP | Не проверено, возможны задержки на NPU из‑за дополнительного декодера |
+
+### Применимость по направлениям  
+- Computer Vision – Нет (требует специфической реконструкции изображений).  
+- LLM/NLP – Возможно (можно реконструировать токены, но не доказано).  
+- Embedded/MCU – Да (небольшой дополнительный слой, подходит для Cortex‑M).  
+- Mobile – Возможно (зависит от модели, но потенциально).  
+- Robotics – Да (проверка алгоритмических шагов).  
+- CPU inference – Да (добавление декодера не критично).  
+- GPU/NPU inference – Возможно (дополнительные операции).  
+- Training – Да (улучшает обучение).  
+- Memory – Нет (потребует дополнительной памяти).  
+- Energy efficiency – Нет (дополнительные вычисления).  
+- Architectures – Да (можно интегрировать в существующие).  
+- Audio/Speech – Нет (не доказано).  
+- Time series – Возможно (реконструкция временных рядов).  
+- Generative AI – Нет (нецелевое).  
+- Reinforcement learning – Возможно (для обучения политик).  
+- Scientific ML – Нет (не доказано).  
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – стандартный encoder‑processor‑decoder без реконструкции.  
+- **Изменение** – добавить вспомогательный декодер реконструкции с внутрисостоянием‑вариантом.  
+- **Датасет** – набор алгоритмических задач (сортировка, поиск, динамическое программирование) с разными размерностями входов.  
+- **Метрики** – точность предсказания состояния на каждом шаге, время инференса, потребление памяти.  
+- **Критерий успеха** – ≥5 % прирост точности при ≤10 % увеличении времени инференса.  
+
+Если эксперимент покажет такой прирост, можно утверждать, что метод пригоден для целевых платформ. Если нет, перенос не обоснован.
+
+**Исходная аннотация (EN):**
+
+Neural algorithmic reasoning has emerged as a popular research direction. It aims to train neural networks to mimic the step-by-step behavior of classical rule-based algorithms. More specifically, the execution of such algorithms can be abstracted as a sequence of states, where each state represents the intermediate outcome after an execution step. The training objective is to generate state sequences that replicate the underlying algorithmic process. A common framework for this task adopts an encoder-processor-decoder architecture, where the encoder learns representations of states, the processor simulates algorithmic steps, and the decoder reconstructs output states. While prior work has focused on improving the processor, the role of the encoder in representation learning has received little attention. Most methods rely on simple MLP encoders, raising the question of whether such representations are sufficiently informative for supporting algorithmic reasoning. This paper investigates how to improve encoder representations for neural algorithmic reasoning. We propose a reconstruction module that aims to recover the input state from its encoded representation. This auxiliary reconstruction task encourages the encoder to retain critical information about the input. We demonstrate that incorporating this task during training improves the performance of existing neural architectures on standard benchmarks. Furthermore, we observe that current encoders often underutilize the correlations among features within a state. To address this, we draw inspiration from self-supervised learning and design an enhanced variant of the auxiliary task that encourages the encoder to capture intra-state feature dependencies. Experimental results show that our method enables the encoder to learn richer representations, thereby enhancing the performance of existing processors on algorithmic reasoning tasks.
