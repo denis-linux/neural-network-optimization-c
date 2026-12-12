@@ -1,8 +1,66 @@
 # Neural Network Research Searcher
-2026-12-12T13:31:50
+2026-12-12T13:32:26
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 54), ('pending', 75)]
+[('analyzed', 55), ('pending', 74)]
+
+## MINAR: Mechanistic Interpretability for Neural Algorithmic Reasoning
+http://arxiv.org/abs/2602.21442v1
+
+### Проблема  
+Нейронные алгоритмические модели (NAR) способны имитировать классические алгоритмы, но как именно они реализуют вычисления внутри графовых нейронных сетей (GNN) остаётся неизвестным. Необходимо понять, какие внутренние цепочки нейронов отвечают за конкретные операции алгоритма.
+
+### Концепция  
+MINAR – инструмент для механистической интерпретации GNN, использующий методы атрибуции‑патчей из исследований LLM. Он ищет и извлекает «circuit» (цепочки нейронов), которые выполняют заданные вычисления, и позволяет анализировать их структуру и эволюцию во время обучения.
+
+### Как работает  
+1. **Атрибуция патчей** – применяются к входу GNN, чтобы локализовать вклад отдельных нейронов.  
+2. **Поиск цепочек** – на основе атрибутов строятся графы взаимосвязей между нейронами.  
+3. **Фильтрация и верификация** – отбираются цепочки, которые стабильно воспроизводят нужную операцию.  
+4. **Анализ динамики** – сравниваются найденные цепочки на разных этапах обучения и при разных задачах.
+
+### Результаты авторов  
+- В двух кейс‑стади MINAR успешно восстановил нейрон‑уровневые цепочки, отвечающие за алгоритмы (например, Bellman‑Ford).  
+- Выявлена динамика формирования и обрезки цепочек в процессе обучения.  
+- Показано, что GNN, обученные на нескольких задачах, переиспользуют одни и те же цепочки для схожих операций.
+
+### Ограничения  
+- Метод требует доступа к внутренним весам и структурам GNN; не применим к закрытым моделям.  
+- Эффективность зависит от размера сети и сложности задачи – при очень больших графах поиск может стать дорогим.  
+- Нет доказательств, что найденные цепочки полностью описывают все вычисления модели.
+
+### Практическое применение  
+- Диагностика и отладка GNN в задачах, где важна прозрачность (например, верификация алгоритмов).  
+- Оптимизация моделей: удаление избыточных нейронов и сокращение памяти.  
+- Перенос знаний между задачами: выявление общих компонентов для многозадачности.
+
+### Применимость по направлениям  
+- Computer Vision – Возможно (если задача сводится к графовым операциям).  
+- LLM/NLP – Нет (требует графовой структуры).  
+- Embedded/MCU – Неясно (зависит от размера модели и требований к памяти).  
+- Mobile – Неясно (требуется оценка вычислительной нагрузки).  
+- Robotics – Возможно (для графовых задач навигации).  
+- CPU inference – Да (требует только CPU).  
+- GPU/NPU inference – Да (оптимально для больших графов).  
+- Training – Да (помогает анализировать обучение).  
+- Memory – Да (может сократить память за счёт удаления лишних нейронов).  
+- Energy efficiency – Возможно (если удастся уменьшить активные нейроны).  
+- Architectures – Да (помогает в проектировании более эффективных GNN).  
+- Audio/Speech – Нет (не графовые задачи).  
+- Time series – Нет (если не преобразуются в граф).  
+- Generative AI – Нет (не графовые модели).  
+- Reinforcement learning – Возможно (для графовых RL‑сценариев).  
+- Scientific ML – Возможно (для задач, где применяются графовые модели).
+
+### Эксперимент  
+Авторы провели два эксперимента:  
+1. Обучили GNN на задаче Bellman‑Ford и применили MINAR, получив цепочки, воспроизводящие шаги алгоритма.  
+2. Обучили одну и ту же сеть на нескольких связанных задачах (например, поиск кратчайшего пути и обход графа) и обнаружили, что часть цепочек повторяется, подтверждая гипотезу о переиспользовании компонентов.  
+В обоих случаях результаты подтверждают гипотезу о существовании устойчивых нейронных цепочек, но не дают полной картины всех вычислений модели.
+**Исходная аннотация (EN):**
+
+The recent field of neural algorithmic reasoning (NAR) studies the ability of graph neural networks (GNNs) to emulate classical algorithms like Bellman-Ford, a phenomenon known as algorithmic alignment. At the same time, recent advances in large language models (LLMs) have spawned the study of mechanistic interpretability, which aims to identify granular model components like circuits that perform specific computations. In this work, we introduce Mechanistic Interpretability for Neural Algorithmic Reasoning (MINAR), an efficient circuit discovery toolbox that adapts attribution patching methods from mechanistic interpretability to the GNN setting. We show through two case studies that MINAR recovers faithful neuron-level circuits from GNNs trained on algorithmic tasks. Our study sheds new light on the process of circuit formation and pruning during training, as well as giving new insight into how GNNs trained to perform multiple tasks in parallel reuse circuit components for related tasks. Our code is available at https://github.com/pnnl/MINAR.
+
 
 ## Richer Representations for Neural Algorithmic Reasoning via Auxiliary Reconstruction
 http://arxiv.org/abs/2606.00559v1
