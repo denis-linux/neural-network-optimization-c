@@ -1,8 +1,63 @@
 # Neural Network Research Searcher
-2026-12-12T13:24:28
+2026-12-12T13:25:02
 
 Abstract-based analysis; hypotheses are unverified.
-[('analyzed', 42), ('pending', 87)]
+[('analyzed', 43), ('pending', 86)]
+
+## Worlds at Anchor: Consistent Multi-Agent World Generation with 3D Anchors
+https://arxiv.org/abs/2612.09618
+
+### Проблема  
+Мультиагентские модели видео‑миров сталкиваются с сохранением согласованности сцены между агентами, особенно при генерации областей, не видимых в исходных кадрах. Информация обрабатывается локально, а пространственные соответствия между токенами видео остаются неявными.
+
+### Концепция  
+Предлагается **3D Anchor Attention** – механизм, использующий общие 3‑D якоря для координации обмена информацией между агентами. Якоря располагаются вдоль целевых лучей камеры и собирают признаки из видео‑токенов, после чего делятся между агентами, обеспечивая согласованность сцены.
+
+### Как работает  
+1. **Размещение якорей** – вдоль лучей камеры каждого агента.  
+2. **Сбор признаков** – каждая якорная точка агрегирует признаки из ближайших видео‑токенов.  
+3. **Обмен** – собранные признаки передаются другим агентам.  
+4. **Коррекция глубины** – при генерации якоря корректируют свою глубину, чтобы совпасть с поверхностями сцены, тем самым связывая токены, относящиеся к одной и той же точке мира.
+
+### Результаты авторов  
+- Улучшенная согласованность сцены по сравнению с предыдущими мультиагентскими моделями.  
+- В статических сценах модель демонстрирует лучшую визуальную качество.  
+- Оценка на новом наборе **SharedScene-Bench** подтверждает превосходство в обеих категориях (статические и динамические).
+
+### Ограничения  
+- Нет подробных данных о вычислительных затратах и памяти.  
+- Не указаны конкретные показатели скорости генерации.  
+- Оценка ограничена только двумя агентами; масштабируемость к большему числу агентов не подтверждена.
+
+### Практическое применение  
+Может применяться в системах, где несколько агентов (например, роботы или дроны) совместно моделируют и предсказывают окружение, требуя согласованного представления сцены.
+
+### Применимость по направлениям  
+| Направление | Возможность | Почему |
+|-------------|-------------|--------|
+| Computer Vision | Да | Модель генерирует видео‑сцены с согласованностью. |
+| LLM/NLP | Нет | Нет прямого взаимодействия с языковыми данными. |
+| Embedded/MCU | Неясно | Не указаны требования к памяти/вычислениям. |
+| Mobile | Неясно | Нет информации о мобильной оптимизации. |
+| Robotics | Да | Подходит для мультиагентных роботов, требующих совместного видения. |
+| CPU inference | Возможно | Модель может работать на CPU, но без подтверждения. |
+| GPU/NPU inference | Да | Ожидается ускорение на GPU/NPU из-за внимания. |
+| Training | Нет | Описание только инференса; обучение не обсуждается. |
+| Memory | Неясно | Нет данных о потреблении памяти. |
+| Energy efficiency | Неясно | Нет метрик энергопотребления. |
+| Architectures | Да | Предлагается новая архитектура внимания. |
+| Audio/Speech | Нет | Нет аудио‑обработки. |
+| Time series | Возможно | Видео можно трактовать как временной ряд, но не подтверждено. |
+| Generative AI | Да | Генерация будущих кадров. |
+| Reinforcement learning | Нет | Нет взаимодействия с RL‑циклом. |
+| Scientific ML | Нет | Не ориентирована на научные задачи. |
+
+### Эксперимент  
+Созданы датасеты с двумя агентами для статических и динамических сцен. Оценка проводилась на **SharedScene-Bench**, где измерялась согласованность сцены и визуальное качество. Модель превзошла существующие мультиагентские модели по обоим метрикам. Данные о точных числовых результатах, времени генерации и ресурсах не предоставлены.
+**Исходная аннотация (EN):**
+
+Multi-agent video world models generate future observations for agents moving through a shared environment. A central challenge is maintaining scene consistency across agents, especially when generating regions not visible in their initial frames. Existing approaches share information across agents but leave spatial correspondences between their video tokens largely implicit. We propose a multi-agent video world model with 3D Anchor Attention, which uses shared 3D anchors to guide information exchange across agents according to scene geometry. These anchors gather features from video tokens and share them across agents for consistent scene generation. We sample anchors along target camera rays and refine uncertain anchor depths along each ray during generation, aligning anchors with scene surfaces to connect video tokens corresponding to the same scene locations across agents. We collect two-agent video datasets for static and dynamic scenes and introduce SharedScene-Bench for evaluating cross-agent scene consistency. Experiments show that our model outperforms prior multi-agent video world models in scene consistency across both static and dynamic scenes, while achieving superior visual quality in static scenes.
+
 
 ## 4K4World: Photorealistic Feed-Forward 3D Gaussian Splatting at 4K Resolution
 https://arxiv.org/abs/2612.01299
