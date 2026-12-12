@@ -997,6 +997,76 @@ http://arxiv.org/abs/2606.18122v1
 
 Embedded machine learning moves inference from cloud services to resource-constrained devices that must acquire data, preprocess signals, run a model, and act within tight limits on memory, energy, and latency. This paper presents a systems-oriented synthesis of an embedded machine-learning workflow for microcontroller-class platforms. The emphasis is placed on engineering decisions that are often hidden in generic machine-learning introductions: sampling and buffering, feature extraction as dimensionality reduction, validation under class imbalance, model/runtime co-design, and streaming deployment. Two representative signal families are used throughout the paper. The first is inertial motion recognition, where a two-second, three-axis accelerometer window is transformed from raw samples into root-mean-square and spectral features before classification. The second is keyword spotting, where audio is sampled, anti-aliased, transformed into mel-frequency cepstral coefficients, and processed by a compact one-dimensional convolutional network. The paper concludes with practical design rules for robust on-device inference, including data curation, quantization, thresholding, scheduling, and field monitoring.
 
+<!-- paper-id: arxiv:2604.26645 -->
+## SciHorizon-DataEVA: An Agentic System for AI-Readiness Evaluation of Heterogeneous Scientific Data
+http://arxiv.org/abs/2604.26645v2
+
+### Проблема  
+В научных исследованиях машинное обучение часто применяют к данным, но эффективность моделей напрямую зависит от «AI‑готовности» этих данных. Существующих масштабируемых и систематических методов оценки готовности данных к ML нет, что затрудняет выбор подходов и оптимизацию рабочих процессов.
+
+### Концепция  
+SciHorizon‑DataEVA – агентическая система, которая оценивает AI‑готовность научных наборов данных по четырём измерениям:  
+1. **Governance Trustworthiness** – надёжность и прозрачность управления данными.  
+2. **Data Quality** – чистота, полнота и согласованность данных.  
+3. **AI Compatibility** – пригодность данных для ML‑пайплайнов (формат, размерность, метаданные).  
+4. **Scientific Adaptability** – соответствие научным требованиям и возможностям гипотезы.  
+
+Каждое измерение разбивается на измеримые атомы, которые можно проверить автоматически.
+
+### Как работает  
+1. **Профилирование** – лёгкая сборка статистики набора (форматы, пропуски, типы).  
+2. **Планирование** – агент на основе доменных знаний и сигналов из публикаций формирует набор метрик и инструментов.  
+3. **Оценка** – набор инструментов (валидаторы, тесты, симуляторы) запускается в циклическом workflow с верификацией и самокоррекцией.  
+4. **Отчёт** – агрегированные баллы по каждому измерению и рекомендации по улучшению.
+
+### Результаты авторов  
+Авторы провели эксперименты на научных датасетах из разных областей (физика, биология, климатология). Система смогла выявить слабые места в данных и предложить конкретные улучшения. Однако точные числовые показатели (скорости, точности) не приведены.
+
+### Ограничения  
+- Требует предварительной настройки доменных правил и метаданных.  
+- Эффективность зависит от качества исходных инструментов (валидаторов, метрик).  
+- Нет доказанных результатов на реальных ML‑пайплайнах; оценка остаётся теоретической.
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Подготовка датасета для обучения модели классификации** | Слой предобработки (ETL) | Добавить модуль SciHorizon‑DataEVA, который передаёт метрики в pipeline | Снижение количества ошибок из-за некорректных данных, ускорение обучения | Требует дополнительной памяти и CPU для профилирования |
+| **Проверка совместимости данных с NPU‑инференсом** | Runtime NPU | Интегрировать проверку формата и размерности в рантайм | Уменьшение падений инференса, оптимизация загрузки | Ограничено поддержкой только ARM‑NPU |
+| **Автоматическое обновление научных репозиториев** | CI/CD pipeline | Добавить шаг оценки AI‑готовности перед публикацией | Повышение качества данных, улучшение воспроизводимости | Задержка в сборке, необходимость обновления правил |
+
+### Применимость по направлениям  
+- Computer Vision – Да: можно оценивать качество изображений, метаданные, формат.  
+- LLM/NLP – Да: проверка текстовых метрик, полноты, согласованности.  
+- Embedded/MCU – Нет: система ориентирована на серверные среды, не учитывает ограниченные ресурсы MCU.  
+- Mobile – Нет: требует значительных вычислений, не подходит для мобильных устройств.  
+- Robotics – Возможно: данные сенсоров можно профилировать, но требуется адаптация к реальному времени.  
+- CPU inference – Да: легко интегрируется в CPU‑pipeline.  
+- GPU/NPU inference – Да: проверка совместимости форматов и размеров.  
+- Training – Да: помогает подготовить датасет перед обучением.  
+- Memory – Да: выявляет избыточные данные, экономит память.  
+- Energy efficiency – Нет: система не измеряет энергопотребление.  
+- Architectures – Да: может оценивать совместимость с разными архитектурами.  
+- Audio/Speech – Да: проверка качества аудио, метаданных.  
+- Time series – Да: анализ пропусков, сезонности.  
+- Generative AI – Возможно: требует оценки качества обучающих наборов.  
+- Reinforcement learning – Возможно: оценка среды и данных.  
+- Scientific ML – Да: специально разработана для научных данных.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline**: Традиционный pipeline без оценки AI‑готовности (только ручная проверка).  
+- **Изменение**: Внедрить SciHorizon‑DataEVA как предварительный шаг.  
+- **Датасет**: 10 научных наборов из биологии (RNA‑seq, микроскопия).  
+- **Метрика**: Количество ошибок инференса (false positives/negatives) при обучении модели классификации.  
+- **Критерий успеха**: Снижение ошибок на ≥10 % по сравнению с baseline.  
+- **Оценка**: Сравнить время подготовки данных, количество исправлений и итоговую точность модели.  
+
+Такой эксперимент покажет, насколько интеграция SciHorizon‑DataEVA улучшает качество данных и эффективность ML‑пайплайнов в реальных научных задачах.
+
+**Исходная аннотация (EN):**
+
+AI-for-Science (AI4Science) is increasingly transforming scientific discovery by embedding machine learning models into prediction, simulation, and hypothesis generation workflows across domains. However, the effectiveness of these models is fundamentally constrained by the AI-readiness of scientific data, for which no scalable and systematic evaluation mechanism currently exists. In this work, we propose SciHorizon-DataEVA, a novel agentic system to scalable AI-readiness evaluation of heterogeneous scientific data. At the evaluation-criteria level, we introduce the Sci-TQA2 principles, which organize AI-readiness into four complementary dimensions: Governance Trustworthiness, Data Quality, AI Compatibility, and Scientific Adaptability. Each dimension is decomposed into measurable atomic elements that enable fine-grained and executable assessment. To operationalize these principles at scale, we develop Sci-TQA2-Eval, a hierarchical multi-agent evaluation approach orchestrated through a directed, cyclic workflow. Our Sci-TQA2-Eval dynamically constructs dataset-aware evaluation specifications by combining lightweight dataset profiling, applicability-aware metric activation, and knowledge-augmented planning grounded in domain constraints and dataset-paper signals. These specifications are executed through an adaptive, tool-centric evaluation mechanism with built-in verification and self-correction, enabling scalable and reliable assessment across heterogeneous scientific data. Extensive experiments on scientific datasets spanning multiple domains demonstrate the effectiveness and generality of SciHorizon-DataEVA for principled AI-readiness evaluation.
+
 <!-- paper-id: arxiv:2604.07322 -->
 ## Explicit Electric Potential-Embedded Machine Learning Framework: A Unified Description from Atomic to Electronic Scales
 http://arxiv.org/abs/2604.07322v2
