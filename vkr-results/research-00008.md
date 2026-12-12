@@ -162,3 +162,72 @@ https://doi.org/10.58346/jowua.2026.i4.153
 **Исходная аннотация (EN):**
 
 Wearable and smartphone-based Human Activity Recognition (HAR) needs to run on energy, compute, memory (flash and SRAM) constrained Internet-of-Things (IoT) nodes, but compact models typically suffer from an accuracy degradation upon direct pruning or quantization. HAMP-KD-TinyHAR is a four-stage pipeline that (i) generates a leakage-resistant, subject-disjoint data protocol by training it only on the data; (ii) transfers knowledge from a temporal teacher with 1.89 M parameters to a EdgeNeXt-style student network with 93.6 k parameters with knowledge distillation (KD) and validation-gated auxiliary attention and relation transfer; (iii) performs progressive structured channel pruning with physical compaction; and (iv) assigns W4/W8 precision of weight quantization based on gradient-weighted quantization-sensitivity score and quantization-aware training. Operating points are locked in a development seed and tested on 5 different seeds with the UCI-HAR raw inertial benchmark (9 channels x 128 samples; 6 classes). The compact profile, HAMP-Compact, reaches 93.42 ± 1.63% accuracy and 93.54 ± 1.56% Macro-F1 with 29,038 parameters, 24.28 KB weight storage, and 3.45 M MACs, giving a 15.06× compression factor. It improves Macro-F1 by 1.56 percentage points and reduces storage by 93.36%, parameters by 68.97%, and MACs by 69.96% compared to the uncompressed student. With respect to a uniform-INT8 model, it reduces an additional 56.18% memory footprint and 42.72% of MACs while improving the Macro-F1 score by −0.074 points (p = 0.791 and p = 1.000 for the paired t-test and Wilcoxon test, respectively). The second profile (HAMP-Accuracy) achieves a Macro-F1 of 93.48 ± 1.87% at 35.55 KB and 5.34 M MACs, and HAMP-Compact has the lowest seed variance of all compressed models. In conclusion, bit-distillation before bit-compression, combined with measured layer sensitivity to guide bit-width allocation, maintains high HAR quality while operating within a sub-25 KB envelope for ubiquitous sensing in all environments, and provides a reliable operating point for always-on, ubiquitous sensing.
+
+<!-- paper-id: https://openalex.org/W7250347931 -->
+## AI-Based Smart Helmet for Accident Detection, Fatigue Monitoring, and Emergency Alert System
+https://doi.org/10.51584/ijrias.2026.11110113
+
+### Проблема  
+Двухколесные транспортные средства несут высокий риск смертельных исходов. Традиционные шлемы защищают только физически, но не мониторят состояние водителя, не реагируют на аварийные ситуации и не сообщают о них.  
+
+### Концепция  
+Умный шлем объединяет три функции:  
+1. **Обнаружение аварии** – классификация движений по данным IMU.  
+2. **Мониторинг усталости** – анализ соотношения глаз (EAR) через камеру.  
+3. **Автоматический SOS** – отправка координат и сообщения в случае подтверждённой аварии.  
+
+Все вычисления выполняются на Raspberry Pi 4, а датчики – MPU6050, камера и GPS.  
+
+### Как работает  
+- **Accident detection**: 3‑секундный буфер IMU‑данных подаётся в обученную модель (SVM/RandomForest) на Pi. При превышении порога запускается окно подтверждения.  
+- **Fatigue monitoring**: MediaPipe Face Mesh извлекает ключевые точки глаз, рассчитывается EAR; если EAR < 0.25 более 2 сек., включается зуммер.  
+- **SOS**: После подтверждения аварии Pi формирует JSON с координатами и отправляет POST‑запрос на Flask‑сервер, который рассылает SMS/WhatsApp.  
+
+### Результаты авторов  
+- **Accident detection**: 92.4 % точность (precision/recall не указаны).  
+- **Fatigue detection**: 88.7 % точность.  
+- **SOS response time**: 4.1 с.  
+- **Battery life**: > 6.5 ч при непрерывной работе.  
+
+### Ограничения  
+- Используется Raspberry Pi 4 – не оптимален для мобильных/embedded систем.  
+- Нет оценки энергопотребления на MCU/NPU.  
+- Нет масштабируемости (один шлем, один сервер).  
+- Нет проверки на реальных дорогах, только прототип.  
+
+### Практическое применение  
+| Сценарий | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------------|--------------|------------------|-------------|--------------|
+| **Встроенный датчик аварии в шлеме для электросамокатов** | Слой обработки IMU на MCU (STM32) | Переписать модель на TinyML (TensorFlow Lite Micro) | Быстрое локальное обнаружение, экономия энергии | Ограниченная память (≤ 256 KB) | STM32H7 + MPU6050 |
+| **Система усталости для мотоциклистов** | Оператор EAR в мобильном NPU (Qualcomm Snapdragon) | Интегрировать MediaPipe в Android‑приложение | Реальное время, низкая задержка | Требует камеры высокого разрешения | Snapdragon 8 Gen 1 |
+| **SOS‑модуль для удалённых районов** | Runtime на Raspberry Pi Zero W | Добавить GSM‑модуль вместо Wi‑Fi | Работает без интернета | Высокое энергопотребление | Pi Zero W + SIM800L |
+
+### Применимость по направлениям  
+- Computer Vision – Да, требуется камера и MediaPipe.  
+- LLM/NLP – Нет, не используется.  
+- Embedded/MCU – Возможно, но потребует пересчёта модели.  
+- Mobile – Да, можно перенести EAR‑детектор.  
+- Robotics – Нет, не связано с управлением роботом.  
+- CPU inference – Да, Pi 4 использует CPU.  
+- GPU/NPU inference – Да, можно использовать NPU для EAR.  
+- Training – Нет, обучение не встраивается.  
+- Memory – Возможно, но ограничено.  
+- Energy efficiency – Нет, не оптимизировано.  
+- Architectures – Да, можно адаптировать к MCU.  
+- Audio/Speech – Нет, не используется.  
+- Time series – Да, IMU‑данные.  
+- Generative AI – Нет.  
+- Reinforcement learning – Нет.  
+- Scientific ML – Нет.  
+
+### Эксперимент  
+**Новый тест**: сравнить эффективность TinyML‑модели на STM32H7 с оригинальной моделью на Pi 4.  
+- **Baseline**: точность 92.4 % на Pi 4, энергопотребление 1.5 W.  
+- **Изменение**: портировать модель в TensorFlow Lite Micro, оптимизировать к 8‑бит.  
+- **Датасет**: 10 000 IMU‑сессий, собранных на 20 велосипедистах.  
+- **Метрики**: точность, F1‑score, latency (< 200 мс), энергопотребление (< 200 мВт).  
+- **Критерий успеха**: сохранить ≥ 90 % точность при снижении энергопотребления минимум в 5×.
+
+**Исходная аннотация (EN):**
+
+Road accidents involving two-wheeler riders represent a major global public safety challenge, with two-wheeler fatalities accounting for approximately 45 to 46 percent of total road deaths. Conventional helmets provide only passive physical protection and lack intelligent mechanisms to monitor rider behavior, detect emergencies, or initiate automated responses. This paper proposes an AI-Based Smart Helmet system that integrates accident detection, fatigue monitoring, and an automated emergency alert mechanism into a single wearable platform to address these critical safety gaps. The proposed system uses a Raspberry Pi 4 Model B as the central processing unit, an MPU6050 Inertial Measurement Unit sensor for motion-based accident detection via machine learning classification, a Raspberry Pi Camera Module with OpenCV and MediaPipe for real-time Eye Aspect Ratio based drowsiness detection, and a GPS module for precise location tracking. When an accident is detected, a 10-second rider-cancel confirmation window is initiated before an SOS alert with GPS coordinates is automatically transmitted to registered emergency contacts via a Flask-based web dashboard. When fatigue is detected through sustained eye closure analysis, an onboard buzzer is activated to immediately alert the rider. Prototype testing demonstrates accident detection accuracy of 92.4 percent, fatigue detection accuracy of 88.7 percent, average SOS response time of 4.1 seconds, and continuous battery operation exceeding 6.5 hours. The proposed system operates fully autonomously without manual rider intervention and demonstrates strong potential for real-world deployment and further enhancement through mobile application integration, GSM-based offline alerting, and cloud-based analytics.
