@@ -63,6 +63,73 @@ MINAR – инструмент для обнаружения механисти�
 
 The recent field of neural algorithmic reasoning (NAR) studies the ability of graph neural networks (GNNs) to emulate classical algorithms like Bellman-Ford, a phenomenon known as algorithmic alignment. At the same time, recent advances in large language models (LLMs) have spawned the study of mechanistic interpretability, which aims to identify granular model components like circuits that perform specific computations. In this work, we introduce Mechanistic Interpretability for Neural Algorithmic Reasoning (MINAR), an efficient circuit discovery toolbox that adapts attribution patching methods from mechanistic interpretability to the GNN setting. We show through two case studies that MINAR recovers faithful neuron-level circuits from GNNs trained on algorithmic tasks. Our study sheds new light on the process of circuit formation and pruning during training, as well as giving new insight into how GNNs trained to perform multiple tasks in parallel reuse circuit components for related tasks. Our code is available at https://github.com/pnnl/MINAR.
 
+<!-- paper-id: arxiv:2602.13106 -->
+## Which Algorithms Can Graph Neural Networks Learn?
+http://arxiv.org/abs/2602.13106v2
+
+### Проблема  
+Нейронные сети, особенно графовые (MPNN), часто применяются для решения дискретных алгоритмов. Однако пока неясно, какие именно алгоритмы они способны «выучить» и при каких условиях их обучение будет обобщаться на большие входы. Отсутствуют формальные критерии, позволяющие предсказать успешность обучения и понять ограничения существующих архитектур.
+
+### Концепция  
+Предложена общая теоретическая рамка, определяющая достаточные условия, при которых MPNN может обучиться алгоритму на небольших примерах и гарантированно аппроксимировать его поведение для произвольного размера входа. В рамках рассматриваются как классические алгоритмы (Dijkstra, MST, Bellman‑Ford), так и задачи динамического программирования (0‑1‑knapsack). Также формулируются невозможные задачи для стандартных MPNN и предлагаются более выразительные архитектуры, способные их решать.
+
+### Как работает  
+1. **Симметрия и эквивариантность** – MPNN используют обмен сообщениями, сохраняя перестановочную эквивариантность, что важно для графов.  
+2. **Стабильность обучения** – анализируется, как ошибки в небольших примерах распространяются при многократных итерациях сообщения.  
+3. **Обобщающая способность** – через доказательства показывается, что при соблюдении определённых ограничений на размер обучающего набора и глубину сети, выход MPNN будет сходиться к правильному алгоритму на больших графах.  
+4. **Расширенные архитектуры** – добавляются дополнительные слои или функции внимания, чтобы обойти ограничения стандартных MPNN для задач, где они не способны обучиться.
+
+### Результаты авторов  
+- Теоретически доказаны достаточные условия для обучения MPNN на задачах SSSP, MST, 0‑1‑knapsack.  
+- Предложены невозможные задачи для стандартных MPNN и более выразительные модели, которые их решают.  
+- Для Bellman‑Ford получено уменьшение необходимого объёма обучающего набора и введено дифференцируемое регуляризующее потеря.  
+- Эксперименты подтверждают теоретические выводы, но точные численные показатели не приводятся.
+
+### Ограничения  
+- Теория применима только к MPNN с фиксированной глубиной и определёнными функциями агрегации.  
+- Не учитываются реальные ограничения памяти и вычислений на целевых устройствах.  
+- Практическая эффективность новых архитектур не измерена на мобильных/embedded платформах.  
+- Нет доказательств обобщения на графах с сильно изменённой структурой (например, сильно плотные графы).
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------|--------------|--------------|------------------|-------------|--------------|
+| **Оптимизация маршрутов в транспортных сетях** | Вычисление кратчайшего пути (SSSP) | Слой сообщения в существующем графовом пайплайне | Добавить регуляризатор, обучающий MPNN на небольших графах | Быстрый аппроксимационный ответ без запуска классического Dijkstra | Требуется достаточный набор обучающих графов; возможна погрешность на больших графах | ARM CPU + NPU (для ускорения сообщений) |
+| **Планирование ресурсов в облачных системах** | 0‑1‑knapsack (распределение задач) | Оператор динамического программирования в пайплайне | Заменить традиционный DP на обученный MPNN‑переход | Сокращение времени расчёта за счёт параллелизма | Ограничения памяти при больших наборе предметов | GPU/NPU |
+| **Обнаружение критических узлов в сетях** | Минимальное остовное дерево (MST) | Слой агрегации в графовом нейросетевом модуле | Интегрировать обученный MPNN вместо Kruskal/Prim | Быстрый расчёт при изменении топологии | Необязательно точный, но достаточно близок | Embedded MCU (с ограниченной памятью) |
+
+### Применимость по направлениям  
+- Computer Vision – **Возможно** – графовые структуры применимы к сегментации, но требуется адаптация к изображению.  
+- LLM/NLP – **Неясно** – алгоритмическая логика может пригодиться в задачах планирования, но не доказана.  
+- Embedded/MCU – **Возможно** – небольшие модели MPNN могут работать, но потребуются компрессия и оптимизация.  
+- Mobile – **Возможно** – NPU ускорит сообщения, но память остаётся критичной.  
+- Robotics – **Да** – графовые модели подходят для планирования траекторий и SLAM.  
+- CPU inference – **Да** – MPNN легко реализуются на CPU с SIMD.  
+- GPU/NPU inference – **Да** – параллельные сообщения хорошо масштабируются.  
+- Training – **Да** – обучение MPNN возможно на GPU, но требует больших датасетов.  
+- Memory – **Возможно** – требуется оценка размера весов и промежуточных сообщений.  
+- Energy efficiency – **Возможно** – зависит от реализации, но MPNN могут быть энергоэффективными на NPU.  
+- Architectures – **Да** – статья предлагает новые архитектурные идеи.  
+- Audio/Speech – **Неясно** – графовые модели редко применяются напрямую.  
+- Time series – **Неясно** – требуется преобразование во временные графы.  
+- Generative AI – **Возможно** – графовые генераторы могут использовать MPNN для структурных ограничений.  
+- Reinforcement learning – **Да** – MPNN могут моделировать динамику среды.  
+- Scientific ML – **Да** – задачи, требующие алгоритмической точности, подходят.
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – классический алгоритм (Dijkstra) на графах размером 10 000 узлов.  
+- **Изменение** – обученный MPNN (глубина 6, 128‑мерные векторы) на графах до 200 узлов, с регуляризацией, как в статье.  
+- **Датасет** – синтетические графы с различными плотностями (0.01–0.1) и весами (1–10).  
+- **Метрики** – точность пути (доля совпадений с Dijkstra), время инференса, потребление памяти.  
+- **Критерий успеха** – MPNN достигает ≥ 95 % точности пути и ускоряет инференс минимум на 2× по сравнению с Dijkstra, при использовании ≤ 10 % памяти.  
+
+Если эксперимент не подтверждает гипотезу, это укажет на необходимость пересмотра архитектуры или размера обучающего набора.
+
+**Исходная аннотация (EN):**
+
+In recent years, there has been growing interest in understanding neural architectures' ability to learn to execute discrete algorithms, a line of work often referred to as neural algorithmic reasoning. The goal is to integrate algorithmic reasoning capabilities into larger neural pipelines. Many such architectures are based on (message-passing) graph neural networks (MPNNs), owing to their permutation equivariance and ability to deal with sparsity and variable-sized inputs. However, existing work is either largely empirical and lacks formal guarantees or it focuses solely on expressivity, leaving open the question of when and how such architectures generalize beyond a finite training set. In this work, we propose a general theoretical framework that characterizes the sufficient conditions under which MPNNs can learn an algorithm from a training set of small instances and provably approximate its behavior on inputs of arbitrary size. Our framework applies to a broad class of algorithms, including single-source shortest paths, minimum spanning trees, and general dynamic programming problems, such as the $0$-$1$ knapsack problem. In addition, we establish impossibility results for a wide range of algorithmic tasks, showing that standard MPNNs cannot learn them, and we derive more expressive MPNN-like architectures that overcome these limitations. Finally, we refine our analysis for the Bellman-Ford algorithm, yielding a substantially smaller required training set and significantly extending the recent work of Nerem et al. [2025] by allowing for a differentiable regularization loss. Empirical results largely support our theoretical findings.
+
 <!-- paper-id: arxiv:2509.18930 -->
 ## Tackling GNARLy Problems: Graph Neural Algorithmic Reasoning Reimagined through Reinforcement Learning
 http://arxiv.org/abs/2509.18930v4
