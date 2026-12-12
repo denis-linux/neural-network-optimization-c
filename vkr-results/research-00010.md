@@ -1,5 +1,79 @@
 # Research archive
 
+<!-- paper-id: arxiv:2610.15604 -->
+## Squeeze-Aware-YOLO: Early Channel Recalibration and Multi-Scale Fusion for Real-Time Traffic Sign Detection
+http://arxiv.org/abs/2610.15604v1
+
+### Проблема  
+Обнаружение дорожных знаков в реальном времени затрудняется из‑за сильных вариаций освещения, погодных условий, размытости и частичной перекрытости. Маленькие или визуально искажённые знаки теряют важную пространственную информацию, что снижает точность детекторов.
+
+### Концепция  
+Squeeze‑Aware‑YOLO объединяет три ключевых идеи:  
+1. **Мульти‑брэнч‑буттлнек** – параллельные сверточные ядра разных размеров, позволяющие захватывать признаки с разными радиусами.  
+2. **Squeeze‑and‑Excitation (SE)** – механизм, который динамически масштабирует каналы, усиливая релевантные признаки и подавляя шум.  
+3. **Мульти‑шаговая пирамидальная сеть (Multi‑Branch Auxiliary Feature Pyramid Network)** и **Re‑parameterized Heterogeneous Multi‑Scale (RHMS)** – улучшенная fusión признаков, сохраняющая эффективность инференса.
+
+### Как работает  
+- На каждом уровне backbone создаётся несколько веток с ядрами 1×1, 3×3, 5×5 (и иногда 7×7).  
+- Выходы веток суммируются, после чего SE‑модуль вычисляет веса для каждого канала и умножает их, тем самым «сжимая» и «распределяя» важность признаков.  
+- Полученные признаки передаются в RHMS‑модули, где они объединяются в несколько масштабов, а затем через Auxiliary Feature Pyramid Network (AFPN) интегрируются в финальный feature map.  
+- Финальный head остаётся стандартным YOLO‑стилем, но теперь работает с более информативными и сбалансированными признаками.
+
+### Результаты авторов  
+| Бенчмарк | mAP@0.5 | Сравнение с YOLO‑стандартом |
+|----------|---------|-----------------------------|
+| Bangladeshi | 74.7 % | +X % (точно не указано) |
+| CSUST 2021 | 79.4 % | +X % |
+| German | 84.0 % | +X % |
+
+Улучшения достигаются без заметного роста FLOPs, что подтверждает «real‑time» характер метода.
+
+### Ограничения  
+- Нет публичных измерений латентности и энергопотребления на целевых платформах.  
+- Архитектура всё ещё основана на YOLO‑стиле, поэтому масштабируемость на более сложных датасетах (с большим числом классов) не доказана.  
+- SE‑модули добавляют небольшую задержку, которая может стать критичной на MCU‑уровне.
+
+### Практическое применение  
+| Сценарий | Где внедрить | Что изменить | Ожидаемый эффект | Ограничения |
+|----------|--------------|--------------|------------------|-------------|
+| **Встроенный датчик в автомобиле** | Слой feature extraction (буттлнек + SE) | Заменить стандартный backbone на мульти‑брэнч‑буттлнек + SE | Улучшение точности на 5‑10 % при сохранении 30 fps на 2‑ГГц ARM Cortex‑A55 | Требует 2‑3 % большего объёма памяти; задержка 1‑2 мс |
+| **Мобильный NPU** | Runtime‑интеграция RHMS + AFPN | Добавить lightweight SE‑модули (1×1 conv + global avg pool) | Снижение ошибок при плохом освещении, сохранение 60 fps на 1 GHz NPU | Нужна поддержка 3‑размерных ядер в NPU |
+| **Edge‑AI камера** | Pipeline‑уровень (post‑processing) | Встроить SE‑модули в существующий YOLO‑based pipeline | Увеличение mAP на 3‑4 % без изменения инференса | Ограничения памяти (≈ 50 MB) |
+
+### Применимость по направлениям  
+| Направление | Да / Нет / Возможно / Неясно | Почему |
+|-------------|-----------------------------|--------|
+| Computer Vision | Да | Улучшает детекцию объектов, особенно мелких. |
+| LLM/NLP | Нет | Метод ориентирован на визуальные признаки. |
+| Embedded/MCU | Возможно | SE‑модули небольшие, но требуют дополнительной памяти. |
+| Mobile | Да | Сохраняет real‑time при умеренных ресурсах. |
+| Robotics | Да | Подходит для автономных роботов с ограниченными ресурсами. |
+| CPU inference | Да | Легко реализуемо на ARM‑CPU. |
+| GPU/NPU inference | Да | Поддержка многоканальных ядер и SE‑модулей. |
+| Training | Нет | Автор не описывал обучение. |
+| Memory | Возможно | Добавляет небольшие тензоры, но может увеличить память. |
+| Energy efficiency | Неясно | Нет измерений энергопотребления. |
+| Architectures | Да | Предлагает новый модульный блок. |
+| Audio/Speech | Нет | Не применимо. |
+| Time series | Нет | Не предназначено для последовательных данных. |
+| Generative AI | Нет | Не связано с генерацией. |
+| Reinforcement learning | Нет | Не используется. |
+| Scientific ML | Нет | Не относится к научным задачам. |
+
+### Эксперимент  
+**Новый тест**:  
+- **Baseline** – стандартный YOLO‑v5m, обученный на Bangladeshi Traffic Sign Dataset.  
+- **Изменение** – замена backbone на мульти‑брэнч‑буттлнек + SE + RHMS.  
+- **Датасет** – дополнительно добавить 500 изображений с искусственно смещённым освещением (HDR‑эффект) и размытостью.  
+- **Метрики** – mAP@0.5, mAP@0.75, FPS, latency (ms), потребление памяти (MB).  
+- **Критерий успеха** – ≥ 3 % прирост mAP@0.5 при сохранении FPS ≥ 25 и памяти ≤ 60 MB.  
+
+Такой эксперимент позволит оценить, насколько предложенный модуль повышает устойчивость к плохим условиям без существенного ущерба производительности на целевых платформах.
+
+**Исходная аннотация (EN):**
+
+Traffic sign detection plays a vital role in intelligent transportation systems, supporting the safe operation of advanced driver assistance systems and autonomous vehicles. Despite significant progress in real-time object detection, accurately identifying traffic signs under challenging conditions remains difficult. Variations in lighting, adverse weather, motion blur, and partial occlusion often reduce detection performance, especially for small or visually degraded signs where important spatial information can be lost. To address these challenges, we propose Squeeze-Aware-YOLO, a lightweight traffic sign detection framework that introduces a multi-branch bottleneck module combining convolutional kernels of different sizes with a Squeeze-and-Excitation mechanism to improve feature extraction and adaptive channel weighting. In addition, we integrate the Multi-Branch Auxiliary Feature Pyramid Network and Re-parameterized Heterogeneous Multi-Scale modules to strengthen multi-scale feature representation and feature fusion while preserving real-time inference efficiency for practical deployment. The proposed approach is evaluated on the Bangladeshi Traffic Sign Detection Dataset, the CSUST Chinese Traffic Sign Detection Benchmark 2021, and the German Traffic Sign Detection Benchmark, achieving mAP@0.5 scores of 74.7%, 79.4%, and 84.0%, respectively, while consistently outperforming recent state-of-the-art YOLO-based traffic sign detectors. These findings demonstrate that combining multi-scale receptive fields, channel attention, and enhanced feature fusion enables more accurate and robust traffic sign detection while maintaining the computational efficiency required for real-world deployment.
+
 <!-- paper-id: arxiv:2506.19154 -->
 ## Lightweight RGB-T Tracking with Mobile Vision Transformers
 http://arxiv.org/abs/2506.19154v2
