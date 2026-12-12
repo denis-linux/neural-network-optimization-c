@@ -359,6 +359,72 @@ Diffusion Language Models (DLM) работают итеративно: снач�
 
 Analog in-memory computing (AIMC) enables energy-efficient language-model inference, but hardware non-idealities perturb matrix--vector multiplications and degrade generation quality. Autoregressive (AR) models are especially vulnerable: each token is committed to the causal context at birth, so perturbation-induced errors cascade. We study diffusion language models (DLMs), which iteratively refine a masked sequence, as an alternative paradigm. Across scale-matched model pairs and open checkpoints, DLMs degrade more gracefully than AR counterparts under persistent weight perturbations. Controlled analyses rule out cross-round noise averaging and support delayed token commitment and progressive context resolution as the mechanism. A larger denoising-step budget further shrinks the clean--noisy gap, a DLM-specific latency--robustness knob. We perform large-scale simulation tests across diverse datasets and models using a noise model calibrated from real silicon measurements. Furthermore, on a 16-chip 28nm eFlash AIMC cluster, hybrid on-board measurements show DLMs tolerate $1.4$--$3\times$ larger weight noise, making diffusion-based generation a promising paradigm for noise-resilient AIMC inference.
 
+<!-- paper-id: arxiv:2512.11280 -->
+## AdaSD: Adaptive Speculative Decoding for Efficient Language Model Inference
+http://arxiv.org/abs/2512.11280v2
+
+### Проблема  
+Большие языковые модели (LLM) требуют огромных вычислительных ресурсов, что приводит к медленной инференции. Спекулятивное декодирование (использование небольшого «чернового» модели для предсказания токенов, которые затем проверяются основной моделью) снижает нагрузку, но традиционные методы требуют дополнительного обучения, тонкой настройки гиперпараметров и предварительного анализа модели/задачи.
+
+### Концепция  
+AdaSD – гиперпараметр‑свободный механизм спекулятивного декодирования, который динамически регулирует длину генерации кандидатов и критерий их принятия. Регуляторы обновляются в реальном времени, опираясь на энтропию токенов и расстояние Дженсен‑Шеннон между распределениями черновой и целевой модели.
+
+### Как работает  
+1. **Генерация кандидатов** – черновая модель выдаёт последовательность токенов до тех пор, пока не будет достигнут порог, определяемый динамически (на основе энтропии).  
+2. **Проверка** – каждый кандидат сравнивается с предсказанием целевой модели. Если расстояние Дженсен‑Шеннон ниже порога (тоже динамический), токен принимается; иначе генерируется новый кандидат.  
+3. **Обновление порогов** – после каждой итерации пороги корректируются в зависимости от текущей уверенности модели, что устраняет необходимость в предварительном подборе.
+
+### Результаты авторов  
+- **Скорость**: до 1.46× ускорения по сравнению с базовым спекулятивным декодированием.  
+- **Точность**: падение качества не более 1.8 % (мера зависит от конкретного датасета).  
+- **Общая совместимость**: работает с готовыми моделями без дополнительного обучения.
+
+### Ограничения  
+- Эффективность зависит от качества черновой модели: слишком слабая модель приводит к частым отклонениям и потере ускорения.  
+- Пороговые значения, хотя и динамические, всё равно чувствительны к диапазону энтропии и расстояния, что может требовать эмпирической проверки на конкретных задачах.  
+- Нет данных о влиянии на энергоэффективность и задержку в реальном времени.
+
+### Практическое применение  
+| Сценарий | Задача | Где встроить | Что изменить | Ожидаемый эффект | Ограничения | Оборудование |
+|----------|--------|--------------|--------------|------------------|-------------|--------------|
+| **Веб‑чат** | Генерация ответов в реальном времени | Слой декодера в inference‑runtime | Заменить стандартный greedy/beam‑search на AdaSD | Увеличение throughput, сохранение качества | Требует достаточного объёма памяти для черновой модели | ARM CPU + NPU (мобильный) |
+| **Встроенный ассистент** | Командная обработка на устройстве | Runtime‑pipeline перед финальной моделью | Добавить черновую модель и динамический контроллер | Снижение задержки до <50 мс, экономия энергии | Ограничения памяти (≤256 МБ) | MCU + небольшая DSP |
+| **Облачный API** | Генерация длинных текстов | Слой inference‑pipeline | Интегрировать AdaSD в сервисный слой | 30–40 % экономия вычислений, сохранение BLEU | Необходима балансировка между черновой и целевой моделью | GPU/NPU серверы |
+
+### Применимость по направлениям  
+- Computer Vision – Нет (метод ориентирован на токен‑уровневое декодирование).  
+- LLM/NLP – Да (основная цель).  
+- Embedded/MCU – Возможно (требует компактной черновой модели).  
+- Mobile – Возможно (при наличии NPU и ограниченной памяти).  
+- Robotics – Нет (не связана с реальным временем управления).  
+- CPU inference – Да (можно использовать на CPU).  
+- GPU/NPU inference – Да (ускорение достигается на GPU/NPU).  
+- Training – Нет (только инференс).  
+- Memory – Нет (не снижает размер модели).  
+- Energy efficiency – Возможно (экономия вычислений, но без измерений).  
+- Architectures – Да (можно интегрировать в различные архитектуры инференса).  
+- Audio/Speech – Нет (не предназначен для аудио‑токенов).  
+- Time series – Нет (не применим к непрерывным данным).  
+- Generative AI – Да (генерация текста).  
+- Reinforcement learning – Нет (не связано с RL‑циклом).  
+- Scientific ML – Нет (не применим к научным задачам).
+
+### Эксперимент  
+**Цель** – проверить, насколько AdaSD сохраняет качество и ускорение на мобильном NPU.  
+- **Baseline**: стандартный greedy decoding на целевой модели (BERT‑style LLM).  
+- **Изменение**: внедрить AdaSD с черновой моделью 1/4 размера.  
+- **Датасет**: набор вопросов‑ответов (SQuAD) с длиной генерируемого ответа 200 токенов.  
+- **Метрики**:  
+  - *Throughput* (tokens/с).  
+  - *BLEU* и *ROUGE* для качества.  
+  - *Energy* (мВт·ч) измеряемый через профайлер NPU.  
+- **Критерий успеха**: ≥1.3× ускорения и ≤2 % падение BLEU по сравнению с baseline, при снижении энергопотребления на ≥10 %.  
+- **План**: провести 5‑разный кросс‑валидационный запуск, собрать статистику, сравнить распределения энтропии и JS‑расстояния, чтобы убедиться, что пороги корректно адаптируются.
+
+**Исходная аннотация (EN):**
+
+Large language models (LLMs) have achieved remarkable performance across a wide range of tasks, but their increasing parameter sizes significantly slow down inference. Speculative decoding mitigates this issue by leveraging a smaller draft model to predict candidate tokens, which are then verified by a larger target model. However, existing approaches often require additional training, extensive hyperparameter tuning, or prior analysis of models and tasks before deployment. In this paper, we propose Adaptive Speculative Decoding (AdaSD), a hyperparameter-free decoding scheme that dynamically adjusts generation length and acceptance criteria during inference. AdaSD introduces two adaptive components: one to determine when to stop candidate token generation and the other to decide token acceptance, updated in real time based on token entropy and Jensen-Shannon distance. This approach eliminates the need for pre-analysis or fine-tuning and is compatible with off-the-shelf models. Experiments on benchmark datasets demonstrate that AdaSD achieves up to 1.46x speedup over vanilla speculative decoding while limiting accuracy degradation to under 1.8%, making it a practical solution for efficient and adaptive LLM inference.
+
 <!-- paper-id: arxiv:2609.31114 -->
 ## From Shortcut Learning to Discrete Neural Insertion Sort
 http://arxiv.org/abs/2609.31114v1
